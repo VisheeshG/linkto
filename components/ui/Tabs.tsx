@@ -3,6 +3,7 @@
 import { useRef, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "./cn";
+import { formatNumber } from "@/lib/format";
 
 export type TabItem<T extends string> = {
   id: T;
@@ -28,8 +29,8 @@ export function Tabs<T extends string>({
   className?: string;
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
-  const move = (from: number, delta: number) => {
-    const next = (from + delta + tabs.length) % tabs.length;
+  const move = (to: number) => {
+    const next = (to + tabs.length) % tabs.length;
     refs.current[next]?.focus();
     onChange(tabs[next].id);
   };
@@ -39,7 +40,7 @@ export function Tabs<T extends string>({
       role="tablist"
       aria-label={label}
       className={cn(
-        "flex gap-1 overflow-x-auto border-b border-slate-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        "flex gap-5 overflow-x-auto border-b border-slate-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
         className
       )}
     >
@@ -62,17 +63,23 @@ export function Tabs<T extends string>({
             onKeyDown={(e) => {
               if (e.key === "ArrowRight") {
                 e.preventDefault();
-                move(i, 1);
+                move(i + 1);
               } else if (e.key === "ArrowLeft") {
                 e.preventDefault();
-                move(i, -1);
+                move(i - 1);
+              } else if (e.key === "Home") {
+                e.preventDefault();
+                move(0);
+              } else if (e.key === "End") {
+                e.preventDefault();
+                move(tabs.length - 1);
               }
             }}
             className={cn(
-              "relative -mb-px inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-2.5 text-sm font-medium transition-colors",
+              "relative -mb-px inline-flex h-10 shrink-0 items-center gap-1.5 border-b-2 text-sm font-medium transition-colors pointer-coarse:h-11",
               selected
-                ? "border-primary-600 text-primary-700"
-                : "border-transparent text-slate-600 hover:text-slate-900 hover:border-slate-300"
+                ? "border-slate-900 text-slate-900"
+                : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800"
             )}
           >
             {Icon && <Icon className="h-4 w-4" aria-hidden />}
@@ -80,11 +87,11 @@ export function Tabs<T extends string>({
             {tab.count !== undefined && (
               <span
                 className={cn(
-                  "rounded-full px-1.5 text-xs tabular-nums",
-                  selected ? "bg-primary-100 text-primary-700" : "bg-slate-100 text-slate-600"
+                  "rounded-md px-1.5 py-px text-xs tabular-nums",
+                  selected ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-600"
                 )}
               >
-                {tab.count.toLocaleString("en-IN")}
+                {formatNumber(tab.count)}
               </span>
             )}
           </button>
@@ -116,6 +123,82 @@ export function TabPanel<T extends string>({
       className={className}
     >
       {children}
+    </div>
+  );
+}
+
+export type SegmentOption<T extends string> = { id: T; label: string; icon?: LucideIcon };
+
+/**
+ * Compact switch between a few views of the same content (e.g. Countries /
+ * States / Cities). A radio group: arrow keys move the selection.
+ */
+export function SegmentedControl<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+  size = "md",
+  className,
+}: {
+  options: SegmentOption<T>[];
+  value: T;
+  onChange: (id: T) => void;
+  label: string;
+  size?: "sm" | "md";
+  className?: string;
+}) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const move = (to: number) => {
+    const next = (to + options.length) % options.length;
+    refs.current[next]?.focus();
+    onChange(options[next].id);
+  };
+
+  return (
+    <div
+      role="radiogroup"
+      aria-label={label}
+      className={cn("inline-flex max-w-full rounded-lg bg-slate-100 p-0.5", className)}
+    >
+      {options.map((option, i) => {
+        const selected = option.id === value;
+        const Icon = option.icon;
+        return (
+          <button
+            key={option.id}
+            ref={(el) => {
+              refs.current[i] = el;
+            }}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onChange(option.id)}
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+                e.preventDefault();
+                move(i + 1);
+              } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+                e.preventDefault();
+                move(i - 1);
+              }
+            }}
+            className={cn(
+              "inline-flex min-w-0 items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap transition-colors",
+              size === "sm"
+                ? "h-6 px-2 text-xs pointer-coarse:h-8"
+                : "h-7 px-2.5 text-13 pointer-coarse:h-9",
+              selected
+                ? "bg-white text-slate-900 shadow-xs ring-1 ring-slate-900/5"
+                : "text-slate-600 hover:text-slate-900"
+            )}
+          >
+            {Icon && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />}
+            <span className="truncate">{option.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }
