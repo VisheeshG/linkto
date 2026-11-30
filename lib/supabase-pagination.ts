@@ -74,8 +74,8 @@ export async function countClicksForLinkIds(
 
 const RPC_LINK_ID_CHUNK = 500;
 
-/** The function is missing (conversion-tracking migration not run yet). */
-function isMissingFunctionError(error: { code?: string; message?: string }): boolean {
+/** The function is missing (its migration has not run on this database yet). */
+export function isMissingFunctionError(error: { code?: string; message?: string }): boolean {
   return (
     error.code === "PGRST202" ||
     error.code === "42883" ||
@@ -227,6 +227,32 @@ export async function fetchAllLinksForProjectIds(
     (a, b) =>
       new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
   );
+  return all;
+}
+
+/**
+ * Id and project of every link of some projects: all that counting needs,
+ * without loading whole link rows.
+ */
+export async function fetchLinkRefsForProjectIds(
+  client: SupabaseClient,
+  projectIds: string[]
+): Promise<{ id: string; project_id: string }[]> {
+  const PROJECT_ID_CHUNK = 50;
+  const all: { id: string; project_id: string }[] = [];
+
+  for (let i = 0; i < projectIds.length; i += PROJECT_ID_CHUNK) {
+    const chunk = projectIds.slice(i, i + PROJECT_ID_CHUNK);
+    const refs = await fetchAllPages<{ id: string; project_id: string }>(async (from, to) =>
+      client
+        .from("links")
+        .select("id, project_id")
+        .in("project_id", chunk)
+        .order("id", { ascending: true })
+        .range(from, to)
+    );
+    all.push(...refs);
+  }
   return all;
 }
 
