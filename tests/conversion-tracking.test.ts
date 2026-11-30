@@ -343,6 +343,55 @@ describe("cached link resolver", () => {
     expect(queries()).toBeGreaterThan(afterMiss);
     silence.mockRestore();
   });
+
+  it("resolves an uncached link once for a burst of concurrent requests", async () => {
+    const resolve = createCachedTrackingPathResolver({ now: () => 0 });
+    const single = countingClient(tables);
+    await resolve(single.client, "acme", ["sale", "abc", "vish"]);
+    const perResolution = single.queries();
+    resolve.clear();
+
+    const { client, queries } = countingClient(tables);
+    const results = await Promise.all(
+      Array.from({ length: 50 }, (_, n) => resolve(client, "acme", ["sale", "abc", `creator${n}`, "sub3"]))
+    );
+
+    expect(queries()).toBe(perResolution);
+    results.forEach((resolved, n) => {
+      expect(resolved.result.status).toBe("found");
+      // Each request keeps its own creator and submission.
+      expect(resolved.additionalParams).toEqual([`creator${n}`, "sub3"]);
+    });
+
+    // Different links do not share a resolution.
+    const before = queries();
+    await Promise.all([
+      resolve(client, "acme", ["sale", "zzz", "a"]),
+      resolve(client, "acme", ["sale", "zzz", "b"]),
+      resolve(client, "nope", ["sale", "abc", "a"]),
+    ]);
+    expect(queries()).toBeGreaterThan(before);
+  });
+
+  it("shares an error with the requests already waiting, then resolves again", async () => {
+    const resolve = createCachedTrackingPathResolver({ now: () => 0 });
+    const failing = { value: true };
+    const { client, queries } = countingClient(tables, failing);
+    const silence = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const burst = await Promise.all(
+      Array.from({ length: 10 }, () => resolve(client, "acme", ["sale", "abc", "vish"]))
+    );
+    expect(burst.every((resolved) => resolved.result.status === "error")).toBe(true);
+    const afterFailure = queries();
+    expect(afterFailure).toBeLessThanOrEqual(3);
+
+    // Nothing was cached and nothing is left pending: the next request asks again.
+    failing.value = false;
+    expect((await resolve(client, "acme", ["sale", "abc", "vish"])).result.status).toBe("found");
+    expect(queries()).toBeGreaterThan(afterFailure);
+    silence.mockRestore();
+  });
 });
 
 describe("integration snippets", () => {

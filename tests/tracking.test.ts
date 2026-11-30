@@ -85,7 +85,8 @@ describe("geoFromPlatformHeaders", () => {
       "x-vercel-ip-country": "IN",
       "x-vercel-ip-city": "New%20Delhi",
     });
-    expect(geoFromPlatformHeaders(headers)).toEqual({
+    // The headers are only believed on Vercel, where a client cannot set them.
+    expect(geoFromPlatformHeaders(headers, { VERCEL: "1" })).toEqual({
       country: "India",
       state: null,
       city: "New Delhi",

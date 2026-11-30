@@ -9,7 +9,8 @@
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "backfill:bots": "tsx scripts/backfill-bot-classification.ts"
+    "backfill:bots": "tsx scripts/backfill-bot-classification.ts",
+    "loadtest": "node scripts/loadtest-clicks.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.58.0",

@@ -30,6 +30,9 @@ export async function GET(
     }>;
   }
 ) {
+  // The click time is when the request arrived, not when the row is written.
+  const receivedAt = new Date();
+
   let supabase: SupabaseClient;
   try {
     supabase = getSupabaseAdmin();
@@ -63,7 +66,8 @@ export async function GET(
       request,
       supabase,
       result.link,
-      additionalParams
+      additionalParams,
+      { receivedAt }
     );
   } catch (error) {
     console.error("[redirect] unexpected error:", error);
