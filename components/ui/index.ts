@@ -6,6 +6,7 @@ export { Field, Input, Textarea, Select, CheckboxField } from "./Field";
 export { Dialog } from "./Dialog";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { DropdownMenu, type MenuItem } from "./DropdownMenu";
+export { Popover, type PopoverTriggerProps } from "./Popover";
 export { Tabs, TabPanel, SegmentedControl, type TabItem, type SegmentOption } from "./Tabs";
 export { Skeleton, LoadingBlock, EmptyState, ErrorState } from "./States";
 export { CopyButton, copyText } from "./CopyButton";
