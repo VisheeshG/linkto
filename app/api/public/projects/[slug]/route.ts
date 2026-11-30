@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { loadAuthorizedProject } from "@/lib/public-project";
 import { PUBLIC_LINK_COLUMNS } from "@/lib/click-columns";
-import { countClicksPerLink, fetchAllPages } from "@/lib/supabase-pagination";
+import { fetchAllPages } from "@/lib/supabase-pagination";
+import { loadLinkStats } from "@/lib/click-report";
 import type { Link } from "@/lib/supabase";
 
 // GET /api/public/projects/{slug}
@@ -34,15 +35,21 @@ export async function GET(
       ),
     ]);
 
-    const linkIds = links.map((l) => l.id);
-    const [totalByLink, humanByLink] = await Promise.all([
-      countClicksPerLink(admin, linkIds),
-      countClicksPerLink(admin, linkIds, { humanOnly: true }),
-    ]);
-    const sum = (counts: Record<string, number>) =>
-      Object.values(counts).reduce((total, n) => total + n, 0);
-    const totalClicks = sum(totalByLink);
-    const humanClicks = sum(humanByLink);
+    // One call gives totals, last click and a daily trend for every link.
+    const linkStats = await loadLinkStats(
+      admin,
+      links.map((l) => l.id)
+    );
+    const totalByLink: Record<string, number> = {};
+    const humanByLink: Record<string, number> = {};
+    let totalClicks = 0;
+    let humanClicks = 0;
+    for (const [linkId, stats] of Object.entries(linkStats.byLink)) {
+      totalByLink[linkId] = stats.clicks;
+      humanByLink[linkId] = stats.humanClicks;
+      totalClicks += stats.clicks;
+      humanClicks += stats.humanClicks;
+    }
 
     return NextResponse.json(
       {
@@ -57,6 +64,7 @@ export async function GET(
         links,
         stats: { totalClicks, humanClicks },
         linkClicks: { total: totalByLink, human: humanByLink },
+        linkStats,
       },
       { headers: { "Cache-Control": "no-store" } }
     );

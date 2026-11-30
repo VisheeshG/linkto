@@ -1,0 +1,84 @@
+import { NextRequest, NextResponse } from "next/server";
+import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { loadAuthorizedProject } from "@/lib/public-project";
+import { fetchAllLinkIdsForProjectId } from "@/lib/supabase-pagination";
+import { loadClickReportWithClient } from "@/lib/click-report";
+import {
+  INVALID,
+  MAX_LINK_IDS,
+  badRequest,
+  isUuid,
+  jsonResponse,
+  linkNotFound,
+  linksBelongToProject,
+  parseDay,
+  parseFilters,
+  parseFlag,
+  parseTimeZone,
+} from "../../request-params";
+
+// GET /api/public/projects/{slug}/report
+//   ?link_id=…   repeatable; none = every link of the project
+//   &start=YYYY-MM-DD&end=YYYY-MM-DD   inclusive days in tz; no start = all time
+//   &tz=Asia/Kolkata&human=1&filters={"country":"India"}
+// The click report of a shared project (see ClickReport in lib/click-report.ts).
+// Aggregates only: no click rows, IPs or user agents.
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ slug: string }> }
+) {
+  try {
+    const { slug } = await params;
+    const search = request.nextUrl.searchParams;
+
+    const requestedIds = [...new Set(search.getAll("link_id").map((id) => id.toLowerCase()))];
+    if (requestedIds.length > MAX_LINK_IDS) {
+      return badRequest(`At most ${MAX_LINK_IDS} link_id values`);
+    }
+    const startDate = parseDay(search.get("start"));
+    const endDate = parseDay(search.get("end"));
+    if (startDate === INVALID || endDate === INVALID) {
+      return badRequest("start and end must be dates (YYYY-MM-DD)");
+    }
+    if (startDate && endDate && startDate > endDate) {
+      return badRequest("start must not be after end");
+    }
+    const filters = parseFilters(search.get("filters"));
+    if (filters === INVALID) {
+      return badRequest("filters must be a JSON object of known filters with text values");
+    }
+
+    const result = await loadAuthorizedProject(request, slug);
+    if (result.response) return result.response;
+
+    const admin = getSupabaseAdmin();
+    let linkIds: string[];
+    if (requestedIds.length === 0) {
+      linkIds = await fetchAllLinkIdsForProjectId(admin, result.project.id);
+    } else {
+      if (
+        !requestedIds.every(isUuid) ||
+        !(await linksBelongToProject(admin, result.project.id, requestedIds))
+      ) {
+        return linkNotFound();
+      }
+      linkIds = requestedIds;
+    }
+
+    const report = await loadClickReportWithClient(admin, {
+      linkIds,
+      startDate,
+      endDate,
+      timeZone: parseTimeZone(search.get("tz")),
+      humanOnly: parseFlag(search.get("human")),
+      filters,
+    });
+    return jsonResponse(report);
+  } catch (error) {
+    if ((error as { code?: string }).code === "REPORT_TOO_LARGE") {
+      return jsonResponse({ error: (error as Error).message, code: "REPORT_TOO_LARGE" }, 422);
+    }
+    console.error("Error loading public report:", error);
+    return NextResponse.json({ error: "Internal server error" }, { status: 500 });
+  }
+}
