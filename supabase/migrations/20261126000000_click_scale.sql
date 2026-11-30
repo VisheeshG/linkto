@@ -473,6 +473,30 @@ BEGIN
 END;
 $$;
 
+-- Deleting a link removes its clicks and its rollup rows through two
+-- ON DELETE CASCADE constraints, and Postgres runs those in the order of
+-- their internal trigger names, which differs from database to database. If
+-- the rollup rows went first, a click of that link being updated or deleted
+-- at the same moment would wait for them while the link delete waits for the
+-- click: a deadlock. This trigger sorts before every cascade and removes the
+-- clicks first, so the order is always clicks, then rollup rows.
+CREATE OR REPLACE FUNCTION links_delete_clicks_first()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  DELETE FROM link_clicks WHERE link_id = OLD.id;
+  RETURN NULL;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER "00_delete_clicks_first"
+  AFTER DELETE ON links
+  FOR EACH ROW EXECUTE FUNCTION links_delete_clicks_first();
+
+REVOKE ALL ON FUNCTION links_delete_clicks_first() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION link_click_stats_on_insert() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION link_click_stats_on_update() FROM PUBLIC, anon, authenticated;
 REVOKE ALL ON FUNCTION link_click_stats_on_delete() FROM PUBLIC, anon, authenticated;
