@@ -30,6 +30,15 @@ type ClickRow = {
   visitor_hash: string | null;
 };
 
+/** rebuild_link_click_stats() is missing (click-scale migration not run yet). */
+function isMissingFunction(error: { code?: string; message?: string }): boolean {
+  return (
+    error.code === "PGRST202" ||
+    error.code === "42883" ||
+    /could not find the function|does not exist/i.test(error.message ?? "")
+  );
+}
+
 function sleep(ms: number) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -107,6 +116,20 @@ async function main() {
   }
 
   console.log(`${dryRun ? "[dry run] " : ""}Done. ${processed} clicks classified:`, counts);
+
+  // The click rollup (link_click_stats) follows every update above through
+  // its triggers; one rebuild at the end also makes its "last click" times
+  // exact again. Skipped on a database that does not have the rollup yet.
+  if (!dryRun && processed > 0) {
+    const { data, error } = await supabase.rpc("rebuild_link_click_stats");
+    if (!error) {
+      console.log(`Click stats rebuilt (${data} rows).`);
+    } else if (isMissingFunction(error)) {
+      console.log("Click stats rollup not installed yet; nothing to rebuild.");
+    } else {
+      throw error;
+    }
+  }
 }
 
 main().catch((error) => {
