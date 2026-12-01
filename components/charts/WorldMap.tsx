@@ -116,6 +116,7 @@ const DOT_HIT_RADIUS = 13;
 /** Width assumed until the container has been measured. */
 const FALLBACK_WIDTH = 640;
 const ZOOM_MS = 280;
+const NO_RING = { outline: "none" } as const;
 
 type Mark = {
   /** ISO alpha-2 code. */
@@ -258,9 +259,9 @@ export function WorldMap({
   if (world.status === "error") {
     return (
       <ErrorState
-        className={className}
+        className={cn("self-start", className)}
         title="The map did not load"
-        message="The numbers in the list are complete without it."
+        message="Check your connection and try again. The numbers are not affected."
         onRetry={loadWorld}
       />
     );
@@ -365,14 +366,20 @@ function MapView({
   const activeBeforeTap = useRef<string | null>(null);
   const tabStop = rovingKey && byKey.has(rovingKey) ? rovingKey : (marks[0]?.key ?? null);
 
-  const placeTip = useCallback((x: number, y: number) => {
+  /**
+   * Puts the tooltip above the span `top`…`bottom` (the pointer, or the
+   * country's box), centred on `x`; below it when there is no room above.
+   * Sideways it always stays inside the map.
+   */
+  const placeTip = useCallback((x: number, top: number, bottom: number, gap: number) => {
     const tip = tipRef.current;
     const frame = frameRef.current;
     if (!tip || !frame) return;
     const left = Math.min(Math.max(x - tip.offsetWidth / 2, 4), Math.max(4, frame.clientWidth - tip.offsetWidth - 4));
-    let top = y - tip.offsetHeight - 12;
-    if (top < 4) top = Math.min(y + 16, Math.max(4, frame.clientHeight - tip.offsetHeight - 4));
-    tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(top)}px)`;
+    const above = top - tip.offsetHeight - gap;
+    const below = bottom + gap + 4;
+    const y = above >= 4 || below + tip.offsetHeight > frame.clientHeight - 4 ? Math.max(above, 4) : below;
+    tip.style.transform = `translate(${Math.round(left)}px, ${Math.round(y)}px)`;
     tip.style.visibility = "visible";
   }, []);
 
@@ -380,15 +387,22 @@ function MapView({
   useLayoutEffect(() => {
     if (!active || !activeBox) return;
     if (active.via === "pointer") {
-      placeTip(pointer.current.x, pointer.current.y);
+      placeTip(pointer.current.x, pointer.current.y, pointer.current.y, 12);
       return;
     }
-    // Keyboard and touch: sit above the country itself.
+    // Keyboard and touch: sit above the country itself, or below it.
     const frame = frameRef.current;
     if (!frame) return;
+    const toY = (value: number) => ((value - view.y) / view.height) * frame.clientHeight;
     const x = ((activeBox.x + activeBox.width / 2 - view.x) / view.width) * frame.clientWidth;
-    const y = ((activeBox.y - view.y) / view.height) * frame.clientHeight;
-    placeTip(x, Math.max(0, y));
+    // A dot has no box: leave room for its ring.
+    const pad = activeBox.width === 0 ? DOT_RADIUS + 4 : 0;
+    placeTip(
+      x,
+      Math.max(0, toY(activeBox.y) - pad),
+      Math.min(frame.clientHeight, toY(activeBox.y + activeBox.height) + pad),
+      8
+    );
   }, [active, activeBox, view, placeTip]);
 
   // A tooltip opened by a tap closes on a tap anywhere else.
@@ -416,7 +430,7 @@ function MapView({
     } else if (active?.key !== key || active.via !== "pointer") {
       setActive({ key, via: "pointer" });
     } else {
-      placeTip(pointer.current.x, pointer.current.y);
+      placeTip(pointer.current.x, pointer.current.y, pointer.current.y, 12);
     }
   };
 
@@ -443,7 +457,17 @@ function MapView({
     if (!key || !byKey.has(key)) return;
     setRovingKey(key);
     // A click focuses too; only keyboard focus opens the tooltip.
-    if (event.target.matches(":focus-visible")) setActive({ key, via: "focus" });
+    if (!event.target.matches(":focus-visible")) return;
+    setActive({ key, via: "focus" });
+    // Keyboard focus must be in sight: a country outside the zoomed view
+    // brings the whole world back.
+    const box = byKey.get(key)?.box;
+    if (zoomed && box) {
+      const x = box.x + box.width / 2;
+      const y = box.y + box.height / 2;
+      const inside = x >= target.x && x <= target.x + target.width && y >= target.y && y <= target.y + target.height;
+      if (!inside) setWantsFit(false);
+    }
   };
 
   const onBlur = () => {
@@ -549,7 +573,10 @@ function MapView({
                   "aria-label": describe(mark, total, valueLabel),
                   "aria-pressed": onSelect ? mark.key === selectedKey : undefined,
                   tabIndex: mark.key === tabStop ? 0 : -1,
-                  className: cn("outline-none", onSelect && "cursor-pointer"),
+                  // Focus is drawn by <Outline> along the border; the default
+                  // ring would be a box around Alaska, Hawaii and all.
+                  style: NO_RING,
+                  className: onSelect ? "cursor-pointer" : undefined,
                 };
                 if (mark.path) {
                   return (
@@ -577,7 +604,8 @@ function MapView({
                     aria-label={describe(mark, total, valueLabel)}
                     aria-pressed={onSelect ? mark.key === selectedKey : undefined}
                     tabIndex={mark.key === tabStop ? 0 : -1}
-                    className={cn("outline-none", onSelect && "cursor-pointer")}
+                    style={NO_RING}
+                    className={onSelect ? "cursor-pointer" : undefined}
                   >
                     <circle cx={mark.box.x} cy={mark.box.y} r={DOT_HIT_RADIUS * unit} fill="transparent" />
                     <circle
