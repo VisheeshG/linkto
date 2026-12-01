@@ -73,6 +73,7 @@ function CreatorLinksForLink({
   const [addResult, setAddResult] = useState("");
   const [announcement, setAnnouncement] = useState("");
   const [copiedAll, setCopiedAll] = useState<number | null>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
   const [confirmingClear, setConfirmingClear] = useState(false);
 
   const creatorsRef = useRef<string[]>([]);
@@ -113,6 +114,7 @@ function CreatorLinksForLink({
     setAddResult("");
     setAnnouncement("");
     setCopiedAll(null);
+    setCopyFailed(false);
     setConfirmingClear(false);
     // Adding is the first thing to do on an empty list. With a list already
     // there, a phone keeps its keyboard down so the links are in view.
@@ -236,7 +238,9 @@ function CreatorLinksForLink({
 
   const copyAll = async () => {
     const rows = exportRows();
-    if (await copyText(creatorLinksToTsv(rows))) {
+    const ok = await copyText(creatorLinksToTsv(rows));
+    setCopyFailed(!ok);
+    if (ok) {
       setCopiedAll(rows.length);
       announce(`Copied ${formatCount(rows.length, "links")}`);
     } else {
@@ -286,10 +290,22 @@ function CreatorLinksForLink({
         footer={
           count > 0 ? (
             <div className="grid w-full grid-cols-2 items-center gap-x-2 gap-y-2.5 sm:flex">
-              <p className="min-w-0 text-13 leading-5 text-slate-600 sm:mr-auto">
-                <span className="font-medium text-slate-900 tabular-nums">{formatCount(count, "creators")}</span>
-                {hasSubmission && submission !== "sub1" && <span> · {submission}</span>}
-                <span className="whitespace-nowrap"> · {stored ? "Saved on this device" : "Not saved: storage is off"}</span>
+              {/* Two lines on phones (count, then where it is kept), one on wider screens. */}
+              <p className="flex min-w-0 flex-col text-13 leading-5 text-slate-600 sm:mr-auto sm:flex-row sm:gap-1.5">
+                <span className="font-medium whitespace-nowrap text-slate-900 tabular-nums">
+                  {formatCount(count, "creators")}
+                  {hasSubmission && submission !== "sub1" && <span className="font-normal"> · {submission}</span>}
+                </span>
+                <span className="hidden sm:inline" aria-hidden>
+                  ·
+                </span>
+                {copyFailed ? (
+                  <span className="text-xs leading-5 text-rose-700 sm:text-13">Couldn&apos;t copy. Download the CSV instead.</span>
+                ) : (
+                  <span className="text-xs leading-5 whitespace-nowrap sm:text-13">
+                    {stored ? "Saved on this device" : "Not saved: storage is off"}
+                  </span>
+                )}
               </p>
               <Button
                 variant="ghost"
@@ -407,12 +423,15 @@ function CreatorLinksForLink({
       {/* A sibling, not a child: Escape in the confirmation must not also close this dialog. */}
       <ConfirmDialog
         open={confirmingClear}
-        onClose={() => setConfirmingClear(false)}
+        onClose={() => {
+          setConfirmingClear(false);
+          // "Clear list" leaves with the list, so focus cannot go back to it: continue in the field.
+          if (creatorsRef.current.length === 0) pendingFocus.current = FOCUS_FIELD;
+        }}
         onConfirm={() => {
           commit([]);
           setNotAdded([]);
           setAddResult("");
-          pendingFocus.current = FOCUS_FIELD;
           announce("List cleared");
         }}
         title="Clear this list?"

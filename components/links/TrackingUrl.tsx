@@ -35,8 +35,10 @@ export function TrackingUrl({ url, creator, copyable = false, className, size = 
           size === "sm" ? "text-xs leading-5" : "text-13 leading-5"
         )}
       >
-        {/* Gives way first: an ellipsis here is in the middle of the URL. */}
-        <span className={cn("truncate", parts.creator === null ? "min-w-0" : "min-w-[2ch] shrink-[9999]")}>
+        {/* Gives way first: an ellipsis here is in the middle of the URL. The shrink factor is
+            large enough that the creator's share stays under a layout unit, or the creator
+            would lose its last letter to an ellipsis of its own. */}
+        <span className={cn("truncate", parts.creator === null ? "min-w-0" : "min-w-[2ch] shrink-[10000000]")}>
           <span className="text-slate-500">{parts.host}</span>
           {parts.before}
         </span>

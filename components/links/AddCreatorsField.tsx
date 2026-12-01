@@ -71,7 +71,7 @@ export const AddCreatorsField = forwardRef<
           id={id}
           rows={1}
           value={draft}
-          placeholder="asha, vish, rohan or paste a list"
+          placeholder="asha, vish, rohan"
           aria-describedby={`${id}-hint`}
           autoCapitalize="off"
           autoCorrect="off"
@@ -83,7 +83,8 @@ export const AddCreatorsField = forwardRef<
             // A comma (or a new line, which is what phone keyboards send) adds what is before it.
             const cut = Math.max(value.lastIndexOf(","), value.lastIndexOf(";"), value.lastIndexOf("\n"));
             if (cut === -1) {
-              setDraft(value);
+              // A lone space is not the start of a handle (it would only hide the placeholder).
+              setDraft(value.trim() ? value : "");
               return;
             }
             const head = value.slice(0, cut);
@@ -122,7 +123,7 @@ export const AddCreatorsField = forwardRef<
         {result ? (
           <span className="font-medium text-slate-700">{result}</span>
         ) : (
-          "Handles, @names or profile links. Press Enter to add."
+          "Type or paste a list: handles, @names or profile links. Press Enter to add."
         )}
       </p>
     </div>
