@@ -18,3 +18,10 @@ export {
 } from "./BarList";
 export { SegmentedBar, type BarSegment, type SegmentedBarProps } from "./SegmentedBar";
 export { FunnelChart, type FunnelStep, type FunnelChartProps } from "./FunnelChart";
+export { WorldMap, type WorldMapDatum, type WorldMapProps } from "./WorldMap";
+export {
+  GeoBreakdown,
+  type GeoFilter,
+  type GeoLevel,
+  type GeoBreakdownProps,
+} from "./GeoBreakdown";
