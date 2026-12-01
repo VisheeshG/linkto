@@ -327,6 +327,22 @@ describe("the shape file (public/geo/world-110m.json)", () => {
     }
   });
 
+  it("has no ring that crosses the antimeridian", () => {
+    for (const country of countries) {
+      for (const ring of country.rings) {
+        for (let i = 0; i < ring.length; i++) {
+          const step = Math.abs(ring[i][0] - ring[(i + 1) % ring.length][0]);
+          expect(step, country.name).toBeLessThan(180);
+        }
+      }
+    }
+    // Russia is cut in two there: both sides of the Bering end are still Russia.
+    const russia = byCode.get("RU");
+    expect(russia && contains(russia, 177.5, 64.7)).toBe(true);
+    expect(russia && contains(russia, -175, 66.5)).toBe(true);
+    expect(russia && contains(russia, 0, 66.5)).toBe(false);
+  });
+
   it("puts capitals inside their countries", () => {
     const capitals: [code: string, lon: number, lat: number][] = [
       ["IN", 77.21, 28.61],
@@ -371,6 +387,18 @@ describe("the shape file (public/geo/world-110m.json)", () => {
     const within = (p: [number, number], b: Rect) => p[0] >= b.x && p[0] <= b.x + b.width && p[1] >= b.y && p[1] <= b.y + b.height;
     expect(within(paris, outline.box)).toBe(true);
     expect(within(cayenne, outline.box)).toBe(false);
+    // The main outline leaves small islands out: Corsica, the Arctic archipelago.
+    expect(france.rings).toHaveLength(3);
+    expect(outline.main.split("Z").length - 1).toBe(2);
+    const canada = byCode.get("CA");
+    const usa = byCode.get("US");
+    const japan = byCode.get("JP");
+    expect(canada && outlineCountry(canada.rings).main.split("Z").length - 1).toBe(1);
+    expect(canada && canada.rings.length).toBeGreaterThan(10);
+    // Alaska and Hokkaido are large enough to stay.
+    expect(usa && outlineCountry(usa.rings).main.split("Z").length - 1).toBe(2);
+    expect(japan && outlineCountry(japan.rings).main.split("Z").length - 1).toBeGreaterThanOrEqual(2);
+    expect(outlineCountry([])).toEqual({ path: "", main: "", box: { x: 0, y: 0, width: 0, height: 0 } });
     const indiaBox = outlineCountry(india.rings).box;
     expect(within(projectPoint(77.21, 28.61), indiaBox)).toBe(true);
     expect(indiaBox.width).toBeGreaterThan(50);

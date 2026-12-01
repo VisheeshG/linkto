@@ -100,22 +100,31 @@ function round1(value: number): string {
 }
 
 export type CountryOutline = {
-  /** SVG path data in map units. */
+  /** SVG path data in map units: every ring. */
   path: string;
+  /**
+   * Path of the pieces that make up the country at a glance: the largest ring
+   * and any ring at least `MAIN_RING_SHARE` of its area. Outlines for selection
+   * and focus follow this one, so Canada is one clean line instead of a tangle
+   * around every Arctic island.
+   */
+  main: string;
   /** Bounds of the country's largest piece: the mainland, not far-off islands. */
   box: Rect;
 };
 
+/** A ring this large, relative to the country's largest, is part of its `main` outline. */
+export const MAIN_RING_SHARE = 0.15;
+
 /**
- * A country's SVG path, and the box of its largest ring. The box is what the
+ * A country's SVG paths, and the box of its largest ring. The box is what the
  * map zooms to and anchors labels on, so France means France rather than
  * France plus French Guiana, and the United States does not span the Pacific.
  */
 export function outlineCountry(rings: readonly (readonly [number, number][])[]): CountryOutline {
-  let path = "";
-  let largest = -1;
-  let box: Rect = { x: 0, y: 0, width: 0, height: 0 };
+  const pieces: { path: string; area: number; box: Rect }[] = [];
   for (const ring of rings) {
+    let path = "";
     let minX = Infinity;
     let minY = Infinity;
     let maxX = -Infinity;
@@ -135,14 +144,19 @@ export function outlineCountry(rings: readonly (readonly [number, number][])[]):
       if (point[1] > maxY) maxY = point[1];
     }
     if (!previous || !first) continue;
-    path += "Z";
     area = Math.abs(area + previous[0] * first[1] - first[0] * previous[1]) / 2;
-    if (area > largest) {
-      largest = area;
-      box = { x: minX, y: minY, width: maxX - minX, height: maxY - minY };
-    }
+    pieces.push({ path: `${path}Z`, area, box: { x: minX, y: minY, width: maxX - minX, height: maxY - minY } });
   }
-  return { path, box };
+  const largest = pieces.reduce<(typeof pieces)[number] | null>((best, piece) => (!best || piece.area > best.area ? piece : best), null);
+  if (!largest) return { path: "", main: "", box: { x: 0, y: 0, width: 0, height: 0 } };
+  return {
+    path: pieces.map((piece) => piece.path).join(""),
+    main: pieces
+      .filter((piece) => piece === largest || piece.area >= largest.area * MAIN_RING_SHARE)
+      .map((piece) => piece.path)
+      .join(""),
+    box: largest.box,
+  };
 }
 
 // ---------------------------------------------------------------------------

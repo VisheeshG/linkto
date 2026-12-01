@@ -23,9 +23,10 @@ npx tsx scripts/geo/build-world.ts package/countries-110m.json
 ```
 
 `scripts/geo/build-world.ts` decodes the topology into plain rings, drops
-Antarctica, folds N. Cyprus into Cyprus and Somaliland into Somalia (the
-countries IP location providers report them as), adds names and alpha-2 codes,
-rounds coordinates to 0.05° and delta-encodes them. The run is deterministic:
+Antarctica, cuts the rings that cross the antimeridian (Russia, Fiji) in two,
+folds N. Cyprus into Cyprus and Somaliland into Somalia (the countries IP
+location providers report them as), adds names and alpha-2 codes, rounds
+coordinates to 0.05° and delta-encodes them. The run is deterministic:
 the same input gives the same bytes.
 
 ## Format

@@ -12,6 +12,8 @@
  * What it does:
  * - decodes the topology's shared arcs into plain rings per country;
  * - drops Antarctica;
+ * - cuts the rings that cross the antimeridian (Russia, Fiji) in two, so they
+ *   can be drawn flat;
  * - folds the two regions without an ISO code into the country ISO (and so
  *   every IP location provider) counts them under: N. Cyprus into Cyprus,
  *   Somaliland into Somalia, removing the border between them;
@@ -117,20 +119,78 @@ function dissolve(rings: number[][]): number[][] {
   return result;
 }
 
-/** A ring of arcs as rounded integer points, without repeats or the closing point. */
-function ringPoints(ring: number[]): Point[] {
-  const points: Point[] = [];
-  for (const arc of ring) {
-    for (const [lon, lat] of arcPoints(arc)) {
-      const p: Point = [Math.round(lon * PRECISION), Math.round(lat * PRECISION)];
-      const last = points[points.length - 1];
-      if (!last || last[0] !== p[0] || last[1] !== p[1]) points.push(p);
+/** A ring of arcs as [longitude, latitude] points in degrees. */
+function ringCoords(ring: number[]): Point[] {
+  return ring.flatMap((arc) => arcPoints(arc));
+}
+
+/** The part of a closed ring on one side of the meridian `lon` (Sutherland-Hodgman). */
+function clipAtMeridian(points: Point[], lon: number, keepEast: boolean): Point[] {
+  const inside = (p: Point) => (keepEast ? p[0] >= lon : p[0] <= lon);
+  const result: Point[] = [];
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i];
+    const b = points[(i + 1) % points.length];
+    if (inside(a)) result.push(a);
+    if (inside(a) !== inside(b)) {
+      const t = (lon - a[0]) / (b[0] - a[0]);
+      result.push([lon, a[1] + t * (b[1] - a[1])]);
     }
+  }
+  return result;
+}
+
+/**
+ * Cuts a ring that crosses the antimeridian (Russia's Chukotka, Fiji) into a
+ * piece on each side. The source stores such a ring with longitudes that jump
+ * from 180 to -180, which a globe renderer understands and a flat SVG path
+ * draws as a stripe across the whole map.
+ */
+function splitAtAntimeridian(points: Point[]): Point[][] {
+  // Make the longitudes continuous: past 180 they carry on to 181, 182...
+  let offset = 0;
+  const unwrapped: Point[] = points.map((point, i) => {
+    if (i > 0) {
+      const step = point[0] - points[i - 1][0];
+      if (step > 180) offset -= 360;
+      else if (step < -180) offset += 360;
+    }
+    return [point[0] + offset, point[1]];
+  });
+  const lons = unwrapped.map((point) => point[0]);
+  const min = Math.min(...lons);
+  const max = Math.max(...lons);
+  if (min >= -180 && max <= 180) return [unwrapped];
+  const cut = max > 180 ? 180 : -180;
+  const shift = (piece: Point[], by: number) => piece.map(([lon, lat]) => [lon + by, lat] as Point);
+  return max > 180
+    ? [clipAtMeridian(unwrapped, cut, false), shift(clipAtMeridian(unwrapped, cut, true), -360)]
+    : [clipAtMeridian(unwrapped, cut, true), shift(clipAtMeridian(unwrapped, cut, false), 360)];
+}
+
+/** Points rounded to integers of 1/PRECISION degrees, without repeats or the closing point. */
+function roundRing(coords: Point[]): Point[] {
+  const points: Point[] = [];
+  for (const [lon, lat] of coords) {
+    const p: Point = [Math.round(lon * PRECISION), Math.round(lat * PRECISION)];
+    const last = points[points.length - 1];
+    if (!last || last[0] !== p[0] || last[1] !== p[1]) points.push(p);
   }
   const first = points[0];
   const last = points[points.length - 1];
   if (points.length > 1 && first[0] === last[0] && first[1] === last[1]) points.pop();
   return points;
+}
+
+/** Twice the area of a ring of integer points; zero for a sliver left on the cut line. */
+function area2(points: Point[]): number {
+  let sum = 0;
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i];
+    const b = points[(i + 1) % points.length];
+    sum += a[0] * b[1] - b[0] * a[1];
+  }
+  return Math.abs(sum);
 }
 
 function encodeRing(points: Point[]): number[] {
@@ -160,8 +220,10 @@ const countries = geometries
         return found;
       });
     const rings = dissolve([geometry, ...parts].flatMap(ringsOf))
-      .map(ringPoints)
-      .filter((points) => points.length >= 3)
+      .map(ringCoords)
+      .flatMap(splitAtAntimeridian)
+      .map(roundRing)
+      .filter((points) => points.length >= 3 && area2(points) > 0)
       .map(encodeRing);
     if (rings.length === 0) throw new Error(`"${sourceName}" has no rings left`);
     return { id, code: entry.code, name: entry.name, rings };
