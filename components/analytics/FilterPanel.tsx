@@ -64,6 +64,7 @@ export function FilterButton({
         <button
           type="button"
           {...props}
+          data-filter-trigger
           className={buttonClasses({ variant: "secondary", className: "gap-2 px-3" })}
         >
           <ListFilter className="h-4 w-4 shrink-0 text-slate-500" aria-hidden />

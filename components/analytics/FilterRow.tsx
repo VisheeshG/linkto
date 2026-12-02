@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { RefreshCw, X } from "lucide-react";
 import { Button, Switch, cn } from "@/components/ui";
 import { DateRangePicker } from "./DateRangePicker";
@@ -19,6 +19,18 @@ export type FilterRowRange = {
   onPresetChange: (preset: DateRangePreset) => void;
   onCustomRange: (startDate: string, endDate: string) => void;
 };
+
+/**
+ * A removed chip takes its button with it: move focus to the chip that took
+ * its place, or to the Filter button when none is left (`index` -1).
+ */
+function keepFocus(row: HTMLElement | null, index: number) {
+  requestAnimationFrame(() => {
+    const chips = [...(row?.querySelectorAll<HTMLElement>('ul[aria-label="Active filters"] button') ?? [])];
+    const target = index >= 0 ? (chips[Math.min(index, chips.length - 1)] ?? null) : null;
+    (target ?? row?.querySelector<HTMLElement>("[data-filter-trigger]"))?.focus();
+  });
+}
 
 /** Re-renders now and then so "Updated 2m ago" stays true. */
 function useNow(everyMs: number): number {
@@ -74,10 +86,12 @@ export function FilterRow({
   const now = useNow(30_000);
   const active = activeFilterEntries(filters);
   const chips = filterChips(filters);
+  const rowRef = useRef<HTMLDivElement>(null);
   const updated = updatedAt ? formatRelative(new Date(updatedAt).toISOString(), now) : null;
 
   return (
     <div
+      ref={rowRef}
       className={cn(
         "z-30 -mx-4 mb-4 border-b border-transparent bg-slate-50/95 px-4 py-2 backdrop-blur-sm print-hidden lg:-mx-8 lg:px-8",
         "sm:sticky sm:top-14 sm:border-slate-200/70"
@@ -119,7 +133,12 @@ export function FilterRow({
                   <li key={chip.key} className="shrink-0">
                     <button
                       type="button"
-                      onClick={() => onFiltersChange(chip.remove(filters))}
+                      onClick={(event) => {
+                        const list = event.currentTarget.closest("ul");
+                        const index = [...(list?.querySelectorAll("button") ?? [])].indexOf(event.currentTarget);
+                        onFiltersChange(chip.remove(filters));
+                        keepFocus(rowRef.current, index);
+                      }}
                       aria-label={`Remove filter ${chip.label}: ${chip.value}`}
                       title={`Remove filter ${chip.label}: ${chip.full}`}
                       className="group inline-flex h-7 max-w-56 items-center gap-1 rounded-md bg-white pl-2 pr-1 text-13 text-slate-800 shadow-xs ring-1 ring-inset ring-slate-200 hover:bg-slate-100 pointer-coarse:h-8"
@@ -131,7 +150,15 @@ export function FilterRow({
                   </li>
                 ))}
               </ul>
-              <Button variant="ghost" size="sm" className="shrink-0 px-2" onClick={() => onFiltersChange({})}>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="shrink-0 px-2"
+                onClick={() => {
+                  onFiltersChange({});
+                  keepFocus(rowRef.current, -1);
+                }}
+              >
                 Clear all
               </Button>
             </>
