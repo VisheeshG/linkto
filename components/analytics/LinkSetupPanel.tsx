@@ -1,51 +1,73 @@
 "use client";
 
-import { Link2, Settings2 } from "lucide-react";
-import { Badge, Card, CardHeader, CopyButton } from "@/components/ui";
-import type { Link } from "@/lib/supabase";
+import type { ReactNode } from "react";
+import { Pencil, Users } from "lucide-react";
+import { Badge, Button, Card, CardHeader } from "@/components/ui";
+import { TrackingUrl } from "@/components/links";
 import { TrackingQrCode } from "@/components/TrackingQrCode";
+import type { Link } from "@/lib/supabase";
+import { buildTrackingUrlTemplate } from "@/lib/tracking-url";
 
-/** How to share this link (URL format, QR) and its current settings. */
+export type LinkSetupPanelProps = {
+  link: Link;
+  projectSlug: string;
+  brandSlug?: string | null;
+  /** The app's origin; nothing URL-shaped is drawn until it is known. */
+  baseUrl: string | null;
+  onOpenCreatorLinks: () => void;
+  onEditLink?: () => void;
+  /** File name prefix for the QR download. */
+  fileNamePrefix: string;
+};
+
+function formatExpiry(iso: string): string {
+  return new Date(iso).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+}
+
+/**
+ * How this link is shared and how it is set up: the tracking URL, the
+ * creator links builder, a QR code for one creator, and the link's settings.
+ */
 export function LinkSetupPanel({
   link,
-  trackingUrlTemplate,
-  exampleUrl,
-  showQr,
-  qrProps,
-}: {
-  link: Link;
-  trackingUrlTemplate: string;
-  exampleUrl: string;
-  showQr: boolean;
-  qrProps: React.ComponentProps<typeof TrackingQrCode> | null;
-}) {
+  projectSlug,
+  brandSlug = null,
+  baseUrl,
+  onOpenCreatorLinks,
+  onEditLink,
+  fileNamePrefix,
+}: LinkSetupPanelProps) {
+  const includeSubmission = link.include_submission_in_url ?? false;
+  const template = baseUrl
+    ? buildTrackingUrlTemplate({ baseUrl, brandSlug, projectSlug, shortCode: link.short_code, includeSubmissionInUrl: includeSubmission })
+    : null;
   const expired = link.expires_at ? new Date(link.expires_at) <= new Date() : false;
-  const settings: { label: string; value: React.ReactNode }[] = [
+
+  const settings: { label: string; value: ReactNode }[] = [
     {
       label: "Destination",
       value: (
-        <a
-          href={link.destination_url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="break-all text-primary-700 hover:underline"
-        >
+        <a href={link.destination_url} target="_blank" rel="noopener noreferrer" className="break-all text-primary-700 hover:underline">
           {link.destination_url}
         </a>
       ),
     },
     { label: "Platform", value: link.platform },
     {
-      label: "Submission in URL",
-      value: link.include_submission_in_url ? "Yes (…/creator/sub1)" : "No",
+      label: "Post number in URL",
+      value: includeSubmission ? "Yes: each creator's 1st, 2nd, 3rd post gets its own URL (…/sub1, …/sub2)" : "No",
     },
-    { label: "Open in app on phones", value: link.open_app_on_mobile ? "On" : "Off" },
-    { label: "UTM tags", value: link.utm_enabled ? "Added automatically" : "Off" },
+    { label: "Open in the app on phones", value: link.open_app_on_mobile ? "On" : "Off" },
+    { label: "UTM tags", value: link.utm_enabled ? "Added to the destination automatically" : "Off" },
     {
-      label: "Expiry",
+      label: "Conversion tracking",
+      value: link.click_id_enabled === false ? "Off: clicks are not matched to signups or sales" : "On",
+    },
+    {
+      label: "Expires",
       value: link.expires_at ? (
-        <span className="inline-flex items-center gap-2">
-          {new Date(link.expires_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}
+        <span className="inline-flex flex-wrap items-center gap-2">
+          {formatExpiry(link.expires_at)}
           {expired && <Badge tone="danger">Expired</Badge>}
         </span>
       ) : (
@@ -58,47 +80,57 @@ export function LinkSetupPanel({
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <Card>
         <CardHeader
-          title="Tracking URL"
-          description="Replace [creator] with each creator's name before sharing."
-          icon={Link2}
+          title="Share this link"
+          description="Every creator gets their own URL: the tracking URL with their handle in place of [creator]."
         />
-        <div className="space-y-3">
-          <div>
-            <p className="mb-1 text-xs font-medium text-slate-600">Format</p>
-            <div className="flex items-center gap-2">
-              <code className="min-w-0 flex-1 truncate rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-sm text-slate-800" title={trackingUrlTemplate}>
-                {trackingUrlTemplate}
-              </code>
-              <CopyButton text={trackingUrlTemplate} iconOnly label="Copy URL format" />
-            </div>
+        {template ? (
+          <div className="rounded-lg border border-slate-200 bg-slate-50 py-1 pl-3 pr-1">
+            <TrackingUrl url={template} copyable className="justify-between" />
           </div>
-          <div>
-            <p className="mb-1 text-xs font-medium text-slate-600">Example</p>
-            <div className="flex items-center gap-2">
-              <code className="min-w-0 flex-1 truncate rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-sm text-primary-700" title={exampleUrl}>
-                {exampleUrl}
-              </code>
-              <CopyButton text={exampleUrl} iconOnly label="Copy example URL" />
-            </div>
-          </div>
+        ) : (
+          <div className="h-10 rounded-lg bg-slate-50" />
+        )}
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <Button variant="secondary" icon={Users} onClick={onOpenCreatorLinks}>
+            Creator links
+          </Button>
+          <p className="min-w-0 flex-1 text-13 text-slate-500">
+            Paste your creators&apos; handles to get every URL at once, as a list, a CSV or QR codes.
+          </p>
         </div>
       </Card>
 
       <Card>
-        <CardHeader title="Link settings" icon={Settings2} />
+        <CardHeader
+          title="Link settings"
+          actions={
+            onEditLink ? (
+              <Button variant="secondary" size="sm" icon={Pencil} onClick={onEditLink}>
+                Edit link
+              </Button>
+            ) : undefined
+          }
+        />
         <dl className="divide-y divide-slate-100 text-sm">
           {settings.map((row) => (
             <div key={row.label} className="flex flex-col gap-0.5 py-2 sm:flex-row sm:gap-4">
-              <dt className="shrink-0 text-slate-600 sm:w-44">{row.label}</dt>
-              <dd className="min-w-0 font-medium text-slate-900">{row.value}</dd>
+              <dt className="shrink-0 text-slate-500 sm:w-44">{row.label}</dt>
+              <dd className="min-w-0 text-slate-900">{row.value}</dd>
             </div>
           ))}
         </dl>
       </Card>
 
-      {showQr && qrProps && (
+      {baseUrl && (
         <div className="lg:col-span-2">
-          <TrackingQrCode {...qrProps} />
+          <TrackingQrCode
+            baseUrl={baseUrl}
+            brandSlug={brandSlug}
+            projectSlug={projectSlug}
+            shortCode={link.short_code}
+            includeSubmissionInUrl={includeSubmission}
+            fileNamePrefix={fileNamePrefix}
+          />
         </div>
       )}
     </div>
