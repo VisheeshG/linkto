@@ -10,7 +10,7 @@ import {
   type GeoFetch,
 } from "@/lib/geo";
 import { regionCodesFor, regionNameFromCode, countryNameFromCode } from "@/lib/geo-regions";
-import { getClientIpFromRequest, isPublicIp, normalizeIp } from "@/lib/analytics";
+import { getClientIpFromRequest, isPublicIp, normalizeIp, trustedProxyHops } from "@/lib/analytics";
 import { classifyClick } from "@/lib/bot-detection";
 
 type Env = Record<string, string | undefined>;
@@ -705,17 +705,64 @@ describe("client IP", () => {
     ).toBe("49.36.1.9");
   });
 
-  it("does not read x-vercel-forwarded-for off Vercel", () => {
+  it("off Vercel, without a trusted proxy setting, believes no forwarding header", () => {
+    // Any of these can be typed by the client.
+    const forged: Record<string, string>[] = [
+      { "x-real-ip": "198.51.100.77" },
+      { "x-forwarded-for": "198.51.100.78" },
+      { "x-forwarded-for": "49.36.1.2, 10.0.0.1" },
+      { "x-vercel-forwarded-for": "1.1.1.1", "x-real-ip": "49.36.1.1" },
+      { "cf-connecting-ip": "49.36.7.7", "true-client-ip": "49.36.7.8" },
+    ];
+    for (const headers of forged) {
+      expect(getClientIpFromRequest(request(headers), {})).toBeNull();
+    }
+  });
+
+  it("with TRUSTED_PROXY_HOPS takes the right-most X-Forwarded-For entry the client did not write", () => {
+    const one = { TRUSTED_PROXY_HOPS: "1" };
+    // nginx appended the address it saw; the client wrote the rest.
+    expect(getClientIpFromRequest(request({ "x-forwarded-for": "49.36.1.5" }), one)).toBe("49.36.1.5");
+    expect(getClientIpFromRequest(request({ "x-forwarded-for": "198.51.100.1, 1.2.3.4, 49.36.1.5" }), one)).toBe(
+      "49.36.1.5"
+    );
+    // X-Real-IP is not read, so it cannot pick the address either.
     expect(
-      getClientIpFromRequest(request({ "x-vercel-forwarded-for": "1.1.1.1", "x-real-ip": "49.36.1.1" }), {})
-    ).toBe("49.36.1.1");
-    expect(getClientIpFromRequest(request({ "x-vercel-forwarded-for": "1.1.1.1" }), {})).toBeNull();
-    expect(getClientIpFromRequest(request({ "x-forwarded-for": "49.36.1.2, 10.0.0.1" }), {})).toBe("49.36.1.2");
+      getClientIpFromRequest(request({ "x-real-ip": "198.51.100.77", "x-forwarded-for": "49.36.1.5" }), one)
+    ).toBe("49.36.1.5");
+    expect(getClientIpFromRequest(request({ "x-real-ip": "198.51.100.77" }), one)).toBeNull();
+
+    // A load balancer and nginx: the second entry from the right.
+    const two = { TRUSTED_PROXY_HOPS: "2" };
+    expect(getClientIpFromRequest(request({ "x-forwarded-for": "198.51.100.1, 49.36.1.6, 10.0.0.2" }), two)).toBe(
+      "49.36.1.6"
+    );
+    // Fewer entries than proxies: the left-most is the best that is known.
+    expect(getClientIpFromRequest(request({ "x-forwarded-for": "49.36.1.7" }), two)).toBe("49.36.1.7");
+    // The trusted entry is not an address: nothing, rather than a client-written one.
+    expect(getClientIpFromRequest(request({ "x-forwarded-for": "49.36.1.8, unknown" }), one)).toBeNull();
+  });
+
+  it("ignores a TRUSTED_PROXY_HOPS that is not 1-10, and on Vercel", () => {
+    const headers = { "x-forwarded-for": "198.51.100.1, 49.36.1.5" };
+    for (const value of ["", "0", "-1", "11", "1.5", "abc", "one"]) {
+      expect(getClientIpFromRequest(request(headers), { TRUSTED_PROXY_HOPS: value })).toBeNull();
+    }
+    expect(trustedProxyHops({ TRUSTED_PROXY_HOPS: " 3 " })).toBe(3);
+    expect(trustedProxyHops({})).toBe(0);
+    // Vercel keeps its own rules: it overwrites X-Forwarded-For with one address.
+    expect(
+      getClientIpFromRequest(request({ "x-vercel-forwarded-for": "49.36.1.9", "x-forwarded-for": "49.36.1.9" }), {
+        VERCEL: "1",
+        TRUSTED_PROXY_HOPS: "2",
+      })
+    ).toBe("49.36.1.9");
   });
 
   it("reads Cloudflare headers only when told to trust them", () => {
     const headers = { "cf-connecting-ip": "49.36.7.7", "x-forwarded-for": "172.70.1.1" };
-    expect(getClientIpFromRequest(request(headers), {})).toBe("172.70.1.1");
+    expect(getClientIpFromRequest(request(headers), {})).toBeNull();
+    expect(getClientIpFromRequest(request(headers), { TRUSTED_PROXY_HOPS: "1" })).toBe("172.70.1.1");
     expect(getClientIpFromRequest(request(headers), { TRUST_CLOUDFLARE_HEADERS: "1" })).toBe("49.36.7.7");
     expect(getClientIpFromRequest(request(headers), { VERCEL: "1", TRUST_CLOUDFLARE_HEADERS: "1" })).toBe(
       "49.36.7.7"
@@ -723,11 +770,15 @@ describe("client IP", () => {
   });
 
   it("skips values that are not IP addresses", () => {
-    expect(getClientIpFromRequest(request({ "x-real-ip": "unknown", "x-forwarded-for": "49.36.1.1" }), {})).toBe(
+    const vercel = { VERCEL: "1" };
+    expect(getClientIpFromRequest(request({ "x-real-ip": "unknown", "x-forwarded-for": "49.36.1.1" }), vercel)).toBe(
       "49.36.1.1"
     );
-    expect(getClientIpFromRequest(request({ "x-forwarded-for": "'; drop table--" }), {})).toBeNull();
-    expect(getClientIpFromRequest(request({}), {})).toBeNull();
+    expect(getClientIpFromRequest(request({ "x-forwarded-for": "'; drop table--" }), vercel)).toBeNull();
+    expect(
+      getClientIpFromRequest(request({ "x-forwarded-for": "'; drop table--" }), { TRUSTED_PROXY_HOPS: "1" })
+    ).toBeNull();
+    expect(getClientIpFromRequest(request({}), vercel)).toBeNull();
   });
 
   it("normalizes brackets, ports, zones and case", () => {
