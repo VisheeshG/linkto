@@ -165,6 +165,7 @@ export function Dashboard() {
   const openNewProject = () => setDialog("project");
   const openNewBrand = () => setDialog("brand");
 
+  const firstRun = !isLoading && !workspace.error && onboarding.firstRun;
   const newMenu = (
     <DropdownMenu
       label="Create"
@@ -183,8 +184,9 @@ export function Dashboard() {
         },
       ]}
       trigger={(props) => (
-        <button {...props} type="button" className={buttonClasses({ variant: "primary" })}>
-          <Plus className="h-[18px] w-[18px]" aria-hidden />
+        // On first run the setup card below carries the one filled button.
+        <button {...props} type="button" className={buttonClasses({ variant: firstRun ? "secondary" : "primary" })}>
+          <Plus className="h-4 w-4" aria-hidden />
           New
           <ChevronDown className="h-4 w-4" aria-hidden />
         </button>
@@ -192,7 +194,6 @@ export function Dashboard() {
     />
   );
 
-  const firstRun = !isLoading && !workspace.error && onboarding.firstRun;
   const statsReady = !statsLoading && !statsError;
   const topProject = top[0] ?? null;
 

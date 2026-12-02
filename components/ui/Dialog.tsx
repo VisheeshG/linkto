@@ -105,7 +105,7 @@ export function Dialog({
       }}
       className={cn(
         "ui-dialog print-hidden bg-transparent p-0 text-slate-900",
-        "m-0 mt-auto w-full max-w-full overflow-visible sm:m-auto",
+        "m-0 mt-auto w-full max-w-full overflow-visible sm:m-auto sm:w-[calc(100%-2rem)]",
         SIZE[size]
       )}
     >

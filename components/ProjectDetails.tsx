@@ -504,7 +504,12 @@ function ProjectDetailsContent({ project, onProjectUpdated }: ProjectDetailsProp
           <Button variant="secondary" icon={Share2} onClick={() => setShowShare(true)}>
             Share report
           </Button>
-          <Button icon={Plus} onClick={() => setShowNewLink(true)}>
+          {/* With no links yet the empty state below carries the one filled button. */}
+          <Button
+            variant={links && links.length === 0 ? "secondary" : "primary"}
+            icon={Plus}
+            onClick={() => setShowNewLink(true)}
+          >
             New link
           </Button>
         </>

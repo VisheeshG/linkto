@@ -114,7 +114,7 @@ export function ReportLinkList({
                   <Badge className="shrink-0">{link.platform}</Badge>
                   {expired && (
                     <Badge tone="danger" className="shrink-0">
-                      Ended
+                      Expired
                     </Badge>
                   )}
                   <span className="min-w-0 truncate print:whitespace-normal print:break-all" title={link.destination_url}>

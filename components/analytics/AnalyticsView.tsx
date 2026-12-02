@@ -683,9 +683,9 @@ export function AnalyticsView({
       <div className="grid grid-cols-1 gap-3 sm:gap-4 md:grid-cols-2 xl:grid-cols-3">
         <TechnologyCard report={report} filters={filters} onFilters={setFilters} total={totals.clicks} />
         <BreakdownCard
-          title="Referrers"
+          title="Sent from"
           description="The page a click came from, when the browser said"
-          tabs={[{ id: "referrers", label: "Referrers", items: countItems(report.referrers, (v) => v, "Direct / unknown"), total: totals.clicks }]}
+          tabs={[{ id: "referrers", label: "Referrers", items: countItems(report.referrers, (v) => v, "Direct or app"), total: totals.clicks }]}
           limit={6}
         />
         {showPosts && (
@@ -807,8 +807,8 @@ function TechnologyCard({
   const key = tab === "devices" ? "device" : tab === "browsers" ? "browser" : null;
   return (
     <BreakdownCard
-      title="Technology"
-      description={key ? "Choose one to filter by it" : "What visitors opened the link on"}
+      title="Devices"
+      description={key ? "What visitors opened the link on. Choose one to filter by it." : "What visitors opened the link on"}
       tab={tab}
       onTabChange={setTab}
       tabs={[

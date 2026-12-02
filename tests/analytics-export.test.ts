@@ -186,7 +186,7 @@ describe("workbook sheets", () => {
     const days = sheets[1].rows;
     expect(days.map((r) => r[0])).toEqual(["2026-11-10", "2026-11-11", "2026-11-12"]);
     expect(days.reduce((sum, r) => sum + Number(r[2]), 0)).toBe(4);
-    expect(sheets.find((s) => s.name === "Referrers")?.rows[0][1]).toBe("Direct / unknown");
+    expect(sheets.find((s) => s.name === "Referrers")?.rows[0][1]).toBe("Direct or app");
   });
 
   it("adds a Links sheet for several links and a Link column to the clicks", () => {

@@ -96,10 +96,16 @@ function DestinationLine({
       onClick={onClick}
     >
       {prefix}
-      {/* The start of the path gives way first, so the host and the end of the path stay readable. */}
-      <span className="min-w-[3ch] truncate font-medium text-slate-600">{host}</span>
-      <span className="min-w-0 shrink-[1000] truncate">{head}</span>
-      {tail && <span className="min-w-[3ch] truncate whitespace-pre">{tail}</span>}
+      {/* Phones: one cut at the end; three cuts in a 200px line read as noise. */}
+      <span className="min-w-0 truncate sm:hidden">
+        <span className="font-medium text-slate-600">{host}</span>
+        {head}
+        {tail}
+      </span>
+      {/* Wider: the start of the path gives way first, so the host and the end of the path stay readable. */}
+      <span className="hidden min-w-[3ch] truncate font-medium text-slate-600 sm:inline">{host}</span>
+      <span className="hidden min-w-0 shrink-[1000] truncate sm:inline">{head}</span>
+      {tail && <span className="hidden min-w-[3ch] truncate whitespace-pre sm:inline">{tail}</span>}
     </p>
   );
 }

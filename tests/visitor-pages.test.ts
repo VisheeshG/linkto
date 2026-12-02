@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { linkNotFoundResponse, serviceUnavailableResponse } from "@/lib/tracking-redirect";
+import { linkNotFoundResponse, pageNotFoundResponse, serviceUnavailableResponse } from "@/lib/tracking-redirect";
 import { buildMobileAppRedirectHtml } from "@/lib/mobile-app-redirect";
 
 const LIMIT = 6 * 1024;
@@ -46,5 +46,13 @@ describe("visitor pages", () => {
     const html = buildMobileAppRedirectHtml({ webUrl: "https://youtu.be/x", appUrl: null, androidIntent: null });
     expect(html).toContain('<a id="fallback" href="#">Continue in browser</a>');
     expect(html).toContain('var webUrl = "https://youtu.be/x";');
+  });
+
+  it("say 'Page not found' (not 'Link not found') for a mistyped app address", async () => {
+    const page = pageNotFoundResponse();
+    expect(page.status).toBe(404);
+    const html = await page.text();
+    expect(html).toContain("<h1>Page not found</h1>");
+    expect(html).not.toContain("tracking link");
   });
 });

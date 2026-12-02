@@ -54,14 +54,15 @@ export function isLinkExpired(link: Pick<ResolvedLink, "expires_at">, now = new 
   return !!link.expires_at && new Date(link.expires_at).getTime() <= now.getTime();
 }
 
-function messagePage(status: number, title: string, body: string): NextResponse {
+function messagePage(status: number, title: string, body: string, ownHint?: string): NextResponse {
   // What the visitor can do about it, by status.
   const hint =
-    status === 404
+    ownHint ??
+    (status === 404
       ? "If you typed the address, check it for typos. Otherwise ask whoever shared it for a new link."
       : status === 410
         ? "The campaign behind it has ended. Ask whoever shared it if there is a newer link."
-        : "Nothing is wrong on your side.";
+        : "Nothing is wrong on your side.");
   const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -109,6 +110,19 @@ export function linkNotFoundResponse(): NextResponse {
     404,
     "Link not found",
     "This tracking link doesn&#39;t exist or has been removed."
+  );
+}
+
+/**
+ * An address under one of the app's own sections (/dashboard/…, /guide/…)
+ * that no page answers: it was never a tracking link, so do not call it one.
+ */
+export function pageNotFoundResponse(): NextResponse {
+  return messagePage(
+    404,
+    "Page not found",
+    "There is no page at this address.",
+    "It may be mistyped, or the page has moved."
   );
 }
 
