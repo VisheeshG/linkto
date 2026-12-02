@@ -385,7 +385,11 @@ function loadPg() {
   }
 }
 
-/** link_click_stats dimensions: every click is counted once in each ('reason' only when not human). */
+/**
+ * link_click_stats dimensions: every click is counted once in each ('reason'
+ * only when not human; 'combo' -- with 'combo_overflow' -- only once that
+ * migration is applied).
+ */
 const ROLLUP_DIMS = ["all", "total", "creator", "place", "client", "referrer", "submission", "reason"];
 
 async function pgVerifier(pg, url) {
@@ -412,6 +416,12 @@ async function pgVerifier(pg, url) {
         const exists = await client.query("select to_regclass('public.link_click_stats') is not null as t");
         if (!exists.rows[0].t) return { exists: false };
         const like = `${escapeLike(prefix)}%`;
+        const combos = await client.query(
+          `select exists (
+             select 1 from linkto_click_dims(now(), 'human', null, null, null, null, null, null, null, null, null, null)
+             where dim like 'combo%') as t`
+        );
+        const dims = combos.rows[0].t ? [...ROLLUP_DIMS, "combo"] : ROLLUP_DIMS;
         const creators = await client.query(
           `with raw as (
              select creator_username as value, traffic_type, count(*)::int as n
@@ -439,7 +449,8 @@ async function pgVerifier(pg, url) {
              from raw r cross join unnest($2::text[]) as d(dim)
              where d.dim <> 'reason' or r.traffic_type <> 'human'
            ), got as (
-             select s.link_id, s.dim, s.traffic_type, sum(s.clicks)::int as n
+             select s.link_id, case when s.dim like 'combo%' then 'combo' else s.dim end as dim,
+                    s.traffic_type, sum(s.clicks)::int as n
              from link_click_stats s where s.link_id in (select link_id from l) group by 1, 2, 3
            )
            select (select count(*)::int from l) as links,
@@ -447,7 +458,7 @@ async function pgVerifier(pg, url) {
                   (select coalesce(sum(n), 0)::int from got where dim = 'all') as rolled_clicks,
                   (select count(*)::int from expected e full join got g using (link_id, dim, traffic_type)
                    where e.n is distinct from g.n) as mismatches`,
-          [like, ROLLUP_DIMS]
+          [like, dims]
         );
         const c = creators.rows[0];
         const k = links.rows[0];
