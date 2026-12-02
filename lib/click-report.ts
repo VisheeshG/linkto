@@ -7,6 +7,7 @@ import type { ClickSource } from "@/lib/click-source";
 import type { LinkClick } from "@/lib/supabase";
 import { supabase } from "@/lib/supabase";
 import { CLICK_ANALYTICS_COLUMNS } from "@/lib/click-columns";
+import { describeBotReason } from "@/lib/bot-detection";
 import { getAnalyticsTimeZone, isSupportedTimeZone, toAnalyticsDateKey } from "@/lib/analytics-time";
 import {
   SUPABASE_PAGE_SIZE,
@@ -430,6 +431,28 @@ function ranked(counts: Map<string, number>): { parts: string[]; clicks: number 
     });
 }
 
+/**
+ * Bot reasons that read the same once described ("Burst: 5 clicks in 60s",
+ * "Burst: 6 clicks in 60s" …) merged under the label of their largest row, so
+ * one kind of reason cannot fill every top slot before the client groups them.
+ */
+function mergeSameReasons(counts: Map<string, number>): Map<string, number> {
+  const groups = new Map<string, { label: string; top: number; clicks: number }>();
+  for (const [label, clicks] of counts) {
+    const key = describeBotReason(label);
+    const group = groups.get(key);
+    if (!group) groups.set(key, { label, top: clicks, clicks });
+    else {
+      group.clicks += clicks;
+      if (clicks > group.top || (clicks === group.top && compareText(label, group.label) < 0)) {
+        group.label = label;
+        group.top = clicks;
+      }
+    }
+  }
+  return new Map([...groups.values()].map((group) => [group.label, group.clicks]));
+}
+
 function countRows(counts: Map<string, number>, keep = Infinity): CountRow[] {
   const rows = ranked(counts).map(({ parts, clicks }) => ({ label: parts[0], clicks }));
   return rows.length > keep ? rows.slice(0, keep) : rows;
@@ -583,7 +606,7 @@ function buildReport(clicks: LinkClick[], query: ReportQuery, options: BuildOpti
       firstClickAt: span.first,
       lastClickAt: span.last,
     },
-    traffic: { ...traffic, reasons: countRows(reasons, TOP_REASONS) },
+    traffic: { ...traffic, reasons: countRows(mergeSameReasons(reasons), TOP_REASONS) },
     previous:
       options.previous !== undefined
         ? options.previous

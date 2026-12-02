@@ -587,6 +587,25 @@ describe("buildReportFromClicks", () => {
       expect(report.traffic.reasons[0]).toEqual({ label: "Reason 0000", clicks: 126 });
       expect(report.countries).toEqual([{ label: "India", clicks: 1003 }]);
     });
+
+    it("merges burst reasons before keeping the top 6, so other reasons still show", () => {
+      const clicks = [
+        ...Array.from({ length: 6 }, (_, i) =>
+          Array.from({ length: 10 }, () =>
+            click({ traffic_type: "suspicious", bot_reason: `Burst: ${i + 5} clicks in 60s` })
+          )
+        ).flat(),
+        click({ traffic_type: "bot", bot_reason: "Headless browser" }),
+        click({ traffic_type: "datacenter", bot_reason: "Amazon AWS network (AS16509)" }),
+      ];
+      const report = buildReportFromClicks(clicks, query());
+
+      expect(report.traffic.reasons).toEqual([
+        { label: "Burst: 10 clicks in 60s", clicks: 60 },
+        { label: "Amazon AWS network (AS16509)", clicks: 1 },
+        { label: "Headless browser", clicks: 1 },
+      ]);
+    });
   });
 
   it("the same city name in two states is two cities", () => {
