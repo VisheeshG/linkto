@@ -140,11 +140,12 @@ export function BrandDetail({ brandId }: { brandId: string }) {
       ) : (
         <StatGroup columns={4} className="mb-6">
           <Stat
-            label={`${clicksLabel(hideBots)}, 30 days`}
+            label={clicksLabel(hideBots)}
+            title={`${clicksLabel(hideBots)}, last 30 days`}
             loading={!statsReady}
             value={metrics.last30}
             delta={<Delta current={metrics.last30} previous={metrics.prev30} />}
-            hint={`vs ${formatNumber(metrics.prev30)} before`}
+            hint={`30 days, vs ${formatNumber(metrics.prev30)} before`}
             trend={metrics.trend}
           />
           <Stat label="Projects" value={totals?.projects ?? brandProjects.length} />

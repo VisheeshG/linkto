@@ -409,7 +409,7 @@ export function ProjectList({
           </caption>
           <colgroup>
             <col />
-            {!scoped && <col className="w-[17%]" />}
+            {!scoped && <col className="hidden w-[17%] lg:table-column" />}
             <col className="w-[9%]" />
             <col className="w-[24%] lg:w-[22%]" />
             <col className="w-[14%]" />
@@ -419,7 +419,7 @@ export function ProjectList({
             <tr className="border-b border-slate-200 text-xs text-slate-500">
               <SortHeader label="Project" column="name" view={view} onSort={onSort} className="pl-4 sm:pl-5" />
               {!scoped && (
-                <th scope="col" className="px-3 py-2 font-medium">
+                <th scope="col" className="hidden px-3 py-2 font-medium lg:table-cell">
                   Brand
                 </th>
               )}
@@ -451,14 +451,20 @@ export function ProjectList({
                       >
                         {row.project.name}
                       </Link>
-                      <p className="truncate font-mono text-xs text-slate-500">
-                        <span className="sr-only">Name in URLs: </span>/{row.project.slug}
+                      <p className="truncate text-xs text-slate-500">
+                        <span className="font-mono">
+                          <span className="sr-only">Name in URLs: </span>/{row.project.slug}
+                        </span>
+                        {/* The brand column starts at lg; between md and lg the brand rides along here. */}
+                        {!scoped && (
+                          <span className="lg:hidden"> · {row.brand ? row.brand.name : "No brand"}</span>
+                        )}
                       </p>
                     </div>
                   </div>
                 </th>
                 {!scoped && (
-                  <td className="px-3 py-2.5">
+                  <td className="hidden px-3 py-2.5 lg:table-cell">
                     {row.brand ? (
                       <Badge className="max-w-full" title={row.brand.name}>
                         <span className="truncate">{row.brand.name}</span>
@@ -482,7 +488,13 @@ export function ProjectList({
                   </div>
                 </td>
                 <td className="truncate px-3 py-2.5">
-                  {statsLoading ? <Skeleton className="h-4 w-14" /> : <LastClick at={row.lastClickAt} />}
+                  {statsLoading ? (
+                    <Skeleton className="h-4 w-14" />
+                  ) : statsError ? (
+                    <span className="text-slate-500">—</span>
+                  ) : (
+                    <LastClick at={row.lastClickAt} />
+                  )}
                 </td>
                 <td className="py-2.5 pl-1 pr-3 text-right">{rowMenu(row)}</td>
               </tr>
@@ -526,8 +538,12 @@ export function ProjectList({
                         </>
                       )}
                       <span>{formatCount(row.links, "links")}</span>
-                      <span aria-hidden>·</span>
-                      <LastClick at={row.lastClickAt} />
+                      {!statsError && (
+                        <>
+                          <span aria-hidden>·</span>
+                          <LastClick at={row.lastClickAt} />
+                        </>
+                      )}
                     </>
                   )}
                 </div>

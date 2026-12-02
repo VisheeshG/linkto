@@ -210,7 +210,8 @@ export function Dashboard() {
   } else {
     body = (
       <div className="space-y-8">
-        {!isLoading && user && onboarding.current && (
+        {/* Link and click counts must be known, or a busy account would see "send your links" while they load. */}
+        {!isLoading && user && onboarding.current && (onboarding.current === "project" || statsReady) && (
           <ChecklistCard userId={user.id} state={onboarding} targets={targets} onNewProject={openNewProject} />
         )}
 
