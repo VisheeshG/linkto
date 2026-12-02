@@ -214,7 +214,8 @@ export function AnalyticsView({
     [query, source.kind, scope, timeZone, hideBots]
   );
   const conversions = useConversions(source, conversionsQuery);
-  const funnel = conversions.funnel;
+  // A failed load for the current inputs must not leave older numbers in the headline.
+  const funnel = conversions.error ? undefined : conversions.funnel;
   const hasConversions = !!funnel?.hasEvents;
 
   const report = main.report;
@@ -367,7 +368,9 @@ export function AnalyticsView({
     );
   }
 
-  if (main.error && !report) {
+  // `error` is only set when nothing on screen matches the current inputs
+  // (the previous report would be for other filters or dates).
+  if (main.error) {
     return frame(<ErrorState title="Couldn't load analytics" message={main.error} onRetry={main.refresh} />);
   }
 
@@ -770,7 +773,7 @@ export function AnalyticsView({
       )}
       <TabPanel id="conversions" active={tab} idPrefix={idPrefix}>
         <ConversionsView
-          funnel={funnel}
+          funnel={conversions.funnel}
           owner={owner}
           hideBots={hideBots}
           counts={conversionsCounts}

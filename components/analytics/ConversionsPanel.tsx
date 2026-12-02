@@ -95,7 +95,8 @@ export function ConversionsView({
   onRetry,
   className,
 }: ConversionsViewProps) {
-  if (error && !funnel) {
+  // `error` is only set when nothing loaded matches the current inputs.
+  if (error) {
     return <ErrorState title="Couldn't load conversions" message={error} onRetry={onRetry} className={className} />;
   }
   if (loading || !funnel) return <ConversionsSkeleton />;
