@@ -91,7 +91,9 @@ requests from returning visitors. Each run was checked with `--verify-db` (see b
 | Run | Sent | 307 | Errors | p50 | p95 | p99 | max | Stored = sent | Rollup = raw | Postgres connections (max / running) | Lock waits |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | --- | --- |
 | 1,000/min for 5 min (the requirement) | 5,000 | 5,000 | 0 | 2.3 ms | 3.6 ms | 6.4 ms | 38 ms | yes, 5,000 / 5,000 click ids | yes | 13 / 9 | 8 of 1,500 samples, longest 476 ms |
+| 1,000/min for 5 min, re-run on the final build | 5,000 | 5,000 | 0 | 2.1 ms | 2.9 ms | 5.2 ms | 32 ms | yes, 5,000 / 5,000 | yes (1,251,344 clicks on the link) | 5 / 3 | none |
 | Burst: 1,000 clicks in 10 s (6,000/min) | 1,000 | 1,000 | 0 | 1.5 ms | 2.1 ms | 4.3 ms | 13 ms | yes | yes | 6 / 3 | none |
+| Burst, re-run on the final build | 1,000 | 1,000 | 0 | 1.3 ms | 1.9 ms | 4.6 ms | 50 ms | yes | yes | 7 / 3 | none |
 | 100K-day shape compressed: 6,000/min for 3 min | 18,000 | 18,000 | 0 | 1.3 ms | 1.8 ms | 3.2 ms | 92 ms | yes (both stages: 38,000 / 38,000) | yes | 23 / 20 (both stages) | 24 of 1,205 samples, longest 560 ms (both stages) |
 | ... then 20,000/min for 1 min | 20,000 | 20,000 | 0 | 1.3 ms | 4.3 ms | 18.6 ms | 473 ms | | | | |
 | Step up: 30,000/min for 1 min | 29,511 | 29,036 | 475 timeouts (1.6%) | 89 ms | 407 ms | 7.5 s | 9.9 s | yes: 29,504 rows, every 307 plus 468 requests that timed out on the client after the server had recorded them; no double counts | yes | 24 / 20 | 88 of 314 samples, longest 26 ms |
