@@ -16,6 +16,17 @@ describe("referrerSource", () => {
     expect(referrerSource("google.co.uk")).toBe("Google Search");
   });
 
+  it("counts only google.com itself as Google Search, not other Google products", () => {
+    expect(referrerSource("www.google.com")).toBe("Google Search");
+    expect(referrerSource("google.com")).toBe("Google Search");
+    expect(referrerSource("docs.google.com")).toBe("Google Docs");
+    expect(referrerSource("drive.google.com")).toBe("Google Drive");
+    expect(referrerSource("sites.google.com")).toBe("Google Sites");
+    expect(referrerSource("play.google.com")).toBe("Google Play");
+    expect(referrerSource("calendar.google.com")).toBe("calendar.google.com");
+    expect(referrerSource("mail.google.com")).toBe("Gmail");
+  });
+
   it("keeps unknown websites, hides unknown package names, and keeps blank as blank", () => {
     expect(referrerSource("blog.example.in")).toBe("blog.example.in");
     expect(referrerSource("www.example.com")).toBe("example.com");

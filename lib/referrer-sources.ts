@@ -21,11 +21,24 @@ const SOURCES: [string, string[]][] = [
   ["Spotify", ["spotify.com", "com.spotify.music"]],
   ["Apple Podcasts", ["podcasts.apple.com"]],
   ["Gmail", ["mail.google.com", "com.google.android.gm"]],
+  ["Google Docs", ["docs.google.com"]],
+  ["Google Drive", ["drive.google.com"]],
+  ["Google Sites", ["sites.google.com"]],
+  ["Google Classroom", ["classroom.google.com"]],
+  ["Google Play", ["play.google.com", "com.android.vending"]],
+  ["Google News", ["news.google.com", "com.google.android.apps.magazines"]],
   ["Outlook", ["outlook.live.com", "outlook.office.com", "outlook.office365.com", "com.microsoft.office.outlook"]],
   ["Google Search", ["google.com", "google.co.in", "com.google.android.googlequicksearchbox"]],
   ["Bing", ["bing.com"]],
   ["Linktree", ["linktr.ee"]],
 ];
+
+/**
+ * Hosts that name a source only by themselves, not for their subdomains:
+ * google.com is Search, but docs.google.com, drive.google.com and the rest are
+ * other Google products, and an unknown one keeps its host.
+ */
+const EXACT_ONLY = new Set(["google.com", "google.co.in"]);
 
 const BY_HOST = new Map<string, string>();
 for (const [name, hosts] of SOURCES) for (const host of hosts) BY_HOST.set(host, name);
@@ -48,7 +61,9 @@ export function referrerSource(host: string): string {
   // Subdomains: l.instagram.com, m.youtube.com, lm.facebook.com, in.linkedin.com.
   const labels = value.split(".");
   for (let i = 1; i < labels.length - 1; i++) {
-    const parent = BY_HOST.get(labels.slice(i).join("."));
+    const suffix = labels.slice(i).join(".");
+    if (EXACT_ONLY.has(suffix)) break;
+    const parent = BY_HOST.get(suffix);
     if (parent) return parent;
   }
   // google.co.uk, google.de …
