@@ -481,7 +481,9 @@ async function checkReport(name, q) {
   if (meta?.source !== "rollup" && meta?.source !== "raw") problems.push(`meta.source: got ${JSON.stringify(meta)}`);
   else {
     sources[meta.source]++;
-    if (filtered && meta.source !== "raw") problems.push("meta.source: a filtered report must say raw");
+    // Since 20261202000000_faster_filtered_reports.sql a filtered report
+    // also answers whole days from the rollup ('combo' rows); either source
+    // is plausible, the numbers above are what is checked.
   }
   if (problems.length) fail(name, problems);
 }
