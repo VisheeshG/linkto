@@ -139,6 +139,7 @@ export function SegmentedControl<T extends string>({
   onChange,
   label,
   size = "md",
+  wrap = false,
   className,
 }: {
   options: SegmentOption<T>[];
@@ -146,6 +147,8 @@ export function SegmentedControl<T extends string>({
   onChange: (id: T) => void;
   label: string;
   size?: "sm" | "md";
+  /** Let options flow onto a second line instead of truncating when space runs out. */
+  wrap?: boolean;
   className?: string;
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -159,7 +162,11 @@ export function SegmentedControl<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn("inline-flex max-w-full rounded-lg bg-slate-100 p-0.5", className)}
+      className={cn(
+        "inline-flex max-w-full rounded-lg bg-slate-100 p-0.5",
+        wrap && "flex-wrap gap-y-0.5",
+        className
+      )}
     >
       {options.map((option, i) => {
         const selected = option.id === value;
@@ -185,6 +192,7 @@ export function SegmentedControl<T extends string>({
               }
             }}
             className={cn(
+              wrap && "shrink-0",
               "inline-flex min-w-0 items-center justify-center gap-1.5 rounded-md font-medium whitespace-nowrap transition-colors",
               size === "sm"
                 ? "h-6 px-2 text-xs pointer-coarse:h-8"

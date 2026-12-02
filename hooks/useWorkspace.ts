@@ -118,6 +118,14 @@ async function fetchLinks(): Promise<WorkspaceLink[]> {
   );
 }
 
+/** Just the columns the workspace keeps, so a full link row does not bloat the cache. */
+type LinkLike = Omit<WorkspaceLink, "expires_at"> & { expires_at?: string | null };
+
+function pickWorkspaceLink(link: LinkLike): WorkspaceLink {
+  const { id, project_id, link_title, platform, short_code, created_at, updated_at, expires_at } = link;
+  return { id, project_id, link_title, platform, short_code, created_at, updated_at, expires_at: expires_at ?? null };
+}
+
 async function accessToken(): Promise<string | null> {
   const { data } = await supabase.auth.getSession();
   return data.session?.access_token ?? null;
@@ -138,6 +146,44 @@ export function useWorkspaceCache() {
     if (userId) await mutate(workspaceKeys.links(userId));
   }, [mutate, userId]);
 
+  /**
+   * Put a created or edited link into the account's cached links, without
+   * reloading them. A cache that was never loaded is left alone (it loads in
+   * full when the dashboard first needs it).
+   */
+  const upsertLink = useCallback(
+    async (link: LinkLike) => {
+      if (!userId) return;
+      const row = pickWorkspaceLink(link);
+      await mutate<WorkspaceLink[]>(
+        workspaceKeys.links(userId),
+        (current) => {
+          if (!current) return current;
+          const at = current.findIndex((item) => item.id === row.id);
+          if (at === -1) return [row, ...current];
+          const next = current.slice();
+          next[at] = row;
+          return next;
+        },
+        { revalidate: false }
+      );
+    },
+    [mutate, userId]
+  );
+
+  /** Take a deleted link out of the account's cached links. */
+  const removeLink = useCallback(
+    async (id: string) => {
+      if (!userId) return;
+      await mutate<WorkspaceLink[]>(
+        workspaceKeys.links(userId),
+        (current) => current?.filter((item) => item.id !== id),
+        { revalidate: false }
+      );
+    },
+    [mutate, userId]
+  );
+
   /** Reload brands and projects. */
   const invalidateStructure = useCallback(async () => {
     if (!userId) return;
@@ -157,7 +203,7 @@ export function useWorkspaceCache() {
     [mutate, userId]
   );
 
-  return { invalidateLinks, invalidateStructure, putProject };
+  return { invalidateLinks, upsertLink, removeLink, invalidateStructure, putProject };
 }
 
 export function useWorkspace() {

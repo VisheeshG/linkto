@@ -141,7 +141,7 @@ export function Tooltip({
               top: position?.top ?? 0,
               visibility: position ? "visible" : "hidden",
             }}
-            className="pointer-events-none z-[100] max-w-[min(20rem,calc(100vw-1rem))] animate-fade-in rounded-md bg-slate-900 px-2 py-1 text-xs font-medium leading-4 text-white shadow-pop"
+            className="print-hidden pointer-events-none z-[100] max-w-[min(20rem,calc(100vw-1rem))] animate-fade-in rounded-md bg-slate-900 px-2 py-1 text-xs font-medium leading-4 text-white shadow-pop"
           >
             {label}
           </span>,

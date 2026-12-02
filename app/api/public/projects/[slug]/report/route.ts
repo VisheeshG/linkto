@@ -23,6 +23,13 @@ import {
 //   &tz=Asia/Kolkata&human=1&filters={"country":"India"}
 // The click report of a shared project (see ClickReport in lib/click-report.ts).
 // Aggregates only: no click rows, IPs or user agents.
+
+/**
+ * The service role has no statement timeout of its own, so the route bounds
+ * the wait: past this the reader is asked for a shorter range (the same
+ * REPORT_TOO_LARGE answer as a database timeout).
+ */
+const REPORT_TIME_LIMIT_MS = 15_000;
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ slug: string }> }
@@ -72,9 +79,15 @@ export async function GET(
       timeZone: parseTimeZone(search.get("tz")),
       humanOnly: parseFlag(search.get("human")),
       filters,
-    });
+    }, { signal: AbortSignal.timeout(REPORT_TIME_LIMIT_MS) });
     return jsonResponse(report);
   } catch (error) {
+    if ((error as Error).name === "AbortError" || (error as Error).name === "TimeoutError") {
+      return jsonResponse(
+        { error: "This view covers too many clicks to load at once. Try a shorter date range.", code: "REPORT_TOO_LARGE" },
+        422
+      );
+    }
     if ((error as { code?: string }).code === "REPORT_TOO_LARGE") {
       return jsonResponse({ error: (error as Error).message, code: "REPORT_TOO_LARGE" }, 422);
     }

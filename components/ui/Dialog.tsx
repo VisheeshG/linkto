@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode, type RefObject } from "react";
 import { X } from "lucide-react";
 import { Button } from "./Button";
 import { cn } from "./cn";
@@ -18,6 +18,12 @@ type DialogProps = {
   dismissible?: boolean;
   /** Remove the body padding (for lists and tables that run edge to edge). */
   flush?: boolean;
+  /**
+   * Element to focus when the dialog opens (e.g. the first field, or Cancel in
+   * a confirmation). Without it, an element marked `data-autofocus` inside the
+   * dialog gets focus, else the browser's default (the first focusable one).
+   */
+  initialFocus?: RefObject<HTMLElement | null>;
 };
 
 const SIZE = {
@@ -41,6 +47,7 @@ export function Dialog({
   size = "md",
   dismissible = true,
   flush = false,
+  initialFocus,
 }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -54,18 +61,27 @@ export function Dialog({
       opener.current = document.activeElement as HTMLElement | null;
       dialog.showModal();
       document.body.style.overflow = "hidden";
+      // showModal() focuses the first focusable element (the Close button);
+      // move focus to what the caller asked for instead.
+      const target =
+        initialFocus?.current ?? dialog.querySelector<HTMLElement>("[data-autofocus]");
+      target?.focus();
     } else if (!open && dialog.open) {
       dialog.close();
     }
     if (!open) {
-      document.body.style.overflow = "";
+      // A parent dialog may still be open (nested confirmations).
+      if (!document.querySelector("dialog[open]")) document.body.style.overflow = "";
       opener.current?.focus?.();
+      opener.current = null;
     }
+    // initialFocus is a ref: reading it when `open` changes is enough.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   useEffect(
     () => () => {
-      document.body.style.overflow = "";
+      if (!document.querySelector("dialog[open]")) document.body.style.overflow = "";
     },
     []
   );
@@ -77,14 +93,19 @@ export function Dialog({
       aria-describedby={description ? descId : undefined}
       onCancel={(e) => {
         e.preventDefault();
+        // A dialog opened from inside this one (e.g. a ConfirmDialog) must not
+        // close its parent too: React bubbles the event up the component tree.
+        e.stopPropagation();
         if (dismissible) onClose();
       }}
       onClick={(e) => {
-        if (dismissible && e.target === ref.current) onClose();
+        if (e.target !== ref.current) return;
+        e.stopPropagation();
+        if (dismissible) onClose();
       }}
       className={cn(
-        "ui-dialog bg-transparent p-0 text-slate-900",
-        "m-0 mt-auto w-full max-w-full overflow-visible sm:m-auto",
+        "ui-dialog print-hidden bg-transparent p-0 text-slate-900",
+        "m-0 mt-auto w-full max-w-full overflow-visible sm:m-auto sm:w-[calc(100%-2rem)]",
         SIZE[size]
       )}
     >

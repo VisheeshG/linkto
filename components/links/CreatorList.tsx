@@ -13,6 +13,12 @@ export type CreatorSort = "recent" | "az";
 /** The list gets a search field and a sort switch once it is longer than this. */
 export const SEARCH_THRESHOLD = 12;
 
+/**
+ * Rows drawn at a time. Reordering a thousand rows at once froze the dialog
+ * for most of a second; search finds anyone further down.
+ */
+const PAGE = 100;
+
 const SORT_OPTIONS: { id: CreatorSort; label: string }[] = [
   { id: "recent", label: "Newest" },
   { id: "az", label: "A to Z" },
@@ -186,10 +192,15 @@ export const CreatorList = memo(function CreatorList({
   const searchable = creators.length > SEARCH_THRESHOLD;
   const needle = useDeferredValue(searchable ? query.trim().replace(/^@+/, "").toLowerCase() : "");
 
-  const visible = useMemo(
+  const matching = useMemo(
     () => (needle ? creators.filter((creator) => creator.toLowerCase().includes(needle)) : creators),
     [creators, needle]
   );
+  const [limit, setLimit] = useState(PAGE);
+  // A new order or a new search starts from the top again.
+  useEffect(() => setLimit(PAGE), [sort, needle]);
+  const visible = useMemo(() => matching.slice(0, limit), [matching, limit]);
+  const more = matching.length - visible.length;
 
   const toggleQr = useCallback((handle: string) => {
     setExpanded((current) => (current === handle ? null : handle));
@@ -219,7 +230,7 @@ export const CreatorList = memo(function CreatorList({
         <h3 id={headingId} className="mr-auto text-13 leading-8 font-medium text-slate-900">
           Creators{" "}
           <span className="ml-0.5 font-normal text-slate-500 tabular-nums">
-            {needle ? `${formatNumber(visible.length)} of ${formatNumber(creators.length)}` : formatNumber(creators.length)}
+            {needle ? `${formatNumber(matching.length)} of ${formatNumber(creators.length)}` : formatNumber(creators.length)}
           </span>
         </h3>
         {searchable ? (
@@ -292,6 +303,14 @@ export const CreatorList = memo(function CreatorList({
             />
           ))}
         </ul>
+      )}
+      {more > 0 && (
+        <div className="border-t border-slate-100 px-4 py-3 text-center sm:px-6">
+          <Button variant="ghost" size="sm" onClick={() => setLimit((n) => n + PAGE)}>
+            Show {formatNumber(Math.min(PAGE, more))} more
+            <span className="text-slate-500">of {formatNumber(more)}</span>
+          </Button>
+        </div>
       )}
     </section>
   );

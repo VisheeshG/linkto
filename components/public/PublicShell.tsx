@@ -17,7 +17,6 @@ const PRINT_CSS = `@page { size: A4; margin: 12mm 12mm 14mm; }
   .public-shell th, .public-shell td { padding-left: 4px !important; padding-right: 4px !important; min-width: 0 !important; }
   .public-shell thead { position: static !important; }
   .public-shell tr { break-inside: avoid; }
-  .public-shell div:has(> input[type="search"]) { display: none !important; }
 }`;
 
 /**

@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import Link from "next/link";
 import { RotateCw } from "lucide-react";
 import { MarketingShell } from "@/components/marketing/MarketingShell";
-import { marketingButton, marketingContainer } from "@/components/marketing/buttons";
+import { marketingContainer } from "@/components/marketing/layout";
+import { buttonClasses } from "@/components/ui/button-classes";
 import { CONTACT_EMAIL } from "@/components/marketing/nav";
 import { cn } from "@/components/ui/cn";
 
@@ -42,11 +43,11 @@ export default function ErrorPage({
             .
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <button type="button" onClick={reset} className={marketingButton({ size: "lg" })}>
+            <button type="button" onClick={reset} className={buttonClasses({ size: "lg" })}>
               <RotateCw className="h-4 w-4" aria-hidden />
               Try again
             </button>
-            <Link href="/" className={marketingButton({ variant: "secondary", size: "lg" })}>
+            <Link href="/" className={buttonClasses({ variant: "secondary", size: "lg" })}>
               Go to the home page
             </Link>
           </div>

@@ -399,7 +399,7 @@ export function buildSummarySheets(input: ExportInput, detail?: ClickDetailNote)
     countSheet("Devices", "Device", report.devices, total, (v) => capitalize(unknownIfBlank(v))),
     countSheet("Browsers", "Browser", report.browsers, total, unknownIfBlank),
     countSheet("Operating systems", "Operating system", report.operatingSystems, total, unknownIfBlank),
-    countSheet("Referrers", "Referrer", report.referrers, total, (v) => (v.trim() ? v : "Direct / unknown")),
+    countSheet("Referrers", "Referrer", report.referrers, total, (v) => (v.trim() ? v : "Direct or app")),
     countSheet("Posts", "Post", report.submissions, total, postLabel),
     {
       name: "Traffic quality",
@@ -456,7 +456,7 @@ export function buildClicksSheet(
       click.browser ?? "",
       click.os ?? "",
       click.referrer ?? "",
-      TRAFFIC_TYPE_LABELS[click.traffic_type ?? "human"] ?? "Human",
+      TRAFFIC_TYPE_LABELS[click.traffic_type ?? "human"] ?? TRAFFIC_TYPE_LABELS.human,
       click.bot_reason ?? "",
     ]),
   };
@@ -868,7 +868,7 @@ export async function savePdfReport(
         click.country ?? "",
         click.device_type ? capitalize(click.device_type) : "",
         click.browser ?? "",
-        TRAFFIC_TYPE_LABELS[click.traffic_type ?? "human"] ?? "Human",
+        TRAFFIC_TYPE_LABELS[click.traffic_type ?? "human"] ?? TRAFFIC_TYPE_LABELS.human,
       ])
     );
   }

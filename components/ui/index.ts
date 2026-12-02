@@ -1,8 +1,9 @@
 export { cn } from "./cn";
-export { Button, buttonClasses, type ButtonVariant, type ButtonSize } from "./Button";
+export { Button } from "./Button";
+export { buttonClasses, type ButtonVariant, type ButtonSize } from "./button-classes";
 export { Card, CardHeader, cardClasses } from "./Card";
 export { Badge, type BadgeTone } from "./Badge";
-export { Field, Input, Textarea, Select, CheckboxField } from "./Field";
+export { Field, Input, PasswordInput, Textarea, Select, CheckboxField } from "./Field";
 export { Dialog } from "./Dialog";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { DropdownMenu, type MenuItem } from "./DropdownMenu";

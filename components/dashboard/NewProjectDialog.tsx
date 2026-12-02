@@ -11,7 +11,6 @@ import { RESERVED_SLUGS } from "@/lib/slug-utils";
 import { slugProblem, useWorkspace } from "@/hooks/useWorkspace";
 import { FormError } from "./FormError";
 import { UrlPreview } from "./UrlPreview";
-import { useFocusOnOpen } from "./useFocusOnOpen";
 
 type Errors = { name?: string; slug?: string; form?: string };
 type SlugMode = "auto" | "custom";
@@ -50,7 +49,6 @@ export function NewProjectDialog({
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
-  useFocusOnOpen(open, nameRef);
   const slugRef = useRef<HTMLInputElement>(null);
 
   const slug = slugMode === "auto" ? autoSlug : customSlug;
@@ -124,6 +122,7 @@ export function NewProjectDialog({
 
   return (
     <Dialog
+      initialFocus={nameRef}
       open={open}
       onClose={onClose}
       dismissible={!submitting}

@@ -5,12 +5,14 @@ import {
   forwardRef,
   isValidElement,
   useId,
+  useState,
   type InputHTMLAttributes,
   type ReactElement,
   type ReactNode,
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { cn } from "./cn";
 
 // 16px text below `sm` so iOS does not zoom the page when a field is focused.
@@ -37,6 +39,42 @@ export const Input = forwardRef<
       className={cn(CONTROL, HEIGHT, fullWidth && "w-full", borderFor(invalid), className)}
       {...rest}
     />
+  );
+});
+
+/**
+ * Password input with a show / hide toggle. The id, aria-describedby and
+ * invalid state land on the <input> itself, so it works inside <Field>.
+ */
+export const PasswordInput = forwardRef<
+  HTMLInputElement,
+  Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & ControlExtras
+>(function PasswordInput({ className, invalid, id, ...rest }, ref) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div className="relative">
+      <input
+        ref={ref}
+        id={id}
+        type={visible ? "text" : "password"}
+        autoCapitalize="none"
+        autoCorrect="off"
+        spellCheck={false}
+        aria-invalid={invalid || undefined}
+        className={cn(CONTROL, HEIGHT, "w-full pr-11", borderFor(invalid), className)}
+        {...rest}
+      />
+      <button
+        type="button"
+        onClick={() => setVisible((v) => !v)}
+        aria-pressed={visible}
+        aria-controls={id}
+        aria-label="Show password"
+        className="absolute right-1 top-1/2 inline-flex h-8 w-9 -translate-y-1/2 items-center justify-center rounded-md text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-800 pointer-coarse:h-9"
+      >
+        {visible ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
+      </button>
+    </div>
   );
 });
 
@@ -99,7 +137,9 @@ export function Field({
   const controlId = (isValidElement(children) && children.props.id) || autoId;
   const hintId = hint ? `${controlId}-hint` : undefined;
   const errorId = error ? `${controlId}-error` : undefined;
-  const describedBy = [errorId, hintId].filter(Boolean).join(" ") || undefined;
+  // Keep a description the control already points at (e.g. a notice above the form).
+  const ownDescribedBy = isValidElement(children) ? children.props["aria-describedby"] : undefined;
+  const describedBy = [errorId, hintId, ownDescribedBy].filter(Boolean).join(" ") || undefined;
 
   return (
     <div className={cn("min-w-0", className)}>

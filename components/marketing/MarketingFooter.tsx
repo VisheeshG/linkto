@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Logo } from "@/components/BrandLogo";
 import { cn } from "@/components/ui/cn";
-import { marketingContainer } from "./buttons";
+import { marketingContainer } from "@/components/marketing/layout";
 import { CONTACT_EMAIL } from "./nav";
 
 const COLUMNS = [

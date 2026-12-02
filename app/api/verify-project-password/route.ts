@@ -77,10 +77,10 @@ export async function POST(request: NextRequest) {
     await recordPasswordAttempt(admin, project.id, clientHash, !!matchedPasswordId);
 
     if (!matchedPasswordId) {
-      return NextResponse.json(
-        { valid: false, hasPasswords: true, error: "Invalid password" },
-        { status: 401 }
-      );
+      // A wrong password is an answer, not a failed request: 200 keeps the
+      // browser from logging an error for every mistyped password. The body
+      // says no, the attempt is counted and no token is issued, as before.
+      return NextResponse.json({ valid: false, hasPasswords: true, error: "Invalid password" });
     }
 
     const { token, expiresAt } = signAccessToken(project.id, matchedPasswordId);

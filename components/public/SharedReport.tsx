@@ -375,11 +375,13 @@ export function SharedReport({ source, project, links, linkStats, onOpenLink, on
             clicksNoun={clicksNoun}
             onOpen={setCreator}
             refreshing={refreshing}
+            compact
           />
         </div>
         {creatorsCollapsed && (
           <Button variant="secondary" className="mt-2 w-full sm:hidden print-hidden" onClick={() => setCreatorsExpanded(true)}>
-            Show all {plural(creatorRows.length, "creator", "creators")}
+            {/* Counts creators like the KPI above; "No creator in URL" is a row, not a creator. */}
+            Show all {plural(creatorRows.filter((row) => row.creator).length, "creator", "creators")}
           </Button>
         )}
       </section>

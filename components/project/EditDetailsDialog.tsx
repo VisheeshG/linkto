@@ -3,7 +3,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
 import { Button, Dialog, Field, Input, Textarea } from "@/components/ui";
-import { useFocusOnOpen } from "@/components/dashboard/useFocusOnOpen";
 
 export type DetailsValues = { name: string; description: string; slug?: string };
 
@@ -61,7 +60,6 @@ export function EditDetailsDialog({
   const [confirmed, setConfirmed] = useState(false);
   const [saving, setSaving] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
-  useFocusOnOpen(open, nameRef);
   const slugRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLInputElement>(null);
 
@@ -117,6 +115,7 @@ export function EditDetailsDialog({
 
   return (
     <Dialog
+      initialFocus={nameRef}
       open={open}
       onClose={onClose}
       dismissible={!saving}

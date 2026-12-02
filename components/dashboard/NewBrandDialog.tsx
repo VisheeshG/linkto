@@ -8,7 +8,6 @@ import { RESERVED_SLUGS, slugifyName } from "@/lib/slug-utils";
 import { slugProblem, useWorkspace } from "@/hooks/useWorkspace";
 import { FormError } from "./FormError";
 import { UrlPreview } from "./UrlPreview";
-import { useFocusOnOpen } from "./useFocusOnOpen";
 
 type Errors = { name?: string; slug?: string; form?: string };
 
@@ -35,7 +34,6 @@ export function NewBrandDialog({
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
-  useFocusOnOpen(open, nameRef);
   const slugRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -87,6 +85,7 @@ export function NewBrandDialog({
 
   return (
     <Dialog
+      initialFocus={nameRef}
       open={open}
       onClose={onClose}
       dismissible={!submitting}

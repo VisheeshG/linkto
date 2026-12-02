@@ -36,6 +36,8 @@ export type CreatorLinksDialogProps = {
 };
 
 const MAX_SUGGESTIONS = 12;
+/** One collator for the whole sort: localeCompare with options builds one per comparison. */
+const byHandle = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 const FOCUS_FIELD = "field";
 const EXAMPLE_PASTE = ["@asha.cooks", "vish_fit, rohan", "instagram.com/meera.bakes"];
 const EXAMPLE_HANDLES = ["asha.cooks", "vish_fit", "rohan", "meera.bakes"];
@@ -216,7 +218,7 @@ function CreatorLinksForLink({
   const ordered = useMemo(() => {
     if (!creators) return [];
     return sort === "az"
-      ? [...creators].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base", numeric: true }))
+      ? [...creators].sort(byHandle.compare)
       : creators;
   }, [creators, sort]);
 

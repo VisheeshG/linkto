@@ -455,3 +455,30 @@ describe("GET /api/public/projects/{slug}/clicks", () => {
     expect((await allowed.json()).rows).toHaveLength(1);
   });
 });
+
+describe("GET /api/public/projects/{slug}", () => {
+  it("answers a protected report without a token with 200, locked, and nothing but the name", async () => {
+    state.admin = fakeSupabase({ tables: { links: LINKS, link_clicks: CLICKS } }).client;
+    vi.resetModules();
+    const { GET } = await import("@/app/api/public/projects/[slug]/route");
+    const request = new NextRequest("http://localhost/api/public/projects/locked");
+    const response = await GET(request, { params: Promise.resolve({ slug: "locked" }) });
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    const body = await response.json();
+    expect(body.locked).toBe(true);
+    expect(body.links).toBeUndefined();
+    expect(body.linkStats).toBeUndefined();
+  });
+
+  it("still answers 404 for an unknown report", async () => {
+    state.admin = fakeSupabase({ tables: { links: LINKS, link_clicks: CLICKS } }).client;
+    vi.resetModules();
+    const { GET } = await import("@/app/api/public/projects/[slug]/route");
+    const response = await GET(new NextRequest("http://localhost/api/public/projects/nope"), {
+      params: Promise.resolve({ slug: "nope" }),
+    });
+    expect(response.status).toBe(404);
+  });
+});

@@ -35,8 +35,8 @@ export const EXAMPLE_DAILY_CLICKS: number[] = (() => {
 /** Hidden traffic, with reasons worded exactly as lib/bot-detection.ts records them. */
 export const EXAMPLE_TRAFFIC = [
   { key: "human", label: "Genuine", value: EXAMPLE_TOTALS.clicks, color: "var(--traffic-human)" },
-  { key: "bot", label: "Bots and link previews", value: 498, color: "var(--traffic-bot)" },
-  { key: "datacenter", label: "Datacenter", value: 171, color: "var(--traffic-datacenter)" },
+  { key: "bot", label: "Bots & link previews", value: 498, color: "var(--traffic-bot)" },
+  { key: "datacenter", label: "Cloud / datacenter", value: 171, color: "var(--traffic-datacenter)" },
   { key: "suspicious", label: "Suspicious", value: 46, color: "var(--traffic-suspicious)" },
 ] as const;
 

@@ -94,7 +94,15 @@ export function AppHeader({ crumbs = [] }: { crumbs?: Crumb[] }) {
                 {crumbs.map((crumb, i) => {
                   const last = i === crumbs.length - 1;
                   return (
-                    <li key={`${crumb.label}-${i}`} className="flex min-w-0 items-center">
+                    <li
+                      key={`${crumb.label}-${i}`}
+                      // The current page is also the page title right below, so it gives way
+                      // first; "Dashboard" never truncates, the parents only after the current page.
+                      className={cn(
+                        "flex items-center",
+                        i === 0 ? "shrink-0" : last ? "min-w-[4.5rem] shrink-[6]" : "min-w-0"
+                      )}
+                    >
                       <span aria-hidden className="mx-1.5 select-none text-slate-300">
                         /
                       </span>

@@ -16,6 +16,13 @@ describe("load errors", () => {
     expect(describeLoadError(new TypeError("Failed to fetch"))).toMatch(/could not be reached/);
     expect(describeLoadError(Object.assign(new Error("Failed to load report (401)"), { status: 401 }))).toMatch(/password/);
   });
+
+  it("explains a rate limit and hides bare HTTP statuses", () => {
+    expect(describeLoadError(Object.assign(new Error("Failed to load report (429)"), { status: 429 }))).toMatch(/Wait a minute/);
+    expect(describeLoadError(Object.assign(new Error("Failed to load report (500)"), { status: 500 }))).toBe(
+      "Something went wrong while loading. Try again."
+    );
+  });
 });
 
 describe("live ranges", () => {

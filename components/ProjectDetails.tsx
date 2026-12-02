@@ -8,7 +8,10 @@ import toast from "react-hot-toast";
 import { ArrowUpDown, BarChart3, Filter, Link2, List, Pencil, Plus, RotateCw, Share2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase, type Brand, type Link, type Project } from "@/lib/supabase";
-import { loadLinkStats, type LinkStatsResult } from "@/lib/click-report";
+import { loadLinkStats, type LinkStatsResult, type ReportQuery } from "@/lib/click-report";
+import { OWNER_CLICK_SOURCE } from "@/lib/click-source";
+import { getAnalyticsTimeZone } from "@/lib/analytics-time";
+import { useClickReport } from "@/hooks/useClickReport";
 import { fetchAllLinksForProjectId, fetchAllPages } from "@/lib/supabase-pagination";
 import { formatNumber, formatRelative } from "@/lib/format";
 import { destinationKey } from "@/lib/link-platforms";
@@ -145,13 +148,18 @@ function ProjectDetailsContent({ project, onProjectUpdated }: ProjectDetailsProp
 
   /** Puts changed links (and stats with them) into the cache, so totals change without a reload. */
   const putLinks = useCallback(
-    async (next: Link[], change: { add?: string[]; remove?: string[] }) => {
+    async (next: Link[], change: { add?: string[]; remove?: string[]; edit?: Link }) => {
       const nextKey = projectKeys.stats(project.id, idsFingerprint(next.map((link) => link.id)));
       const adjusted = adjustStats(stats, change);
       if (adjusted) await mutate(nextKey, { ...adjusted, loadedAt: stats!.loadedAt }, { revalidate: false });
       await linksQuery.mutate(next, { revalidate: false });
-      // The dashboard's copy of the account's links is out of date now.
-      void workspaceCache.invalidateLinks();
+      // Keep the dashboard's copy of the account's links in step, without reloading it.
+      for (const id of change.add ?? []) {
+        const added = next.find((link) => link.id === id);
+        if (added) void workspaceCache.upsertLink(added);
+      }
+      if (change.edit) void workspaceCache.upsertLink(change.edit);
+      for (const id of change.remove ?? []) void workspaceCache.removeLink(id);
     },
     [linksQuery, mutate, project.id, stats, workspaceCache]
   );
@@ -222,6 +230,29 @@ function ProjectDetailsContent({ project, onProjectUpdated }: ProjectDetailsProp
   useEffect(() => {
     if (creatorLinksFor) setCreatorLinksLink(creatorLinksFor);
   }, [creatorLinksFor]);
+
+  // Creators who already have genuine clicks anywhere in this project are
+  // offered in the creator links builder as one-click additions. Loaded only
+  // while the builder is open.
+  const knownCreatorsQuery = useMemo<ReportQuery | null>(
+    () =>
+      creatorLinksFor && linkIds?.length
+        ? {
+            linkIds,
+            startDate: null,
+            endDate: null,
+            timeZone: getAnalyticsTimeZone(),
+            humanOnly: true,
+            filters: {},
+          }
+        : null,
+    [creatorLinksFor, linkIds]
+  );
+  const knownCreatorsReport = useClickReport(OWNER_CLICK_SOURCE, knownCreatorsQuery).report;
+  const knownCreators = useMemo(
+    () => (knownCreatorsReport?.creators ?? []).map((row) => row.creator).filter(Boolean),
+    [knownCreatorsReport]
+  );
   const [showEditProject, setShowEditProject] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [origin, setOrigin] = useState("");
@@ -296,7 +327,7 @@ function ProjectDetailsContent({ project, onProjectUpdated }: ProjectDetailsProp
       const { short_code: _unused, ...payload } = values;
       const { data, error } = await supabase.from("links").update(payload).eq("id", link.id).select().single();
       if (error) throw error;
-      await putLinks((links ?? []).map((item) => (item.id === link.id ? data : item)), {});
+      await putLinks((links ?? []).map((item) => (item.id === link.id ? data : item)), { edit: data });
       toast.success("Link saved");
       return true;
     } catch (error) {
@@ -381,6 +412,7 @@ function ProjectDetailsContent({ project, onProjectUpdated }: ProjectDetailsProp
           link={(creatorLinksFor ?? creatorLinksLink)!}
           projectSlug={project.slug}
           brandSlug={brandSlug}
+          knownCreators={knownCreators}
         />
       )}
       <EditDetailsDialog
@@ -472,7 +504,12 @@ function ProjectDetailsContent({ project, onProjectUpdated }: ProjectDetailsProp
           <Button variant="secondary" icon={Share2} onClick={() => setShowShare(true)}>
             Share report
           </Button>
-          <Button icon={Plus} onClick={() => setShowNewLink(true)}>
+          {/* With no links yet the empty state below carries the one filled button. */}
+          <Button
+            variant={links && links.length === 0 ? "secondary" : "primary"}
+            icon={Plus}
+            onClick={() => setShowNewLink(true)}
+          >
             New link
           </Button>
         </>

@@ -3,7 +3,8 @@ import Link from "next/link";
 import { ArrowRight, Download } from "lucide-react";
 import { HowItWorksPlayer } from "@/components/landing/HowItWorksPlayer";
 import { MarketingShell } from "@/components/marketing/MarketingShell";
-import { marketingButton, marketingContainer } from "@/components/marketing/buttons";
+import { marketingContainer } from "@/components/marketing/layout";
+import { buttonClasses } from "@/components/ui/button-classes";
 import { cn } from "@/components/ui/cn";
 import { ATTRIBUTION_WINDOW_DAYS } from "@/lib/conversion-events";
 
@@ -83,7 +84,7 @@ export default function HowItWorksPage() {
               <p className="text-base font-semibold text-slate-900">Ready to try it on a campaign?</p>
               <p className="mt-1 text-sm text-slate-600">Make your creator links now. The brand can add the snippet later.</p>
             </div>
-            <Link href="/signup" className={marketingButton({ size: "lg" })}>
+            <Link href="/signup" className={buttonClasses({ size: "lg" })}>
               Start free
             </Link>
           </div>

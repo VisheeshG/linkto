@@ -107,3 +107,18 @@ describe("timeZoneName", () => {
     expect(timeZoneName("Not/AZone")).toBe("Not/AZone");
   });
 });
+
+describe("fetchSharedProject: protected reports", () => {
+  it("treats a 200 { locked: true } answer as the password screen, with the name", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => json(200, { locked: true, requiresPassword: true, project: { name: "Serum" } }))
+    );
+    await expect(fetchSharedProject("s", null)).rejects.toMatchObject({ status: 401, projectName: "Serum" });
+  });
+
+  it("explains a rate limit", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => json(429, { error: "Too many requests", code: "RATE_LIMITED" })));
+    await expect(fetchSharedProject("s", null)).rejects.toMatchObject({ status: 429 });
+  });
+});

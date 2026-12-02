@@ -99,11 +99,19 @@ export async function fetchSharedProject(projectSlug: string, token: string | nu
     throw new SharedReportError("Password required", 401, body?.project?.name ?? null);
   }
   if (response.status === 404) throw new SharedReportError("Report not found", 404);
+  if (response.status === 429) {
+    throw new SharedReportError("This report was opened too often in the last minute. Wait a minute and try again.", 429);
+  }
   if (!response.ok) {
     throw new SharedReportError("The report could not be loaded. Try again in a moment.", response.status);
   }
 
-  const data = (await response.json()) as Partial<SharedProject>;
+  const data = (await response.json()) as Partial<SharedProject> & {
+    locked?: boolean;
+    project?: { name?: string | null };
+  };
+  // Protected and no valid token: the password screen.
+  if (data.locked) throw new SharedReportError("Password required", 401, data.project?.name ?? null);
   if (!data.project) throw new SharedReportError("Report not found", 404);
   return {
     project: data.project,

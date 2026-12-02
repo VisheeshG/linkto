@@ -202,7 +202,7 @@ export function CreatorDetailDialog({
                   ]}
                 />
                 <BreakdownCard
-                  title="Technology"
+                  title="Devices"
                   loading={busy}
                   limit={5}
                   tabs={[
@@ -278,7 +278,7 @@ function ClickLog({
   timeZone: string;
   linkTitles: Record<string, string> | null;
 }) {
-  const traffic = (click: LinkClick) => TRAFFIC_TYPE_LABELS[click.traffic_type ?? "human"] ?? "Human";
+  const traffic = (click: LinkClick) => TRAFFIC_TYPE_LABELS[click.traffic_type ?? "human"] ?? TRAFFIC_TYPE_LABELS.human;
   const place = (click: LinkClick) => [click.city, click.country].filter(Boolean).join(", ") || "Unknown";
   const time = (click: LinkClick) => formatInstant(click.clicked_at, timeZone);
 

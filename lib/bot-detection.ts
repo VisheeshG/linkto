@@ -183,7 +183,7 @@ export function isHumanClick(click: { traffic_type?: string | null }): boolean {
 }
 
 export const TRAFFIC_TYPE_LABELS: Record<TrafficType, string> = {
-  human: "Human",
+  human: "Genuine",
   bot: "Bots & link previews",
   datacenter: "Cloud / datacenter",
   suspicious: "Suspicious",

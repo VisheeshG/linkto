@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import NextLink from "next/link";
-import { Eye, EyeOff, MailCheck } from "lucide-react";
+import { MailCheck } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { Button, Field, Input, cn } from "@/components/ui";
+import { Button, Field, Input, PasswordInput, buttonClasses } from "@/components/ui";
 import { AuthLayout } from "@/components/marketing/AuthLayout";
 import {
   MIN_PASSWORD_LENGTH,
@@ -17,67 +17,6 @@ import {
 
 type Mode = "signin" | "signup";
 type FieldErrors = Partial<Record<AuthField, string>>;
-
-/** Password input with a show/hide toggle, wired like <Field>. */
-function PasswordField({
-  value,
-  onChange,
-  mode,
-  error,
-  inputRef,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  mode: Mode;
-  error?: string;
-  inputRef: React.Ref<HTMLInputElement>;
-}) {
-  const [visible, setVisible] = useState(false);
-  const id = useId();
-  const hintId = `${id}-hint`;
-  const errorId = `${id}-error`;
-  const showHint = mode === "signup" && !error;
-  return (
-    <div>
-      <label htmlFor={id} className="mb-1.5 block text-13 font-medium text-slate-700">
-        Password
-      </label>
-      <div className="relative">
-        <Input
-          ref={inputRef}
-          id={id}
-          type={visible ? "text" : "password"}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          autoComplete={mode === "signup" ? "new-password" : "current-password"}
-          aria-describedby={error ? errorId : showHint ? hintId : undefined}
-          invalid={Boolean(error)}
-          className="h-10 pr-11"
-        />
-        <button
-          type="button"
-          onClick={() => setVisible((v) => !v)}
-          aria-pressed={visible}
-          aria-controls={id}
-          className="absolute right-1 top-1/2 inline-flex h-8 w-9 -translate-y-1/2 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800 pointer-coarse:h-9"
-        >
-          {visible ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
-          <span className="sr-only">Show password</span>
-        </button>
-      </div>
-      {error && (
-        <p id={errorId} role="alert" className="mt-1.5 text-13 text-rose-700">
-          {error}
-        </p>
-      )}
-      {showHint && (
-        <p id={hintId} className="mt-1.5 text-xs leading-5 text-slate-500">
-          At least {MIN_PASSWORD_LENGTH} characters.
-        </p>
-      )}
-    </div>
-  );
-}
 
 function CheckInbox({ email }: { email: string }) {
   // The form that had focus is gone: move focus to the new heading.
@@ -99,7 +38,7 @@ function CheckInbox({ email }: { email: string }) {
       </p>
       <NextLink
         href="/login"
-        className="mt-8 inline-flex h-11 w-full items-center justify-center rounded-lg border border-slate-200 bg-white px-5 text-[15px] font-medium text-slate-800 shadow-xs hover:border-slate-300 hover:bg-slate-50"
+        className={buttonClasses({ variant: "secondary", size: "lg", className: "mt-8 w-full" })}
       >
         Back to sign in
       </NextLink>
@@ -269,16 +208,22 @@ export function Auth({ mode = "signin" }: { mode?: Mode }) {
           />
         </Field>
 
-        <PasswordField
-          value={password}
-          onChange={(v) => {
-            setPassword(v);
-            clearError("password");
-          }}
-          mode={mode}
+        <Field
+          label="Password"
           error={fieldErrors.password}
-          inputRef={passwordRef}
-        />
+          hint={isSignUp ? `At least ${MIN_PASSWORD_LENGTH} characters.` : undefined}
+        >
+          <PasswordInput
+            ref={passwordRef}
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              clearError("password");
+            }}
+            autoComplete={isSignUp ? "new-password" : "current-password"}
+            className="h-10"
+          />
+        </Field>
 
         <Button type="submit" size="lg" loading={loading} className="w-full">
           {isSignUp ? "Create account" : "Sign in"}
@@ -299,7 +244,7 @@ export function Auth({ mode = "signin" }: { mode?: Mode }) {
         )}
       </form>
 
-      <p className={cn("mt-8 border-t border-slate-200 pt-6 text-sm text-slate-600")}>
+      <p className="mt-8 border-t border-slate-200 pt-6 text-sm text-slate-600">
         {isSignUp ? "Already have an account? " : "New to Linkto? "}
         <NextLink
           href={isSignUp ? "/login" : "/signup"}

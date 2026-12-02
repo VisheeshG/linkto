@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { MarketingShell } from "@/components/marketing/MarketingShell";
-import { marketingButton, marketingContainer } from "@/components/marketing/buttons";
+import { marketingContainer } from "@/components/marketing/layout";
+import { buttonClasses } from "@/components/ui/button-classes";
 import { CONTACT_EMAIL } from "@/components/marketing/nav";
 import { cn } from "@/components/ui/cn";
 
@@ -31,10 +32,10 @@ export default function NotFound() {
             tracking link, ask them to check it: the link may have expired or been removed.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
-            <Link href="/" className={marketingButton({ size: "lg" })}>
+            <Link href="/" className={buttonClasses({ size: "lg" })}>
               Go to the home page
             </Link>
-            <a href={`mailto:${CONTACT_EMAIL}`} className={marketingButton({ variant: "secondary", size: "lg" })}>
+            <a href={`mailto:${CONTACT_EMAIL}`} className={buttonClasses({ variant: "secondary", size: "lg" })}>
               Contact us
             </a>
           </div>
