@@ -6,7 +6,10 @@ import { loadClickReportWithClient } from "@/lib/click-report";
 import {
   INVALID,
   MAX_LINK_IDS,
+  MAX_REPORT_YEAR,
+  MIN_REPORT_YEAR,
   badRequest,
+  invalidInputResponse,
   isUuid,
   jsonResponse,
   linkNotFound,
@@ -45,7 +48,9 @@ export async function GET(
     const startDate = parseDay(search.get("start"));
     const endDate = parseDay(search.get("end"));
     if (startDate === INVALID || endDate === INVALID) {
-      return badRequest("start and end must be dates (YYYY-MM-DD)");
+      return badRequest(
+        `start and end must be dates (YYYY-MM-DD) in the years ${MIN_REPORT_YEAR}-${MAX_REPORT_YEAR}`
+      );
     }
     if (startDate && endDate && startDate > endDate) {
       return badRequest("start must not be after end");
@@ -91,6 +96,8 @@ export async function GET(
     if ((error as { code?: string }).code === "REPORT_TOO_LARGE") {
       return jsonResponse({ error: (error as Error).message, code: "REPORT_TOO_LARGE" }, 422);
     }
+    const invalid = invalidInputResponse(error);
+    if (invalid) return invalid;
     console.error("Error loading public report:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }

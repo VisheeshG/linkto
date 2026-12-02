@@ -818,8 +818,34 @@ function withSignal<T extends { abortSignal(signal: AbortSignal): unknown }>(
  */
 type Cursor = { at: string; ids: string[] } | { at: string; below: string };
 
-const CURSOR_TIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}(:?\d{2})?)?$/;
-const CURSOR_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const CURSOR_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const INSTANT_PARTS =
+  /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,9})?)?(Z|[+-](\d{2})(?::?(\d{2}))?)?$/;
+
+/**
+ * True for an ISO 8601 timestamp ("2026-12-02T18:31:07.429+00:00", also with
+ * a space, without seconds or without an offset) whose fields are a real
+ * calendar day and time in years 0001-9999, so Postgres can read it.
+ * Date.parse alone is not enough: it rolls 2026-02-30 over to 2 March.
+ */
+export function isRealTimestamp(value: string): boolean {
+  const match = INSTANT_PARTS.exec(value);
+  if (!match) return false;
+  const [year, month, day, hour, minute] = match.slice(1, 6).map(Number);
+  const second = match[6] === undefined ? 0 : Number(match[6]);
+  if (year < 1 || month < 1 || month > 12 || day < 1 || hour > 23 || minute > 59 || second > 59) {
+    return false;
+  }
+  const daysInMonth = new Date(Date.UTC(2000, month, 0)).getUTCDate();
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  if (day > (month === 2 && !leap ? 28 : daysInMonth)) return false;
+  if (match[8] !== undefined) {
+    const offsetMinutes = match[9] === undefined ? 0 : Number(match[9]);
+    if (Number(match[8]) > 15 || offsetMinutes > 59) return false;
+  }
+  return true;
+}
 
 function encodeCursor(cursor: Cursor): string {
   const json = JSON.stringify(
@@ -835,7 +861,7 @@ function decodeCursor(encoded: string): Cursor {
   } catch {
     throw invalidCursorError();
   }
-  if (isRecord(parsed) && typeof parsed.t === "string" && CURSOR_TIME.test(parsed.t)) {
+  if (isRecord(parsed) && typeof parsed.t === "string" && isRealTimestamp(parsed.t)) {
     if (typeof parsed.b === "string" && CURSOR_ID.test(parsed.b) && parsed.i === undefined) {
       return { at: parsed.t, below: parsed.b };
     }

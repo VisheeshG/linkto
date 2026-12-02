@@ -12,6 +12,7 @@ import {
   MAX_CURSOR_LENGTH,
   MAX_FILTER_VALUE_LENGTH,
   badRequest,
+  invalidInputResponse,
   isUuid,
   jsonResponse,
   linkNotFound,
@@ -60,7 +61,7 @@ export async function GET(
     const from = parseInstant(search.get("from"));
     const to = parseInstant(search.get("to"));
     if (from === INVALID || to === INVALID) {
-      return badRequest("from and to must be ISO 8601 instants with a UTC offset");
+      return badRequest("from and to must be ISO 8601 instants of a real date and time, with a UTC offset");
     }
     const filters = parseFilters(search.get("filters"));
     if (filters === INVALID) {
@@ -98,6 +99,8 @@ export async function GET(
     if ((error as { code?: string }).code === "INVALID_CURSOR") {
       return badRequest("Invalid cursor");
     }
+    const invalid = invalidInputResponse(error);
+    if (invalid) return invalid;
     console.error("Error loading public clicks:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }

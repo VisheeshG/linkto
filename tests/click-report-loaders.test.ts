@@ -26,10 +26,12 @@ const OWNER: ClickSource = { kind: "owner" };
 const PUBLIC: ClickSource = { kind: "public", projectSlug: "summer shred", accessToken: "tok-1" };
 
 let nextId = 0;
+/** Click ids are UUIDs, as in the database; they sort in creation order. */
+const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 function click(overrides: Partial<LinkClick> & Row = {}): LinkClick & Row {
   nextId += 1;
   return {
-    id: `id-${String(nextId).padStart(6, "0")}`,
+    id: uuid(nextId),
     link_id: "link-1",
     creator_username: "alice",
     submission_number: "sub1",
@@ -877,7 +879,13 @@ describe("loadClickLog", () => {
     ["wrong shape", btoa(JSON.stringify({ t: "2026-10-20T10:00:00Z" }))],
     ["not a timestamp", btoa(JSON.stringify({ t: "now()", i: ["a"] }))],
     ["an id that is not an id", btoa(JSON.stringify({ t: "2026-10-20T10:00:00Z", i: ["a,b)"] }))],
-    ["too many ids", btoa(JSON.stringify({ t: "2026-10-20T10:00:00Z", i: Array(101).fill("a") }))],
+    ["too many ids", btoa(JSON.stringify({ t: "2026-10-20T10:00:00Z", i: Array.from({ length: 101 }, (_, n) => uuid(n)) }))],
+    ["an id that is not a UUID", btoa(JSON.stringify({ t: "2026-10-20T10:00:00Z", b: "zz" }))],
+    ["carried ids that are not UUIDs", btoa(JSON.stringify({ t: "2026-10-20T10:00:00Z", i: ["id-1"] }))],
+    ["a time with impossible fields", btoa(JSON.stringify({ t: "9999-99-99T99:99Z", b: uuid(1) }))],
+    ["a day that does not exist", btoa(JSON.stringify({ t: "2026-02-30T10:00:00Z", i: [uuid(1)] }))],
+    ["year zero", btoa(JSON.stringify({ t: "0000-01-01T00:00:00Z", i: [uuid(1)] }))],
+    ["an offset beyond 15 hours", btoa(JSON.stringify({ t: "2026-10-20T10:00:00+99:00", i: [uuid(1)] }))],
   ])("rejects a cursor that is %s", async (_name, cursor) => {
     const { loadClickLogWithClient } = await freshModule();
     const db = fakeSupabase({ tables: { link_clicks: grouped([2]) } });
@@ -886,6 +894,22 @@ describe("loadClickLog", () => {
     expect(error).toBeInstanceOf(Error);
     expect(error.code).toBe("INVALID_CURSOR");
     expect(db.calls).toEqual([]);
+  });
+
+  it("accepts the timestamps Postgres returns", async () => {
+    const { isRealTimestamp } = await freshModule();
+    for (const value of [
+      "2026-12-02T18:31:07.429+00:00",
+      "2026-12-02T18:31:07.429123+05:30",
+      "2026-12-02 18:31:07+00",
+      "2028-02-29T00:00:00Z",
+      "2026-10-20T10:00Z",
+    ]) {
+      expect(isRealTimestamp(value), value).toBe(true);
+    }
+    for (const value of ["2026-02-29T00:00:00Z", "2100-02-29T00:00:00Z", "2026-04-31T00:00:00Z", "2026-10-20T10:60:00Z", "2026-10-20T10:00:60Z", "2026-10-20"]) {
+      expect(isRealTimestamp(value), value).toBe(false);
+    }
   });
 
   it("the owner source reads through the signed-in client", async () => {

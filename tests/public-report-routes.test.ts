@@ -43,7 +43,7 @@ let nextId = 0;
 function click(overrides: Row = {}): Row {
   nextId += 1;
   return {
-    id: `id-${String(nextId).padStart(6, "0")}`,
+    id: `00000000-0000-4000-8000-${String(nextId).padStart(12, "0")}`,
     link_id: LINK_A,
     creator_username: "alice",
     submission_number: null,
@@ -100,6 +100,7 @@ function get(
 }
 
 const filtersParam = (filters: unknown) => `filters=${encodeURIComponent(JSON.stringify(filters))}`;
+const cursorParam = (cursor: unknown) => Buffer.from(JSON.stringify(cursor)).toString("base64url");
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -214,6 +215,9 @@ describe("GET /api/public/projects/{slug}/report", () => {
   it.each([
     ["a start that is not a date", "?start=yesterday"],
     ["a day that does not exist", "?end=2026-02-30"],
+    ["an end far in the future", "?start=1000-01-01&end=9999-12-31"],
+    ["an end after 2100", "?start=2026-11-01&end=2101-01-01"],
+    ["a start before 2000", "?start=1999-12-31"],
     ["a start after the end", "?start=2026-10-25&end=2026-10-19"],
     ["filters that are not JSON", "?filters=country:India"],
     ["filters that are a list", `?${filtersParam(["India"])}`],
@@ -246,6 +250,16 @@ describe("GET /api/public/projects/{slug}/report", () => {
     expect(db.rpcCalls("click_report")[0].args).toMatchObject({ p_tz: "UTC" });
   });
 
+  it("accepts every report year from 2000 to 2100", async () => {
+    const db = fakeSupabase({ tables: { links: LINKS }, rpc: { click_report: () => ({ data: {} }) } });
+    state.admin = db.client;
+    const { report } = await routes();
+
+    const response = await get(report, "demo", "?start=2000-01-01&end=2100-12-31");
+    expect(response.status).toBe(200);
+    expect(db.rpcCalls("click_report")[0].args).toMatchObject({ p_start: "2000-01-01", p_end: "2100-12-31" });
+  });
+
   it.each([
     ["Asia/Kolkata", "Asia/Kolkata"],
     ["asia/kolkata", "asia/kolkata"],
@@ -266,6 +280,23 @@ describe("GET /api/public/projects/{slug}/report", () => {
     expect(response.status).toBe(200);
     expect(db.rpcCalls("click_report")[0].args).toMatchObject({ p_tz: expected });
   });
+
+  it.each(["22008", "22P02", "22023"])(
+    "answers 400, not 500, when the database cannot read a value (%s)",
+    async (code) => {
+      const db = fakeSupabase({
+        tables: { links: LINKS },
+        rpc: { click_report: () => ({ error: { code, message: "date out of range" } }) },
+      });
+      state.admin = db.client;
+      const { report } = await routes();
+
+      const response = await get(report, "demo", "?start=2026-11-01&end=2026-11-30");
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: "A value in the request is out of range or malformed" });
+      expect(console.error).not.toHaveBeenCalled();
+    }
+  );
 
   it("without the SQL function builds the report from rows, never exposing IPs or user agents", async () => {
     const db = fakeSupabase({ tables: { links: LINKS, link_clicks: CLICKS } });
@@ -434,6 +465,12 @@ describe("GET /api/public/projects/{slug}/clicks", () => {
     ["an oversized cursor", `?link_id=${LINK_A}&cursor=${"A".repeat(8001)}`],
     ["a from without an offset", `?link_id=${LINK_A}&from=2026-10-20T10:00:00`],
     ["a to that is not a time", `?link_id=${LINK_A}&to=tomorrow`],
+    ["a from on a day that does not exist", `?link_id=${LINK_A}&from=2026-02-30T00:00Z`],
+    ["a to at an hour that does not exist", `?link_id=${LINK_A}&to=2026-10-20T24:30:00Z`],
+    ["a cursor whose id is not a UUID", `?link_id=${LINK_A}&cursor=${cursorParam({ t: "2026-10-20T10:00:00.000Z", b: "zz" })}`],
+    ["a cursor whose ids are not UUIDs", `?link_id=${LINK_A}&cursor=${cursorParam({ t: "2026-10-20T10:00:00.000Z", i: ["zz"] })}`],
+    ["a cursor time that is not a time", `?link_id=${LINK_A}&cursor=${cursorParam({ t: "9999-99-99T99:99Z", b: LINK_B })}`],
+    ["a cursor time on a day that does not exist", `?link_id=${LINK_A}&cursor=${cursorParam({ t: "2026-02-30T10:00:00Z", i: [LINK_B] })}`],
     ["unknown filters", `?link_id=${LINK_A}&${filtersParam({ user_agent: "x" })}`],
     ["a creator over 200 characters", `?link_id=${LINK_A}&creator=${"x".repeat(201)}`],
   ])("answers 400 for %s", async (_name, search) => {
