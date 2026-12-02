@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { ListFilter, Search, type LucideIcon } from "lucide-react";
 import {
@@ -31,6 +31,10 @@ export type BarListItem = {
   href?: string;
 };
 
+function isPlainClick(event: MouseEvent<HTMLAnchorElement>) {
+  return event.button === 0 && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey;
+}
+
 export type BarListProps = {
   items: BarListItem[];
   /** What the shares are a share of. Defaults to the sum of `items`. */
@@ -47,8 +51,19 @@ export type BarListProps = {
    * caller can clear the filter.
    */
   onSelect?: (item: BarListItem) => void;
+  /**
+   * Makes each row open something (its detail, a dialog) instead of filtering.
+   * Rows with an `href` stay real links (open in a new tab works) and a plain
+   * click calls this instead of navigating; rows without one are buttons.
+   */
+  onOpen?: (item: BarListItem) => void;
   /** `key` of the row the page is currently filtered by. */
   selectedKey?: string;
+  /**
+   * In a narrow column (under 28rem) put each row's `sublabel` on a line of
+   * its own under the label, for long second texts such as "Maharashtra, India".
+   */
+  stackSublabel?: boolean;
   /** "value" (default) ranks largest first; "none" keeps the given order. */
   sort?: "value" | "none";
   formatValue?: (value: number) => string;
@@ -87,7 +102,9 @@ export function BarList({
   valueLabel = "clicks",
   emptyText = "No data in this range",
   onSelect,
+  onOpen,
   selectedKey,
+  stackSublabel = false,
   sort = "value",
   formatValue = formatNumber,
   title,
@@ -111,14 +128,14 @@ export function BarList({
   }
 
   const visible = rows.slice(0, Math.max(1, limit));
-  const shared = { max, whole, valueLabel, formatValue, selectedKey };
+  const shared = { max, whole, valueLabel, formatValue, selectedKey, stackSublabel };
 
   return (
-    <div className={cn("min-w-0", className)}>
-      <Rows rows={visible} label={title} onSelect={onSelect} {...shared} />
+    <div className={cn("min-w-0", stackSublabel && "@container", className)}>
+      <Rows rows={visible} label={title} onSelect={onSelect} onOpen={onOpen} {...shared} />
       {rows.length > visible.length && (
         <>
-          <Button variant="ghost" size="sm" className="-ml-2.5 mt-2" onClick={() => setShowAll(true)}>
+          <Button variant="ghost" size="sm" className="-ml-2.5 mt-2 print-hidden" onClick={() => setShowAll(true)}>
             View all {formatNumber(rows.length)}
           </Button>
           <Dialog
@@ -135,6 +152,13 @@ export function BarList({
                 ((item) => {
                   setShowAll(false);
                   onSelect(item);
+                })
+              }
+              onOpen={
+                onOpen &&
+                ((item) => {
+                  setShowAll(false);
+                  onOpen(item);
                 })
               }
               {...shared}
@@ -154,13 +178,45 @@ type RowsProps = {
   formatValue: (value: number) => string;
   selectedKey?: string;
   onSelect?: (item: BarListItem) => void;
+  onOpen?: (item: BarListItem) => void;
+  stackSublabel?: boolean;
   label?: string;
 };
+
+/**
+ * The quiet second text. It gives way before the label does: it shrinks
+ * first, down to about four characters, and only then does the label
+ * start to truncate.
+ */
+function SubLabel({ text, stacked = false }: { text: string; stacked?: boolean }) {
+  return (
+    <span
+      title={text}
+      className={cn(
+        "min-w-[min(4rem,max-content)] shrink-[1000] truncate text-xs text-slate-600",
+        stacked && "@max-md:max-w-full @max-md:min-w-0"
+      )}
+    >
+      {text}
+    </span>
+  );
+}
 
 const ROW =
   "relative col-span-full grid min-h-8 grid-cols-subgrid items-center rounded-md text-left pointer-coarse:min-h-10";
 
-function Rows({ rows, max, whole, valueLabel, formatValue, selectedKey, onSelect, label }: RowsProps) {
+function Rows({
+  rows,
+  max,
+  whole,
+  valueLabel,
+  formatValue,
+  selectedKey,
+  onSelect,
+  onOpen,
+  stackSublabel,
+  label,
+}: RowsProps) {
   return (
     <ul aria-label={label} className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-y-1">
       {rows.map((row) => {
@@ -172,9 +228,10 @@ function Rows({ rows, max, whole, valueLabel, formatValue, selectedKey, onSelect
           <span
             title={row.name}
             className={cn(
-              "truncate text-13",
+              "min-w-0 truncate text-13",
+              stackSublabel && "@max-md:max-w-full",
               row.unknown ? "text-slate-600" : selected ? "font-semibold text-slate-900" : "font-medium text-slate-900",
-              href && "group-hover:underline"
+              (href || onOpen) && "group-hover:underline"
             )}
           >
             {row.name}
@@ -191,15 +248,29 @@ function Rows({ rows, max, whole, valueLabel, formatValue, selectedKey, onSelect
                 )}
                 style={{ width, background: "var(--chart-1)" }}
               />
-              <span className="relative flex min-w-0 flex-1 items-center gap-2 px-2.5">
+              <span
+                className={cn(
+                  "relative flex min-w-0 flex-1 items-center gap-2 px-2.5",
+                  stackSublabel && "@max-md:py-1"
+                )}
+              >
                 {row.leading && (
                   <span aria-hidden className="flex shrink-0 items-center">
                     {row.leading}
                   </span>
                 )}
                 {onSelect && <span className="sr-only">Filter by </span>}
-                {text}
-                {row.sublabel && <span className="shrink-0 text-xs text-slate-600">{row.sublabel}</span>}
+                {row.sublabel && stackSublabel ? (
+                  <span className="flex min-w-0 flex-1 items-baseline gap-2 @max-md:flex-col @max-md:items-start @max-md:gap-0">
+                    {text}
+                    <SubLabel text={row.sublabel} stacked />
+                  </span>
+                ) : (
+                  <>
+                    {text}
+                    {row.sublabel && <SubLabel text={row.sublabel} />}
+                  </>
+                )}
               </span>
               {onSelect && (
                 <ListFilter
@@ -235,9 +306,25 @@ function Rows({ rows, max, whole, valueLabel, formatValue, selectedKey, onSelect
                 {cells}
               </button>
             ) : href ? (
-              <Link href={href} className={cn(ROW, "group transition-colors hover:bg-slate-50")}>
+              <Link
+                href={href}
+                onClick={(event) => {
+                  if (!onOpen || !isPlainClick(event)) return;
+                  event.preventDefault();
+                  onOpen(row);
+                }}
+                className={cn(ROW, "group transition-colors hover:bg-slate-50")}
+              >
                 {cells}
               </Link>
+            ) : onOpen ? (
+              <button
+                type="button"
+                onClick={() => onOpen(row)}
+                className={cn(ROW, "group transition-colors hover:bg-slate-50 active:bg-slate-100")}
+              >
+                {cells}
+              </button>
             ) : (
               <div className={ROW}>{cells}</div>
             )}
@@ -392,6 +479,7 @@ export function BreakdownCard({
               }}
               label={`${title}: show`}
               size="sm"
+              wrap
             />
           )
         }

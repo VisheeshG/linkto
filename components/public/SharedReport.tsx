@@ -375,6 +375,7 @@ export function SharedReport({ source, project, links, linkStats, onOpenLink, on
             clicksNoun={clicksNoun}
             onOpen={setCreator}
             refreshing={refreshing}
+            compact
           />
         </div>
         {creatorsCollapsed && (

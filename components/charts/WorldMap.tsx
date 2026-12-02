@@ -690,6 +690,7 @@ function MapView({
           <Button
             variant={zoomed ? "subtle" : "secondary"}
             size="sm"
+            className="print-hidden"
             icon={zoomed ? Globe : ZoomIn}
             aria-pressed={zoomed}
             onClick={() => {

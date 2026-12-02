@@ -80,17 +80,25 @@ export type CreatorLeaderboardProps = {
   actions?: ReactNode;
   loading?: boolean;
   refreshing?: boolean;
+  /**
+   * Tighter columns without the inline bars, for narrow pages such as the
+   * shared report (max-w-5xl), where the conversion columns would otherwise
+   * scroll out of view. Print always uses this layout.
+   */
+  compact?: boolean;
 };
 
 function SortHeader({
   column,
   sort,
   onSort,
+  compact,
   className,
 }: {
   column: Column;
   sort: { key: SortKey; direction: SortDirection };
   onSort: (key: SortKey) => void;
+  compact?: boolean;
   className?: string;
 }) {
   const active = sort.key === column.key;
@@ -99,7 +107,12 @@ function SortHeader({
     <th
       scope="col"
       aria-sort={active ? (sort.direction === "asc" ? "ascending" : "descending") : "none"}
-      className={cn("whitespace-nowrap px-3 py-0 font-medium", column.numeric ? "text-right" : "text-left", className)}
+      className={cn(
+        "whitespace-nowrap py-0 font-medium print:px-1",
+        compact ? "px-2" : "px-3",
+        column.numeric ? "text-right" : "text-left",
+        className
+      )}
     >
       <button
         type="button"
@@ -111,7 +124,10 @@ function SortHeader({
         )}
       >
         {column.label}
-        <Icon className={cn("h-3.5 w-3.5 shrink-0", active ? "text-slate-700" : "text-slate-400")} aria-hidden />
+        <Icon
+          className={cn("h-3.5 w-3.5 shrink-0 print:hidden", active ? "text-slate-700" : "text-slate-400")}
+          aria-hidden
+        />
       </button>
     </th>
   );
@@ -133,7 +149,9 @@ export function CreatorLeaderboard({
   actions,
   loading = false,
   refreshing = false,
+  compact = false,
 }: CreatorLeaderboardProps) {
+  const cell = compact ? "px-2 py-2 print:px-1 print:py-1" : "px-3 py-2 print:px-1 print:py-1";
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; direction: SortDirection }>({ key: "clicks", direction: "desc" });
   const [shown, setShown] = useState(PAGE);
@@ -178,7 +196,7 @@ export function CreatorLeaderboard({
             )}
           </div>
           {actions}
-          <div className="relative w-full sm:w-64">
+          <div className="relative w-full sm:w-64 print-hidden">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500" aria-hidden />
             <Input
               type="search"
@@ -207,7 +225,7 @@ export function CreatorLeaderboard({
         ) : (
           <>
             {/* Phones: a list, sorted the same way. */}
-            <div className="border-t border-slate-100 sm:hidden">
+            <div className="border-t border-slate-100 sm:hidden print:hidden">
               <label className="flex items-center justify-between gap-2 px-4 py-2 text-13 text-slate-600">
                 Sort by
                 <select
@@ -276,7 +294,7 @@ export function CreatorLeaderboard({
 
             {/* Tablet and desktop: the table. */}
             <div
-              className="hidden max-h-[70vh] overflow-auto border-t border-slate-100 sm:block"
+              className="hidden max-h-[70vh] overflow-auto border-t border-slate-100 sm:block print:block print:max-h-none print:overflow-visible"
               tabIndex={0}
               role="region"
               aria-label="Creators table"
@@ -287,7 +305,7 @@ export function CreatorLeaderboard({
                   {showConversions ? ", with visits, signups, purchases and revenue" : ""}. Choose a creator to see
                   their detail.
                 </caption>
-                <thead className="sticky top-0 z-20 bg-slate-50 text-xs text-slate-500 shadow-[inset_0_-1px_0_theme(colors.slate.200)]">
+                <thead className="sticky top-0 z-20 bg-slate-50 text-xs text-slate-500 shadow-[inset_0_-1px_0_theme(colors.slate.200)] print:static print:shadow-none">
                   <tr>
                     <th scope="col" className="w-10 px-3 text-right font-medium">
                       <span className="sr-only">Rank</span>#
@@ -298,11 +316,12 @@ export function CreatorLeaderboard({
                         column={column}
                         sort={sort}
                         onSort={onSort}
-                        className={column.key === "clicks" ? "min-w-40" : undefined}
+                        compact={compact}
+                        className={column.key === "clicks" && !compact ? "min-w-40 print:min-w-0" : undefined}
                       />
                     ))}
                     {creatorUrl && (
-                      <th scope="col" className="w-12 px-3">
+                      <th scope="col" className="w-12 px-3 print:hidden">
                         <span className="sr-only">Actions</span>
                       </th>
                     )}
@@ -312,9 +331,9 @@ export function CreatorLeaderboard({
                   {page.map(({ row, rank }) => {
                     const url = row.creator ? creatorUrl?.(row.creator) : null;
                     return (
-                      <tr key={row.creator || "\u0000"} className="relative hover:bg-slate-50">
-                        <td className="px-3 py-2 text-right text-xs tabular-nums text-slate-500">{rank}</td>
-                        <th scope="row" className="max-w-[18rem] px-3 py-2 text-left font-normal">
+                      <tr key={row.creator || "\u0000"} className="relative hover:bg-slate-50 print:break-inside-avoid">
+                        <td className={cn(cell, "text-right text-xs tabular-nums text-slate-500")}>{rank}</td>
+                        <th scope="row" className={cn(cell, "text-left font-normal", compact ? "max-w-[14rem]" : "max-w-[18rem]")}>
                           <span className="flex min-w-0 items-center gap-2">
                             <Avatar name={row.creator || "?"} size="sm" />
                             <button
@@ -330,9 +349,15 @@ export function CreatorLeaderboard({
                             </button>
                           </span>
                         </th>
-                        <td className="px-3 py-2">
-                          <span className="flex items-center justify-end gap-3">
-                            <span className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-slate-100 md:block" aria-hidden>
+                        <td className={cell}>
+                          <span className={cn("flex items-center justify-end", compact ? "gap-2" : "gap-3")}>
+                            <span
+                              className={cn(
+                                "hidden h-1.5 w-16 overflow-hidden rounded-full bg-slate-100 print:hidden",
+                                !compact && "md:block"
+                              )}
+                              aria-hidden
+                            >
                               <span
                                 className="block h-full rounded-full"
                                 style={{
@@ -341,7 +366,7 @@ export function CreatorLeaderboard({
                                 }}
                               />
                             </span>
-                            <span className="min-w-12 text-right font-medium tabular-nums text-slate-900">
+                            <span className={cn("text-right font-medium tabular-nums text-slate-900", !compact && "min-w-12")}>
                               {formatNumber(row.clicks)}
                             </span>
                             <span className="w-9 text-right text-xs tabular-nums text-slate-500">
@@ -351,27 +376,27 @@ export function CreatorLeaderboard({
                         </td>
                         {showConversions && (
                           <>
-                            <td className="px-3 py-2 text-right tabular-nums text-slate-700">{formatNumber(row.visits)}</td>
-                            <td className="px-3 py-2 text-right tabular-nums text-slate-700">{formatNumber(row.signups)}</td>
-                            <td className="px-3 py-2 text-right tabular-nums text-slate-700">
+                            <td className={cn(cell, "text-right tabular-nums text-slate-700")}>{formatNumber(row.visits)}</td>
+                            <td className={cn(cell, "text-right tabular-nums text-slate-700")}>{formatNumber(row.signups)}</td>
+                            <td className={cn(cell, "text-right tabular-nums text-slate-700")}>
                               {formatNumber(row.purchases)}
                             </td>
-                            <td className="whitespace-nowrap px-3 py-2 text-right font-medium tabular-nums text-slate-900">
+                            <td className={cn(cell, "whitespace-nowrap text-right font-medium tabular-nums text-slate-900")}>
                               {formatRevenue(row.revenue)}
                             </td>
-                            <td className="px-3 py-2 text-right tabular-nums text-slate-700">
+                            <td className={cn(cell, "text-right tabular-nums text-slate-700")}>
                               {formatRate(row.purchases, row.clicks)}
                             </td>
                           </>
                         )}
                         <td
-                          className="whitespace-nowrap px-3 py-2 text-right text-slate-500"
+                          className={cn(cell, "whitespace-nowrap text-right text-slate-500")}
                           title={row.lastClickAt ? new Date(row.lastClickAt).toLocaleString("en-IN") : undefined}
                         >
                           {formatRelative(row.lastClickAt, now) ?? "—"}
                         </td>
                         {creatorUrl && (
-                          <td className="px-2 py-1 text-right">
+                          <td className="px-2 py-1 text-right print:hidden">
                             {url && (
                               <span className="relative z-10 inline-flex">
                                 <CopyButton
@@ -393,7 +418,13 @@ export function CreatorLeaderboard({
             </div>
 
             {visible.length > page.length && (
-              <div className="border-t border-slate-100 p-3 text-center">
+              <p className="hidden border-t border-slate-100 px-3 py-2 text-xs text-slate-500 print:block">
+                The {formatNumber(page.length)} creators above are shown; {formatNumber(visible.length - page.length)}{" "}
+                more are in the live report.
+              </p>
+            )}
+            {visible.length > page.length && (
+              <div className="border-t border-slate-100 p-3 text-center print-hidden">
                 <Button variant="ghost" size="sm" onClick={() => setShown((n) => n + PAGE)}>
                   Show {formatNumber(Math.min(PAGE, visible.length - page.length))} more of{" "}
                   {formatNumber(visible.length - page.length)}

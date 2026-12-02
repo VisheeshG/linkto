@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { CalendarRange, Info, Link2, MousePointerClick, SearchX, Users } from "lucide-react";
 import {
   Avatar,
@@ -593,40 +593,29 @@ export function AnalyticsView({
     const projectId = links.find((l) => l.id === id)?.project_id;
     return owner && projectId ? `/dashboard/${projectId}?link_id=${id}` : undefined;
   };
-  // Rows are real links (open in a new tab works); a plain click opens the link in place.
-  const openLinkOnClick = (event: MouseEvent<HTMLDivElement>) => {
-    if (!onOpenLink || event.defaultPrevented || event.button !== 0) return;
-    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    const anchor = (event.target as HTMLElement).closest("a");
-    const id = anchor ? new URL(anchor.href).searchParams.get("link_id") : null;
-    if (!id) return;
-    event.preventDefault();
-    onOpenLink(id);
-  };
 
   const topLinksCard =
     scope !== "link" ? (
       <Card className="print-avoid-break">
         <CardHeader title="Top links" description={`By ${clicksNoun}. Choose one to open its analytics.`} />
-        <div onClickCapture={openLinkOnClick}>
-          <BarList
-            title="Top links"
-            items={report.links.map((row) => {
-              const l = links.find((x) => x.id === row.linkId);
-              return {
-                key: row.linkId,
-                label: l?.link_title ?? "Deleted link",
-                // BarList never shortens the second text: keep it short.
-                sublabel: scope === "project" ? l?.platform : undefined,
-                value: row.clicks,
-                href: linkHref(row.linkId),
-              };
-            })}
-            total={totals.clicks}
-            limit={6}
-            emptyText="No link clicks in this range"
-          />
-        </div>
+        <BarList
+          title="Top links"
+          items={report.links.map((row) => {
+            const l = links.find((x) => x.id === row.linkId);
+            return {
+              key: row.linkId,
+              label: l?.link_title ?? "Deleted link",
+              sublabel: scope === "project" ? l?.platform : undefined,
+              value: row.clicks,
+              href: linkHref(row.linkId),
+            };
+          })}
+          total={totals.clicks}
+          limit={6}
+          // Rows are real links (open in a new tab works); a plain click opens the link in place.
+          onOpen={onOpenLink && ((item) => onOpenLink(item.key))}
+          emptyText="No link clicks in this range"
+        />
       </Card>
     ) : null;
 

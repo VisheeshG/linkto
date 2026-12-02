@@ -63,24 +63,6 @@ const LIMIT = 8;
 const SKELETON_WIDTHS = [82, 64, 51, 40, 31, 24, 18, 13];
 const SEPARATOR = "\u001f";
 
-/**
- * BarList puts a row's secondary text on the label's line. In a narrow column
- * (a phone, or the 40% column at 1024px) "Maharashtra, India" leaves no room
- * for the city, so there it moves to a line of its own. These selectors reach
- * into BarList's row markup; if that changes they stop matching and the row
- * falls back to BarList's one-line layout. Replace with a BarList option when
- * it has one.
- */
-const STACK_SECONDARY = [
-  "@max-md:[&_li_span.flex-1]:flex-col",
-  "@max-md:[&_li_span.flex-1]:items-start",
-  "@max-md:[&_li_span.flex-1]:gap-0",
-  "@max-md:[&_li_span.flex-1]:py-1",
-  "@max-md:[&_li_span.flex-1>span]:max-w-full",
-  "@max-md:[&_li_span.flex-1>span.shrink-0]:shrink",
-  "@max-md:[&_li_span.flex-1>span.shrink-0]:truncate",
-].join(" ");
-
 function clean(filter: GeoFilter): GeoFilter {
   const next: GeoFilter = {};
   if (filter.country) next.country = filter.country;
@@ -233,7 +215,7 @@ export function GeoBreakdown({
         >
           {/* The list comes first in the source, so on a phone it is read and
               shown before the map; on wide screens it is the right column. */}
-          <div className="@container min-w-0 lg:col-start-2 lg:row-start-1">
+          <div className="min-w-0 lg:col-start-2 lg:row-start-1">
             {loading ? (
               <LoadingBlock label="Loading locations">
                 <div className="space-y-1">
@@ -259,7 +241,7 @@ export function GeoBreakdown({
                 emptyText={`No ${current === "states" ? "state" : "city"} is known for the ${valueLabel} in this range`}
                 selectedKey={selectedKey[current]}
                 onSelect={onFilter ? selectRow : undefined}
-                className={current === "countries" ? undefined : STACK_SECONDARY}
+                stackSublabel={current !== "countries"}
               />
             )}
           </div>

@@ -190,7 +190,12 @@ export function BrandDetail({ brandId }: { brandId: string }) {
       </TabPanel>
 
       <TabPanel id="analytics" active={tab} idPrefix="brand">
-        <BrandAnalyticsPanel projectIds={projectIds} projects={brandProjects} brandSlug={brand.slug} />
+        <BrandAnalyticsPanel
+          projectIds={projectIds}
+          projects={brandProjects}
+          brandSlug={brand.slug}
+          brandName={brand.name}
+        />
       </TabPanel>
 
       <NewProjectDialog

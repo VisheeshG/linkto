@@ -14,6 +14,8 @@ interface BrandAnalyticsPanelProps {
   projectIds: string[];
   projects?: Pick<Project, "id" | "slug" | "name">[];
   brandSlug?: string | null;
+  /** Names the export file and the report title ("Acme Fitness"). */
+  brandName?: string;
 }
 
 const LINK_COLUMNS = "id, link_title, platform, project_id, short_code, include_submission_in_url";
@@ -34,7 +36,7 @@ async function loadBrandLinks(projectIds: string[]): Promise<AnalyticsLink[]> {
 }
 
 /** Every link of a brand's projects in one analytics view. */
-export function BrandAnalyticsPanel({ projectIds, projects = [], brandSlug }: BrandAnalyticsPanelProps) {
+export function BrandAnalyticsPanel({ projectIds, projects = [], brandSlug, brandName: name }: BrandAnalyticsPanelProps) {
   const idsKey = [...projectIds].sort().join(",");
   const { data: links, error, mutate } = useSWR(
     idsKey ? ["brand-links", idsKey] : null,
@@ -42,7 +44,7 @@ export function BrandAnalyticsPanel({ projectIds, projects = [], brandSlug }: Br
     { keepPreviousData: true, revalidateOnFocus: false, dedupingInterval: 30_000 }
   );
   const projectNames = useMemo(() => Object.fromEntries(projects.map((p) => [p.id, p.name])), [projects]);
-  const brandName = brandSlug ?? "brand";
+  const brandName = name?.trim() || brandSlug || "brand";
 
   if (error && !links) {
     return <ErrorState title="Couldn't load this brand's links" message={describeLoadError(error)} onRetry={() => void mutate()} />;
@@ -65,7 +67,7 @@ export function BrandAnalyticsPanel({ projectIds, projects = [], brandSlug }: Br
       storageKey={ANALYTICS_DATE_RANGE_STORAGE_KEYS.brand}
       projectNames={projectNames}
       brandSlug={brandSlug}
-      exportName={`${brandName} brand`}
+      exportName={brandName}
       reportTitle={`Brand: ${brandName}`}
     />
   );

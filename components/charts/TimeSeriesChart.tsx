@@ -76,7 +76,16 @@ export function ChartViewToggle({
   onChange: (view: ChartView) => void;
   label?: string;
 }) {
-  return <SegmentedControl options={VIEW_OPTIONS} value={value} onChange={onChange} label={label} size="sm" />;
+  return (
+    <SegmentedControl
+      options={VIEW_OPTIONS}
+      value={value}
+      onChange={onChange}
+      label={label}
+      size="sm"
+      className="print-hidden"
+    />
+  );
 }
 
 function bucketName(bucket: Bucket, unit: BucketUnit): string {
