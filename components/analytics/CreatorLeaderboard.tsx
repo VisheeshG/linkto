@@ -294,7 +294,7 @@ export function CreatorLeaderboard({
 
             {/* Tablet and desktop: the table. */}
             <div
-              className="hidden max-h-[70vh] overflow-auto border-t border-slate-100 sm:block print:block print:max-h-none print:overflow-visible"
+              className="hidden overflow-x-auto border-t border-slate-100 sm:block print:block print:overflow-visible"
               tabIndex={0}
               role="region"
               aria-label="Creators table"

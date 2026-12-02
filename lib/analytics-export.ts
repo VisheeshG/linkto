@@ -21,7 +21,7 @@ import {
   type FunnelCounts,
   type Revenue,
 } from "@/lib/conversions";
-import { TRAFFIC_TYPE_LABELS } from "@/lib/bot-detection";
+import { TRAFFIC_TYPE_LABELS, groupBotReasons } from "@/lib/bot-detection";
 import { fillDailySeries } from "@/lib/chart-scale";
 import { formatDay, formatDayRange, formatShare } from "@/lib/format";
 import {
@@ -412,7 +412,7 @@ export function buildSummarySheets(input: ExportInput, detail?: ClickDetailNote)
           formatShare(report.traffic[type], report.traffic.total).replace("—", "-"),
         ]),
         ["Total", report.traffic.total, ""],
-        ...report.traffic.reasons.map((row): ExportCell[] => [`Flagged: ${row.label}`, row.clicks, ""]),
+        ...groupBotReasons(report.traffic.reasons).map((row): ExportCell[] => [`Flagged: ${row.label}`, row.clicks, ""]),
       ],
       numeric: [1, 2],
     }

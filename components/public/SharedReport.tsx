@@ -20,6 +20,7 @@ import { DateRangePicker } from "@/components/analytics/DateRangePicker";
 import { CreatorLeaderboard } from "@/components/analytics/CreatorLeaderboard";
 import { CreatorDetailDialog } from "@/components/analytics/CreatorDetailDialog";
 import { ConversionsView } from "@/components/analytics/ConversionsPanel";
+import { referrerItems } from "@/components/analytics/report-items";
 import { describeLoadError, useClickReport, useConversions } from "@/hooks/useClickReport";
 import { useHideBotClicks } from "@/hooks/useHideBotClicks";
 import { useAnalyticsDateRange } from "@/hooks/useAnalyticsDateRange";
@@ -58,7 +59,8 @@ function useNow(everyMs: number): number {
 
 export type SharedReportProps = {
   source: Extract<ClickSource, { kind: "public" }>;
-  project: { name: string; description: string | null };
+  /** The owner's description is a private note and is not shown here. */
+  project: { name: string };
   links: ReportLink[];
   linkStats: LinkStatsResult | null;
   onOpenLink: (linkId: string) => void;
@@ -176,9 +178,6 @@ export function SharedReport({ source, project, links, linkStats, onOpenLink, on
       <h1 className="break-words text-2xl font-semibold tracking-tight text-slate-900 sm:text-[28px] sm:leading-9">
         {project.name}
       </h1>
-      {project.description && (
-        <p className="mt-1.5 max-w-3xl whitespace-pre-line text-sm leading-6 text-slate-600">{project.description}</p>
-      )}
       <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-xs text-slate-500" aria-live="polite">
         <span className="inline-flex items-center gap-1.5">
           <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-emerald-500 print:hidden" />
@@ -197,8 +196,11 @@ export function SharedReport({ source, project, links, linkStats, onOpenLink, on
           onClick={refreshAll}
           className="-my-1.5 h-7 w-7 print-hidden"
         />
-        <span aria-hidden>·</span>
-        <span>times shown in {zoneName}</span>
+        {/* On phones the zone takes its own line, so no separator is left dangling at a line end. */}
+        <span aria-hidden className="max-sm:hidden">
+          ·
+        </span>
+        <span className="max-sm:basis-full max-sm:first-letter:uppercase">times shown in {zoneName}</span>
       </p>
       <p className="mt-1 hidden text-xs text-slate-700 print:block">
         Period: {rangeText} · {hideBots ? "Genuine clicks (bots hidden)" : "All clicks, including bots"}
@@ -360,12 +362,12 @@ export function SharedReport({ source, project, links, linkStats, onOpenLink, on
       </div>
 
       <section aria-label="Creators" className="report-creators">
-        {/* Phones: the first creators, then "Show all", so the rest of the report is not 40 rows away. */}
+        {/* The first creators, then "Show all", so the rest of the report is not 40 rows away. */}
         <div
           className={cn(
             "relative",
             creatorsCollapsed &&
-              "max-sm:max-h-[42rem] max-sm:overflow-hidden max-sm:[mask-image:linear-gradient(to_bottom,black_88%,transparent)] print:max-h-none print:overflow-visible print:[mask-image:none]"
+              "max-h-[42rem] overflow-hidden [mask-image:linear-gradient(to_bottom,black_85%,transparent)] sm:max-h-[36rem] print:max-h-none print:overflow-visible print:[mask-image:none]"
           )}
         >
           <CreatorLeaderboard
@@ -379,7 +381,7 @@ export function SharedReport({ source, project, links, linkStats, onOpenLink, on
           />
         </div>
         {creatorsCollapsed && (
-          <Button variant="secondary" className="mt-2 w-full sm:hidden print-hidden" onClick={() => setCreatorsExpanded(true)}>
+          <Button variant="secondary" className="mt-2 w-full print-hidden" onClick={() => setCreatorsExpanded(true)}>
             {/* Counts creators like the KPI above; "No creator in URL" is a row, not a creator. */}
             Show all {plural(creatorRows.filter((row) => row.creator).length, "creator", "creators")}
           </Button>
@@ -439,7 +441,7 @@ export function SharedReport({ source, project, links, linkStats, onOpenLink, on
               {
                 id: "referrers",
                 label: "Referrers",
-                items: countItems(report.referrers, (v) => v, "Direct or app"),
+                items: referrerItems(report.referrers),
                 total: totals.clicks,
               },
             ]}
@@ -462,6 +464,7 @@ export function SharedReport({ source, project, links, linkStats, onOpenLink, on
             funnel={conversions.funnel}
             owner={false}
             hideBots={hideBots}
+            showRevenue={!hasConversions}
             loading={conversions.isLoading}
             refreshing={conversions.isRefreshing}
             error={conversions.error}
