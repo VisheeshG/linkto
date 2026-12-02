@@ -40,7 +40,7 @@ export function UrlPreview({
   return (
     <div className={cn("min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5", className)}>
       <p className="text-xs font-medium text-slate-600">{title}</p>
-      <TrackingUrl url={previewUrl(brandSlug, projectSlug)} className="mt-1" />
+      <TrackingUrl url={previewUrl(brandSlug, projectSlug)} wrap className="mt-1" />
       <p className="mt-1 text-xs leading-5 text-slate-600">
         {caption ??
           (brandSlug

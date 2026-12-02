@@ -598,7 +598,7 @@ export function LinkFormDialog({
                 {secondPostUrl && (
                   <div className="ml-7 rounded-md bg-slate-50 px-2.5 py-1.5">
                     <p className="text-xs text-slate-500">A creator&apos;s 2nd post</p>
-                    <TrackingUrl url={secondPostUrl} size="sm" />
+                    <TrackingUrl url={secondPostUrl} size="sm" wrap />
                   </div>
                 )}
               </div>
@@ -680,7 +680,7 @@ export function LinkFormDialog({
           <p className="text-xs font-medium text-slate-600">Creator URL</p>
           <div className="mt-0.5 min-h-5">
             {previewUrl ? (
-              <TrackingUrl url={previewUrl} />
+              <TrackingUrl url={previewUrl} wrap />
             ) : shortCodeFailed ? null : (
               <Skeleton className="mt-0.5 h-4 w-64 max-w-full" />
             )}

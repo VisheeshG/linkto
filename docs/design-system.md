@@ -95,7 +95,7 @@ screen (Chart / Table, "Fit to data", "View all", search) carry `print-hidden`.
 | `ConfirmDialog` | For every destructive action. Name the thing being deleted and its consequences in `description`. Focus starts on Cancel. `onConfirm` may resolve with an error message (or throw): the dialog stays open, shows it and offers "Try again". `error` shows one set from outside. |
 | `DropdownMenu` | "…" and split-button menus. Items take `icon`, `description`, `tone: "danger"`, `checked` (single-choice menus such as sort), `shortcut`; `{ separator: true }` divides groups; `header` for a non-interactive block. Flips upward near the bottom of the screen. Enter, Space, ArrowDown or ArrowUp open it with focus on the first (last) item. |
 | `Popover` | A panel anchored to a button, for controls that need more than a menu (the date range picker, the filter form). Flips and shifts to stay on screen, follows scroll, focus moves in (to `data-autofocus`), Escape returns it. A bottom sheet (`Dialog`) below 640px. Hidden in print. |
-| `Tabs` / `TabPanel` | Page-level sections (underline, ARIA tablist, arrow keys). Use a unique `idPrefix` per page. |
+| `Tabs` / `TabPanel` | Page-level sections (underline, ARIA tablist, arrow keys). Use a unique `idPrefix` per page. On narrow screens the row scrolls sideways: an end with more tabs past it fades out, and the selected tab is scrolled into view. |
 | `SegmentedControl` | Switch between views of the same content inside a card (Countries / States / Cities). A radio group. `wrap` lets options flow onto a second line instead of truncating. |
 | `Tooltip` | Visual label for an element that already has an accessible name. Portal-based, works inside dialogs. |
 | `Skeleton`, `LoadingBlock` | Loading placeholders shaped like the content; `LoadingBlock` announces to screen readers. |
@@ -128,7 +128,7 @@ Every chart has a text or table view, values on hover and focus, and
 | Component | Notes |
 | --- | --- |
 | `CreatorLinksDialog` | Turns a list of creator handles into ready URLs for one link: paste or type handles, copy one, copy all (tab-separated), CSV, a QR code per creator. Remembered per link on this device. `knownCreators` (handles with clicks in the project) are offered as one-click additions. Draws 100 rows at a time. |
-| `TrackingUrl` | Compact URL display with the creator part highlighted; `copyable` adds a Copy button. |
+| `TrackingUrl` | Compact URL display with the creator part highlighted; `copyable` adds a Copy button. One line with the middle cut in rows of many URLs; `wrap` shows the whole URL, breaking after its slashes, where the URL is the point of the panel (previews, "Share this link", onboarding). |
 | `QrCodeImage`, `QrDownloadLink`, `useQrDataUrl` | QR code for a URL, and its PNG download. |
 
 ### App-level building blocks
@@ -137,7 +137,9 @@ Every chart has a text or table view, values on hover and focus, and
   breadcrumbs (collapse to "‹ Parent" on phones), section links, search and the
   account menu. `CommandPalette` (⌘K / Ctrl+K) jumps to any brand, project or link.
 - `components/app/AppPage`: page frame with `AppHeader`; also exports
-  `PageSkeleton`, `PageNotFound` and `pageContainer`.
+  `PageSkeleton` (the real header plus a `variant` in the page's shape:
+  `dashboard`, `project`, `analytics`, `list`, `form`), `PageNotFound` and
+  `pageContainer`.
 - `components/public/PublicShell`: shared-report frame (no account controls,
   optional Print / Save PDF, "Powered by" footer).
 - `components/public/ReportPasswordGate`: the password screen in front of a

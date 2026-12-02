@@ -359,7 +359,7 @@ export function ShareAccessDialog({
               Report link
             </h3>
             <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2">
-              <TrackingUrl url={projectUrl} />
+              <TrackingUrl url={projectUrl} wrap />
             </div>
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <CopyButton text={projectUrl} label="Copy link" variant="primary" size="md" />

@@ -151,7 +151,7 @@ export function FirstRunPanel({
         <div className="border-t border-slate-200 bg-slate-50 p-5 sm:p-8 lg:border-l lg:border-t-0">
           <p className="text-11 font-medium uppercase tracking-wider text-slate-500">What creators share</p>
           <div className="mt-3 rounded-lg border border-slate-200 bg-white px-3 py-2.5 shadow-xs">
-            <TrackingUrl url={EXAMPLE_URL} />
+            <TrackingUrl url={EXAMPLE_URL} wrap />
           </div>
           <dl className="mt-4 space-y-2.5 text-13 text-slate-600">
             <div className="flex gap-2">
