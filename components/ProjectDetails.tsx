@@ -1,664 +1,755 @@
 "use client";
 
-import { StatCard } from "@/components/StatCard";
-import { useState, useEffect, useCallback, Suspense, useMemo } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { Project, Link, supabase } from "@/lib/supabase";
-import { Link2, MousePointerClick, Pencil, Plus, Share2, Trophy } from "lucide-react";
-import { LinkList } from "./LinkList";
-import { TitleSearchBar } from "./TitleSearchBar";
-import { matchesTitleQuery } from "@/lib/search";
-import { Analytics } from "./Analytics";
-import { ConversionsPanel } from "./analytics/ConversionsPanel";
-import { OWNER_CLICK_SOURCE } from "@/lib/click-source";
-import { generateUniqueShortCode } from "@/lib/generators";
-import {
-  countClicksPerLink,
-  fetchAllLinksForProjectId,
-} from "@/lib/supabase-pagination";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import NextLink from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import useSWR, { unstable_serialize, useSWRConfig, type SWRConfiguration } from "swr";
 import toast from "react-hot-toast";
+import { ArrowUpDown, BarChart3, Filter, Link2, List, Pencil, Plus, RotateCw, Share2 } from "lucide-react";
+import { useAuth } from "@/contexts/AuthContext";
+import { supabase, type Brand, type Link, type Project } from "@/lib/supabase";
+import { loadLinkStats, type LinkStatsResult } from "@/lib/click-report";
+import { fetchAllLinksForProjectId, fetchAllPages } from "@/lib/supabase-pagination";
+import { formatNumber, formatRelative } from "@/lib/format";
+import { destinationKey } from "@/lib/link-platforms";
 import { useHideBotClicks } from "@/hooks/useHideBotClicks";
+import { escapeLike, useWorkspaceCache, workspaceKeys } from "@/hooks/useWorkspace";
 import { AppPage, PageSkeleton } from "./app/AppPage";
+import type { Crumb } from "./app/AppHeader";
+import { Analytics } from "./Analytics";
+import { LinkRows } from "./LinkList";
+import { TitleSearchBar } from "./TitleSearchBar";
+import { ProjectAnalytics } from "./analytics/ProjectAnalytics";
+import { CreatorLinksDialog } from "./links";
 import {
   Button,
+  Delta,
+  DropdownMenu,
   EmptyState,
-  LoadingBlock,
+  ErrorState,
   PageHeader,
-  Select,
-  Skeleton,
+  Stat,
+  StatGroup,
+  Switch,
+  TabPanel,
+  Tabs,
+  cardClasses,
+  cn,
 } from "./ui";
-import { LinkFormDialog, type LinkFormValues } from "./project/LinkFormDialog";
-import { EditDetailsDialog } from "./project/EditDetailsDialog";
+import { LinkFormDialog, type LinkFormResult, type LinkFormValues } from "./project/LinkFormDialog";
+import { EditDetailsDialog, type DetailsSaveResult } from "./project/EditDetailsDialog";
 import { ShareAccessDialog } from "./project/ShareAccessDialog";
-import { formatNumber, formatRelative } from "@/lib/format";
+import {
+  LINK_SORT_LABELS,
+  PROJECT_TREND_DAYS,
+  adjustStats,
+  distinctPlatforms,
+  filterAndSortLinks,
+  idsFingerprint,
+  linkIdFromSearch,
+  projectKeys,
+  projectKpis,
+  rowStatsById,
+  type LinkSort,
+} from "./project/project-data";
 
-type LinkSort = "clicks" | "newest" | "edited" | "name";
-
-type LinkExtras = Pick<LinkFormValues, "utm_enabled" | "expires_at" | "click_id_enabled">;
+type TabId = "links" | "analytics";
+type StatsData = LinkStatsResult & { loadedAt: number };
 
 interface ProjectDetailsProps {
   project: Project;
   onProjectUpdated?: (project: Project) => void;
 }
 
-function ProjectDetailsContent({
-  project: initialProject,
-  onProjectUpdated,
-}: ProjectDetailsProps) {
-  const [project, setProject] = useState(initialProject);
-  const [links, setLinks] = useState<Link[]>([]);
-  const [selectedLink, setSelectedLink] = useState<Link | null>(null);
-  const [showNewLink, setShowNewLink] = useState(false);
-  const [shareDialog, setShareDialog] = useState<{ open: boolean; tab: "share" | "passwords" }>({
-    open: false,
-    tab: "share",
-  });
-  const [newShortCode, setNewShortCode] = useState("");
-  const [linkSort, setLinkSort] = useState<LinkSort>("clicks");
-  const [loading, setLoading] = useState(true);
-  const [totalClicks, setTotalClicks] = useState(0);
-  const [platformCount, setPlatformCount] = useState(0);
-  const [projectUrl, setProjectUrl] = useState("");
-  const [accessToken, setAccessToken] = useState<string>("");
-  const [hideBots] = useHideBotClicks();
-  const [linkClickCounts, setLinkClickCounts] = useState<
-    Record<string, number> | undefined
-  >(undefined);
-  const [linkSearch, setLinkSearch] = useState("");
-  const [brandName, setBrandName] = useState<string | null>(null);
-  const [brandSlug, setBrandSlug] = useState<string | null>(null);
-  const [showEditProject, setShowEditProject] = useState(false);
-  const [editingLink, setEditingLink] = useState<Link | null>(null);
+const SHARED: SWRConfiguration = {
+  keepPreviousData: true,
+  revalidateOnFocus: true,
+  focusThrottleInterval: 60_000,
+  dedupingInterval: 10_000,
+};
 
+const SORTS: LinkSort[] = ["clicks", "recent", "newest", "name"];
+const ROW_PAGE = 50;
+
+function errorMessage(error: unknown, fallback: string): string {
+  if (error && typeof error === "object" && "message" in error) {
+    const text = (error as { message?: unknown }).message;
+    if (typeof text === "string" && text) return text;
+  }
+  return fallback;
+}
+
+/** Re-renders every `ms` so relative times ("2m ago") stay true. */
+function useNow(ms: number): number {
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    setProject(initialProject);
-  }, [initialProject]);
+    const timer = window.setInterval(() => setNow(Date.now()), ms);
+    return () => window.clearInterval(timer);
+  }, [ms]);
+  return now;
+}
 
-  useEffect(() => {
-    if (!project.brand_id) {
-      setBrandName(null);
-      setBrandSlug(null);
-      return;
-    }
+async function fetchBrand(brandId: string): Promise<Pick<Brand, "id" | "name" | "slug"> | null> {
+  const { data, error } = await supabase.from("brands").select("id, name, slug").eq("id", brandId).maybeSingle();
+  if (error) throw error;
+  return data;
+}
 
-    let cancelled = false;
-    (async () => {
-      const { data } = await supabase
-        .from("brands")
-        .select("name, slug")
-        .eq("id", project.brand_id)
-        .single();
-      if (!cancelled) {
-        setBrandName(data?.name ?? null);
-        setBrandSlug(data?.slug ?? null);
-      }
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [project.brand_id]);
-
-  const filteredLinks = useMemo(() => {
-    const matching = links.filter((l) => matchesTitleQuery(linkSearch, l.link_title));
-    const byDate = (a?: string | null, b?: string | null) => (b ?? "").localeCompare(a ?? "");
-    return [...matching].sort((a, b) => {
-      switch (linkSort) {
-        case "clicks":
-          return (
-            (linkClickCounts?.[b.id] ?? 0) - (linkClickCounts?.[a.id] ?? 0) ||
-            byDate(a.created_at, b.created_at)
-          );
-        case "edited":
-          return byDate(a.updated_at || a.created_at, b.updated_at || b.created_at);
-        case "name":
-          return a.link_title.localeCompare(b.link_title, undefined, { numeric: true });
-        default:
-          return byDate(a.created_at, b.created_at);
-      }
-    });
-  }, [links, linkSearch, linkSort, linkClickCounts]);
-
-  const allLinkIds = useMemo(() => links.map((l) => l.id), [links]);
-
-  const topLink = useMemo(() => {
-    if (!linkClickCounts || links.length === 0) return null;
-    const best = links.reduce((top, l) =>
-      (linkClickCounts[l.id] ?? 0) > (linkClickCounts[top.id] ?? 0) ? l : top
-    );
-    return (linkClickCounts[best.id] ?? 0) > 0 ? best : null;
-  }, [links, linkClickCounts]);
+function ProjectDetailsContent({ project, onProjectUpdated }: ProjectDetailsProps) {
   const router = useRouter();
+  const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { user } = useAuth();
+  const { cache, mutate } = useSWRConfig();
+  const workspaceCache = useWorkspaceCache();
+  const [hideBots, setHideBots] = useHideBotClicks();
+  const now = useNow(30_000);
 
-  const loadLinks = useCallback(async () => {
-    try {
-      const data = await fetchAllLinksForProjectId(supabase, project.id);
-      setLinks(data);
+  /* ---------------- data ---------------- */
 
-      if (data.length > 0) {
-        const linkIds = data.map((l) => l.id);
-        const counts = await countClicksPerLink(supabase, linkIds, {
-          humanOnly: hideBots,
-        });
-        setLinkClickCounts(counts);
-        setTotalClicks(Object.values(counts).reduce((sum, n) => sum + n, 0));
+  const cachedBrand = useMemo(() => {
+    if (!user || !project.brand_id) return undefined;
+    const brands = cache.get(unstable_serialize(workspaceKeys.brands(user.id)))?.data as Brand[] | undefined;
+    return brands?.find((brand) => brand.id === project.brand_id);
+  }, [cache, user, project.brand_id]);
 
-        const uniquePlatforms = new Set(data.map((l) => l.platform));
-        setPlatformCount(uniquePlatforms.size);
-      } else {
-        setLinkClickCounts({});
-        setTotalClicks(0);
-        setPlatformCount(0);
-      }
-    } catch (error) {
-      console.error("Error loading links:", error);
-    } finally {
-      setLoading(false);
-    }
-  }, [project, hideBots]);
+  const brandQuery = useSWR(
+    project.brand_id ? projectKeys.brand(project.brand_id) : null,
+    () => fetchBrand(project.brand_id!),
+    { ...SHARED, fallbackData: cachedBrand }
+  );
+  const brand = project.brand_id ? (brandQuery.data ?? null) : null;
+  const brandSlug = brand?.slug ?? null;
 
-  useEffect(() => {
-    loadLinks();
-    // Set the project URL for sharing (public view by slug)
-    setProjectUrl(`${window.location.origin}/${project.slug}`);
+  const linksKey = projectKeys.links(project.id);
+  const linksQuery = useSWR(linksKey, () => fetchAllLinksForProjectId(supabase, project.id), SHARED);
+  const links = linksQuery.data;
 
-    // Get access token for API calls
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.access_token) {
-        setAccessToken(session.access_token);
-      }
-    });
-  }, [loadLinks, project.id, project.slug]);
+  const linkIds = useMemo(() => (links ? links.map((link) => link.id).sort() : null), [links]);
+  const statsKey = linkIds ? projectKeys.stats(project.id, idsFingerprint(linkIds)) : null;
+  const statsQuery = useSWR<StatsData>(
+    statsKey,
+    async () => ({
+      ...(await loadLinkStats(supabase, linkIds!, { trendDays: PROJECT_TREND_DAYS })),
+      loadedAt: Date.now(),
+    }),
+    // Totals include today: refresh on focus and while open, at most once a minute.
+    { ...SHARED, dedupingInterval: 60_000, refreshInterval: 60_000 }
+  );
+  const stats = statsQuery.data;
+  const statsFailed = Boolean(statsQuery.error && !stats);
 
-  useEffect(() => {
-    if (!links.length) return;
-    // Support two formats:
-    // 1) ?link_id=<uuid>
-    // 2) ?<uuid> (id-only query key with empty value)
-    const linkIdFromQuery = searchParams.get("link_id");
-    let resolvedId: string | null = linkIdFromQuery;
+  const rowStats = useMemo(() => (links ? rowStatsById(links, stats, hideBots) : undefined), [links, stats, hideBots]);
+  const kpis = useMemo(() => projectKpis(links ?? [], stats, hideBots), [links, stats, hideBots]);
+  const platforms = useMemo(() => distinctPlatforms(links ?? []), [links]);
 
-    if (!resolvedId) {
-      const entries = Array.from(searchParams.entries());
-      if (entries.length === 1) {
-        const [firstKey, value] = entries[0];
-        if (value === "") {
-          resolvedId = firstKey;
-        }
-      }
-    }
+  /** Puts changed links (and stats with them) into the cache, so totals change without a reload. */
+  const putLinks = useCallback(
+    async (next: Link[], change: { add?: string[]; remove?: string[] }) => {
+      const nextKey = projectKeys.stats(project.id, idsFingerprint(next.map((link) => link.id)));
+      const adjusted = adjustStats(stats, change);
+      if (adjusted) await mutate(nextKey, { ...adjusted, loadedAt: stats!.loadedAt }, { revalidate: false });
+      await linksQuery.mutate(next, { revalidate: false });
+      // The dashboard's copy of the account's links is out of date now.
+      void workspaceCache.invalidateLinks();
+    },
+    [linksQuery, mutate, project.id, stats, workspaceCache]
+  );
 
-    if (!resolvedId) return;
-    const match = links.find((l) => l.id === resolvedId);
-    if (match) {
-      setSelectedLink(match);
-    }
-  }, [links, searchParams]);
+  /* ---------------- URL state ---------------- */
 
-  // Short code for the "New link" dialog, generated once per opening.
-  useEffect(() => {
-    if (!showNewLink) return;
-    let cancelled = false;
-    setNewShortCode("");
-    generateUniqueShortCode(supabase)
-      .then((code) => {
-        if (!cancelled) setNewShortCode(code);
-      })
-      .catch((error) => {
-        console.error("Error generating short code:", error);
-        toast.error("Couldn't generate a short code. Close and try again.");
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [showNewLink]);
+  const selectedId = linkIdFromSearch(new URLSearchParams(searchParams.toString()));
+  const selectedLink = selectedId && links ? (links.find((link) => link.id === selectedId) ?? null) : null;
+  const tab: TabId = searchParams.get("tab") === "analytics" ? "analytics" : "links";
+  const listHref = tab === "analytics" ? `${pathname}?tab=analytics` : pathname;
+  const linkHref = useCallback((id: string) => `${pathname}?link_id=${encodeURIComponent(id)}`, [pathname]);
 
-  const handleSaveProject = async (values: {
-    name: string;
-    description: string;
-  }): Promise<boolean> => {
-    try {
-      const { data, error } = await supabase
-        .from("projects")
-        .update({
-          name: values.name,
-          description: values.description || null,
-        })
-        .eq("id", project.id)
-        .select()
-        .single();
+  // The list's search, sort and filter live here, so they survive a visit to a link and back.
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<LinkSort>("clicks");
+  const [platform, setPlatform] = useState<string | null>(null);
+  const [rowLimit, setRowLimit] = useState(ROW_PAGE);
+  // A new search or filter starts again from the first page.
+  useEffect(() => setRowLimit(ROW_PAGE), [query, platform]);
+  const listScroll = useRef<number | null>(null);
+  const wasSelected = useRef(false);
 
-      if (error) throw error;
-
-      setProject(data);
-      onProjectUpdated?.(data);
-      toast.success("Project updated");
-      return true;
-    } catch (error: unknown) {
-      toast.error(
-        error instanceof Error ? error.message : "Error updating project"
-      );
-      return false;
-    }
+  const setTab = (next: TabId) => {
+    router.replace(next === "analytics" ? `${pathname}?tab=analytics` : pathname, { scroll: false });
   };
 
-  const handleUpdateLink = async (
-    linkId: string,
-    payload: LinkFormValues
-  ): Promise<boolean> => {
-    try {
-      const { data: existingUrl, error: urlCheckError } = await supabase
-        .from("links")
-        .select("id, link_title")
-        .eq("project_id", project.id)
-        .eq("destination_url", payload.destination_url)
-        .neq("id", linkId)
-        .maybeSingle();
+  const openLink = useCallback(
+    (id: string) => {
+      listScroll.current = window.scrollY;
+      router.push(linkHref(id));
+    },
+    [linkHref, router]
+  );
 
-      if (urlCheckError && urlCheckError.code !== "PGRST116") {
-        throw urlCheckError;
-      }
+  const backToList = useCallback(() => router.push(listHref), [listHref, router]);
 
-      if (existingUrl) {
-        toast.error(
-          `This destination URL already exists as "${existingUrl.link_title}".`
-        );
-        return false;
-      }
+  // Older links used a bare "?<uuid>": keep them working, and write the current form.
+  useEffect(() => {
+    if (selectedId && !searchParams.get("link_id")) router.replace(linkHref(selectedId), { scroll: false });
+  }, [selectedId, searchParams, router, linkHref]);
 
-      const { data, error } = await supabase
-        .from("links")
-        .update(payload)
-        .eq("id", linkId)
-        .select()
-        .single();
+  // A link that no longer exists (deleted elsewhere): back to the list.
+  useEffect(() => {
+    if (selectedId && links && !selectedLink) router.replace(listHref, { scroll: false });
+  }, [selectedId, links, selectedLink, router, listHref]);
 
-      if (error) throw error;
-
-      setLinks(links.map((l) => (l.id === linkId ? data : l)));
-      if (selectedLink?.id === linkId) {
-        setSelectedLink(data);
-      }
-      toast.success("Link updated");
-      return true;
-    } catch (error: unknown) {
-      toast.error(
-        error instanceof Error ? error.message : "Error updating link"
-      );
-      return false;
+  // Back from a link's analytics: return to where the list was.
+  useLayoutEffect(() => {
+    const isSelected = Boolean(selectedLink);
+    if (wasSelected.current && !isSelected && listScroll.current !== null) {
+      const y = listScroll.current;
+      // "instant": the page scrolls smoothly by default, which a restore must not do.
+      window.scrollTo({ top: y, behavior: "instant" });
+      // Again after the browser's own scroll handling for history navigation.
+      window.requestAnimationFrame(() => window.scrollTo({ top: y, behavior: "instant" }));
     }
+    if (isSelected && !wasSelected.current) window.scrollTo({ top: 0, behavior: "instant" });
+    wasSelected.current = isSelected;
+  }, [selectedLink]);
+
+  /* ---------------- dialogs ---------------- */
+
+  const [showNewLink, setShowNewLink] = useState(false);
+  const [editingLink, setEditingLink] = useState<Link | null>(null);
+  const [creatorLinksFor, setCreatorLinksFor] = useState<Link | null>(null);
+  // The dialog stays mounted after closing so it can return focus to the button that opened it.
+  const [creatorLinksLink, setCreatorLinksLink] = useState<Link | null>(null);
+  useEffect(() => {
+    if (creatorLinksFor) setCreatorLinksLink(creatorLinksFor);
+  }, [creatorLinksFor]);
+  const [showEditProject, setShowEditProject] = useState(false);
+  const [showShare, setShowShare] = useState(false);
+  const [origin, setOrigin] = useState("");
+  useEffect(() => setOrigin(window.location.origin), []);
+
+  // /dashboard/<id>?new=link (the dashboard checklist links here) opens the form, then the URL is cleaned.
+  const wantsNewLink = searchParams.get("new") === "link";
+  useEffect(() => {
+    if (!wantsNewLink) return;
+    setShowNewLink(true);
+    router.replace(pathname, { scroll: false });
+  }, [wantsNewLink, router, pathname]);
+
+  /* ---------------- mutations ---------------- */
+
+  /** Another link of this project with the same destination, asked of the database (the list may be stale). */
+  const findDuplicate = async (url: string, exceptId?: string) => {
+    const rows = await fetchAllPages<Pick<Link, "id" | "link_title" | "destination_url">>(async (from, to) =>
+      supabase
+        .from("links")
+        .select("id, link_title, destination_url")
+        .eq("project_id", project.id)
+        .order("id", { ascending: true })
+        .range(from, to)
+    );
+    const key = destinationKey(url);
+    return rows.find((row) => row.id !== exceptId && destinationKey(row.destination_url) === key) ?? null;
   };
 
-  const handleCreateLink = async (
-    linkTitle: string,
-    platform: string,
-    destinationUrl: string,
-    shortCode: string,
-    openAppOnMobile: boolean,
-    includeSubmissionInUrl: boolean,
-    extras: LinkExtras
-  ) => {
+  const duplicateResult = (existing: { id: string; link_title: string }): LinkFormResult => ({
+    ok: false,
+    field: "destination_url",
+    message: `This destination is already in this project as “${existing.link_title}”. Use that link, or change the address.`,
+    existing: { id: existing.id, title: existing.link_title },
+  });
+
+  const createLink = async (values: LinkFormValues): Promise<LinkFormResult> => {
     try {
-      // Check if destination URL already exists in this project
-      const { data: existingUrl, error: urlCheckError } = await supabase
-        .from("links")
-        .select("id, destination_url, link_title")
-        .eq("project_id", project.id)
-        .eq("destination_url", destinationUrl)
-        .single();
-
-      if (urlCheckError && urlCheckError.code !== "PGRST116") {
-        throw urlCheckError;
-      }
-
-      if (existingUrl) {
-        toast.error(
-          `This destination URL already exists in this project as "${existingUrl.link_title}". Please use a different URL.`
-        );
-        return false;
-      }
-
-      // Verify short code is truly unique before inserting (safety check)
-      const { data: existingShortCode } = await supabase
-        .from("links")
-        .select("id")
-        .eq("short_code", shortCode)
-        .single();
-
-      // If short code already exists, generate a new unique one
-      let finalShortCode = shortCode;
-      if (existingShortCode) {
-        finalShortCode = await generateUniqueShortCode(supabase);
-      }
-
-      // All links use "sub1" as the submission number
-      const submissionNumber = "sub1";
-
+      const existing = await findDuplicate(values.destination_url);
+      if (existing) return duplicateResult(existing);
+      const { short_code: shortCode, click_id_enabled: clickId, ...rest } = values;
+      if (!shortCode) return { ok: false, message: "The link's address is not ready yet. Try again in a moment." };
       const { data, error } = await supabase
         .from("links")
         .insert({
+          ...rest,
           project_id: project.id,
-          link_title: linkTitle,
-          platform,
-          destination_url: destinationUrl,
-          short_code: finalShortCode,
-          submission_number: submissionNumber,
-          open_app_on_mobile: openAppOnMobile,
-          include_submission_in_url: includeSubmissionInUrl,
-          utm_enabled: extras.utm_enabled,
-          expires_at: extras.expires_at,
-          ...(extras.click_id_enabled === undefined
-            ? {}
-            : { click_id_enabled: extras.click_id_enabled }),
+          short_code: shortCode,
+          // Creators' first post; later posts are /sub2, /sub3… when the option is on.
+          submission_number: "sub1",
+          ...(clickId === undefined ? {} : { click_id_enabled: clickId }),
         })
         .select()
         .single();
-
       if (error) throw error;
-
-      setLinks([data, ...links]);
-      setLinkClickCounts((prev) => (prev ? { ...prev, [data.id]: 0 } : prev));
+      const wasEmpty = (links?.length ?? 0) === 0;
+      await putLinks([data, ...(links ?? [])], { add: [data.id] });
       toast.success("Link created");
+      // The next thing anyone needs after their first link: each creator's own URL.
+      if (wasEmpty) setCreatorLinksFor(data);
       return true;
-    } catch (error: unknown) {
-      toast.error(
-        error instanceof Error ? error.message : "Error creating link"
-      );
-      return false;
+    } catch (error) {
+      return { ok: false, message: errorMessage(error, "The link could not be created. Try again.") };
     }
   };
 
-  const handleSelectLink = (link: Link) => {
-    setSelectedLink(link);
-    // Write the URL as ?<id> (id-only, no key)
-    router.push(`?${link.id}`);
-  };
-
-  const handleDeleteLink = async (linkId: string) => {
+  const updateLink = async (link: Link, values: LinkFormValues): Promise<LinkFormResult> => {
     try {
-      // Click data is removed by ON DELETE CASCADE on link_clicks.link_id.
-      const { error } = await supabase.from("links").delete().eq("id", linkId);
+      const existing = await findDuplicate(values.destination_url, link.id);
+      if (existing) return duplicateResult(existing);
+      // eslint-disable-next-line @typescript-eslint/no-unused-vars
+      const { short_code: _unused, ...payload } = values;
+      const { data, error } = await supabase.from("links").update(payload).eq("id", link.id).select().single();
       if (error) throw error;
-
-      setLinks(links.filter((l) => l.id !== linkId));
-      if (selectedLink?.id === linkId) {
-        setSelectedLink(null);
-      }
-      toast.success("Link and all click data deleted successfully");
-    } catch (error: unknown) {
-      console.error("Error deleting link:", error);
-      toast.error(
-        error instanceof Error ? error.message : "Error deleting link"
-      );
+      await putLinks((links ?? []).map((item) => (item.id === link.id ? data : item)), {});
+      toast.success("Link saved");
+      return true;
+    } catch (error) {
+      return { ok: false, message: errorMessage(error, "The link could not be saved. Try again.") };
     }
   };
 
-  if (selectedLink) {
-    const backToProject = () => {
-      setSelectedLink(null);
-      // Remove either ?link_id=<id> or ?<id> from the URL
-      const params = new URLSearchParams(Array.from(searchParams.entries()));
-      params.delete("link_id");
-      // Also delete the id-only key if present
-      if (selectedLink?.id) {
-        params.delete(selectedLink.id);
+  const deleteLink = async (link: Link): Promise<string | null> => {
+    try {
+      // Clicks go with it (ON DELETE CASCADE).
+      const { error } = await supabase.from("links").delete().eq("id", link.id);
+      if (error) throw error;
+      await putLinks((links ?? []).filter((item) => item.id !== link.id), { remove: [link.id] });
+      toast.success("Link deleted");
+      return null;
+    } catch (error) {
+      return errorMessage(error, "The link could not be deleted. Try again.");
+    }
+  };
+
+  const saveProject = async (values: { name: string; description: string }): Promise<DetailsSaveResult> => {
+    if (!user) return { ok: false, message: "Sign in again to edit this project." };
+    try {
+      const { data: same, error: lookupError } = await supabase
+        .from("projects")
+        .select("id")
+        .eq("user_id", user.id)
+        .ilike("name", escapeLike(values.name))
+        .neq("id", project.id)
+        .limit(1);
+      if (lookupError) throw lookupError;
+      if (same && same.length > 0) {
+        return { ok: false, field: "name", message: `You already have a project called “${values.name}”.` };
       }
-      const qs = params.toString();
-      router.replace(qs ? `?${qs}` : `/dashboard/${project.id}`);
-    };
-    return (
-      <Analytics
-        link={selectedLink}
-        onBack={backToProject}
-        projectSlug={project.slug}
-        brandSlug={brandSlug}
-        crumbs={[
-          { label: "Dashboard", href: "/dashboard" },
-          ...(project.brand_id && brandName
-            ? [{ label: brandName, href: `/dashboard/brands/${project.brand_id}` }]
-            : []),
-          { label: project.name, onClick: backToProject },
-          { label: selectedLink.link_title },
-        ]}
-      />
-    );
-  }
+      const { data, error } = await supabase
+        .from("projects")
+        .update({ name: values.name, description: values.description || null })
+        .eq("id", project.id)
+        .select()
+        .single();
+      if (error) throw error;
+      const saved: Project = { ...data, brand_id: data.brand_id ?? null };
+      onProjectUpdated?.(saved);
+      void workspaceCache.putProject(saved);
+      toast.success("Project saved");
+      return { ok: true };
+    } catch (error) {
+      return { ok: false, message: errorMessage(error, "The project could not be saved. Try again.") };
+    }
+  };
 
-  const crumbs = [
+  /* ---------------- render ---------------- */
+
+  const crumbs: Crumb[] = [
     { label: "Dashboard", href: "/dashboard" },
-    ...(project.brand_id && brandName
-      ? [{ label: brandName, href: `/dashboard/brands/${project.brand_id}` }]
-      : []),
-    { label: project.name },
+    ...(brand ? [{ label: brand.name, href: `/dashboard/brands/${brand.id}` }] : []),
   ];
-  const edited = formatRelative(project.updated_at || project.created_at);
 
-  return (
-    <AppPage crumbs={crumbs}>
-      <PageHeader
-        title={project.name}
-        description={
-          <>
-            {project.description && <p>{project.description}</p>}
-            <p className="mt-1 text-xs text-slate-600">
-              {brandName ? `${brandName} · ` : ""}
-              {edited ? `Edited ${edited}` : ""}
-            </p>
-          </>
-        }
-        meta={
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={Pencil}
-            label="Edit project details"
-            onClick={() => setShowEditProject(true)}
-          />
-        }
-        actions={
-          <>
-            <Button
-              variant="secondary"
-              icon={Share2}
-              onClick={() => setShareDialog({ open: true, tab: "share" })}
-            >
-              Share &amp; access
-            </Button>
-            <Button icon={Plus} onClick={() => setShowNewLink(true)}>
-              New link
-            </Button>
-          </>
-        }
-      />
-
-      <div className="mb-8 grid grid-cols-3 gap-2 sm:gap-4">
-        <StatCard
-          label="Links"
-          value={links.length}
-          icon={Link2}
-          iconBg="bg-primary-50"
-          iconColor="text-primary-600"
-          sublabel={platformCount ? `${platformCount} ${platformCount === 1 ? "platform" : "platforms"}` : undefined}
-          loading={loading}
-        />
-        <StatCard
-          label={hideBots ? "Genuine clicks" : "Total clicks"}
-          value={totalClicks}
-          icon={MousePointerClick}
-          iconBg="bg-emerald-50"
-          iconColor="text-emerald-600"
-          sublabel={hideBots ? "bots hidden" : "incl. bots"}
-          loading={loading || !linkClickCounts}
-        />
-        <StatCard
-          label="Top link"
-          value={topLink ? topLink.link_title : "—"}
-          icon={Trophy}
-          iconBg="bg-amber-50"
-          iconColor="text-amber-600"
-          sublabel={
-            topLink && linkClickCounts
-              ? `${formatNumber(linkClickCounts[topLink.id] ?? 0)} clicks`
-              : undefined
-          }
-          loading={loading || !linkClickCounts}
-        />
-      </div>
-
-      <section aria-labelledby="links-heading">
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <h2 id="links-heading" className="text-lg font-semibold text-slate-900">
-            Links
-            {links.length > 0 && (
-              <span className="ml-2 text-sm font-normal text-slate-600">
-                {formatNumber(links.length)}
-              </span>
-            )}
-          </h2>
-          {links.length > 1 && (
-            <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-              <TitleSearchBar
-                value={linkSearch}
-                onChange={setLinkSearch}
-                placeholder="Search links…"
-                className="min-w-0 flex-1 sm:w-64 sm:flex-none"
-              />
-              <label htmlFor="link-sort" className="sr-only">
-                Sort links
-              </label>
-              <Select
-                id="link-sort"
-                value={linkSort}
-                onChange={(e) => setLinkSort(e.target.value as LinkSort)}
-                fullWidth={false}
-              >
-                <option value="clicks">Most clicks</option>
-                <option value="newest">Newest</option>
-                <option value="edited">Recently edited</option>
-                <option value="name">Name A–Z</option>
-              </Select>
-            </div>
-          )}
-        </div>
-
-        {loading ? (
-          <LoadingBlock label="Loading links">
-            <div className="space-y-3">
-              {[0, 1, 2].map((i) => (
-                <Skeleton key={i} className="h-36" />
-              ))}
-            </div>
-          </LoadingBlock>
-        ) : links.length === 0 ? (
-          <EmptyState
-            icon={Link2}
-            title="Create your first link"
-            description="A link points to one destination (a video, product or page). Each creator then shares their own tracking URL for it, so you see exactly who drove each click."
-            action={
-              <Button icon={Plus} onClick={() => setShowNewLink(true)}>
-                New link
-              </Button>
-            }
-          />
-        ) : filteredLinks.length === 0 ? (
-          <EmptyState
-            title={`No links match “${linkSearch.trim()}”`}
-            action={
-              <Button variant="secondary" onClick={() => setLinkSearch("")}>
-                Clear search
-              </Button>
-            }
-          />
-        ) : (
-          <LinkList
-            links={filteredLinks}
-            onSelectLink={handleSelectLink}
-            onDeleteLink={handleDeleteLink}
-            onEditLink={setEditingLink}
-            projectSlug={project.slug}
-            brandSlug={brandSlug}
-            clickCounts={linkClickCounts}
-            clickCountTitle={hideBots ? "Genuine clicks (bots hidden)" : "All clicks"}
-          />
-        )}
-      </section>
-
-      {links.length > 0 && (
-        <div className="mt-10">
-          <ConversionsPanel
-            source={OWNER_CLICK_SOURCE}
-            linkIds={allLinkIds}
-            hideBots={hideBots}
-            title="Conversions"
-          />
-        </div>
-      )}
-
+  const dialogs = (
+    <>
       <LinkFormDialog
         open={showNewLink}
         onClose={() => setShowNewLink(false)}
-        shortCodePreview={newShortCode}
-        onSubmit={(values) =>
-          handleCreateLink(
-            values.link_title,
-            values.platform,
-            values.destination_url,
-            newShortCode,
-            values.open_app_on_mobile,
-            values.include_submission_in_url,
-            {
-              utm_enabled: values.utm_enabled,
-              expires_at: values.expires_at,
-              click_id_enabled: values.click_id_enabled,
-            }
-          )
-        }
+        projectSlug={project.slug}
+        brandSlug={brandSlug}
+        onSubmit={createLink}
+        onOpenExisting={openLink}
       />
-
       <LinkFormDialog
         open={editingLink !== null}
         onClose={() => setEditingLink(null)}
         link={editingLink}
-        onSubmit={(values) =>
-          editingLink ? handleUpdateLink(editingLink.id, values) : Promise.resolve(false)
-        }
+        projectSlug={project.slug}
+        brandSlug={brandSlug}
+        onSubmit={(values) => (editingLink ? updateLink(editingLink, values) : Promise.resolve(true as const))}
+        onOpenExisting={openLink}
       />
-
+      {(creatorLinksFor ?? creatorLinksLink) && (
+        <CreatorLinksDialog
+          open={creatorLinksFor !== null}
+          onClose={() => setCreatorLinksFor(null)}
+          link={(creatorLinksFor ?? creatorLinksLink)!}
+          projectSlug={project.slug}
+          brandSlug={brandSlug}
+        />
+      )}
       <EditDetailsDialog
         open={showEditProject}
         onClose={() => setShowEditProject(false)}
         title="Edit project"
         nameLabel="Project name"
         initial={{ name: project.name, description: project.description ?? "" }}
-        onSave={handleSaveProject}
+        onSave={saveProject}
       />
-
       <ShareAccessDialog
-        open={shareDialog.open}
-        initialTab={shareDialog.tab}
-        onClose={() => setShareDialog((d) => ({ ...d, open: false }))}
+        open={showShare}
+        onClose={() => setShowShare(false)}
         projectId={project.id}
         projectName={project.name}
-        projectDescription={project.description}
         projectSlug={project.slug}
-        projectUrl={projectUrl}
-        accessToken={accessToken}
+        projectUrl={origin ? `${origin}/${project.slug}` : `/${project.slug}`}
       />
-    </AppPage>
+    </>
+  );
+
+  // A link's analytics, chosen from the list or opened from a shared URL.
+  if (selectedId && (!links || selectedLink)) {
+    if (!selectedLink) {
+      return linksQuery.error ? (
+        <AppPage crumbs={[...crumbs, { label: project.name, href: pathname }]}>
+          <ErrorState
+            title="Couldn't load this link"
+            message={errorMessage(linksQuery.error, "Check your connection and try again.")}
+            onRetry={() => void linksQuery.mutate()}
+          />
+        </AppPage>
+      ) : (
+        <PageSkeleton label="Loading link" />
+      );
+    }
+    return (
+      <>
+        <Analytics
+          key={selectedLink.id}
+          link={selectedLink}
+          onBack={backToList}
+          projectSlug={project.slug}
+          brandSlug={brandSlug}
+          projectName={project.name}
+          onEditLink={() => setEditingLink(selectedLink)}
+          crumbs={[...crumbs, { label: project.name, href: listHref }, { label: selectedLink.link_title }]}
+        />
+        {dialogs}
+      </>
+    );
+  }
+
+  const clicksLabel = hideBots ? "Genuine clicks" : "All clicks";
+  const statsReady = Boolean(stats);
+  const lastClickLink = kpis.lastClickLinkId ? links?.find((link) => link.id === kpis.lastClickLinkId) : null;
+  const refreshing = statsQuery.isValidating || linksQuery.isValidating;
+  // Inputs changed (bots switch aside, which needs no reload) and the numbers on screen are older.
+  const statsStale = Boolean(stats && statsKey && statsQuery.isLoading);
+  const empty = links !== undefined && links.length === 0;
+
+  const visible = links
+    ? filterAndSortLinks(links, { query, platform, sort, stats: rowStats })
+    : [];
+  const filtered = query.trim() !== "" || platform !== null;
+
+  const header = (
+    <PageHeader
+      eyebrow={
+        brand ? (
+          <NextLink href={`/dashboard/brands/${brand.id}`} className="text-primary-700 hover:underline">
+            {brand.name}
+          </NextLink>
+        ) : undefined
+      }
+      title={project.name}
+      meta={
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={Pencil}
+          label="Edit project name and description"
+          onClick={() => setShowEditProject(true)}
+        />
+      }
+      description={project.description ? <p className="max-w-3xl break-words">{project.description}</p> : undefined}
+      actions={
+        <>
+          <Button variant="secondary" icon={Share2} onClick={() => setShowShare(true)}>
+            Share report
+          </Button>
+          <Button icon={Plus} onClick={() => setShowNewLink(true)}>
+            New link
+          </Button>
+        </>
+      }
+    />
+  );
+
+  let body: React.ReactNode;
+  if (linksQuery.error && !links) {
+    body = (
+      <ErrorState
+        title="Couldn't load this project's links"
+        message={errorMessage(linksQuery.error, "Check your connection and try again.")}
+        onRetry={() => void linksQuery.mutate()}
+      />
+    );
+  } else if (empty) {
+    body = (
+      <EmptyState
+        icon={Link2}
+        title="Add the first link"
+        description="A link is one destination (a product, video or page); every creator gets their own URL for it, so you see who drove each click."
+        action={
+          <Button icon={Plus} onClick={() => setShowNewLink(true)}>
+            New link
+          </Button>
+        }
+      />
+    );
+  } else {
+    const sortMenu = (
+      <DropdownMenu
+        label="Sort links"
+        items={SORTS.map((id) => ({ label: LINK_SORT_LABELS[id], checked: sort === id, onSelect: () => setSort(id) }))}
+        trigger={(props) => (
+          <button
+            {...props}
+            type="button"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md px-2 text-13 font-medium text-slate-700 hover:bg-slate-100 hover:text-slate-900 pointer-coarse:h-9"
+          >
+            <ArrowUpDown className="h-3.5 w-3.5 text-slate-500" aria-hidden />
+            <span className="sr-only">Sort: </span>
+            {LINK_SORT_LABELS[sort]}
+          </button>
+        )}
+      />
+    );
+    const platformMenu =
+      platforms.length > 1 ? (
+        <DropdownMenu
+          label="Filter by platform"
+          items={[
+            { label: "All platforms", checked: platform === null, onSelect: () => setPlatform(null) },
+            { separator: true },
+            ...platforms.map((name) => ({
+              label: name,
+              description: `${formatNumber(
+                links!.filter((link) => link.platform.trim().toLowerCase() === name.toLowerCase()).length
+              )} links`,
+              checked: platform?.toLowerCase() === name.toLowerCase(),
+              onSelect: () => setPlatform(name),
+            })),
+          ]}
+          trigger={(props) => (
+            <button
+              {...props}
+              type="button"
+              className={cn(
+                "inline-flex h-8 max-w-40 items-center gap-1.5 rounded-md px-2 text-13 font-medium hover:bg-slate-100 pointer-coarse:h-9",
+                platform ? "bg-slate-100 text-slate-900" : "text-slate-700 hover:text-slate-900"
+              )}
+            >
+              <Filter className="h-3.5 w-3.5 shrink-0 text-slate-500" aria-hidden />
+              <span className="sr-only">Platform: </span>
+              <span className="truncate">{platform ?? "All platforms"}</span>
+            </button>
+          )}
+        />
+      ) : null;
+
+    const linksPanel = (
+      <div className={cn(cardClasses, "overflow-hidden")}>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-2 border-b border-slate-100 px-3 py-2 sm:px-4">
+          <TitleSearchBar
+            value={query}
+            onChange={setQuery}
+            placeholder="Search links…"
+            className="min-w-0 flex-1 basis-48 sm:max-w-xs"
+          />
+          <div className="ml-auto flex items-center gap-1">
+            {platformMenu}
+            {sortMenu}
+          </div>
+        </div>
+        <p className="sr-only" aria-live="polite">
+          {links ? `${formatNumber(visible.length)} of ${formatNumber(links.length)} links shown` : ""}
+        </p>
+        {links && visible.length === 0 ? (
+          <EmptyState
+            compact
+            className="rounded-none border-0 shadow-none"
+            title={query.trim() ? `No links match “${query.trim()}”` : `No ${platform} links`}
+            description={filtered && platform && query.trim() ? `Only ${platform} links are shown.` : undefined}
+            action={
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  setQuery("");
+                  setPlatform(null);
+                }}
+              >
+                Show all links
+              </Button>
+            }
+          />
+        ) : links ? (
+          <div className={cn(statsStale && "ui-refreshing")}>
+            <LinkRows
+              links={visible}
+              onSelectLink={(link) => openLink(link.id)}
+              hrefForLink={(link) => linkHref(link.id)}
+              stats={rowStats && stats ? rowStats : undefined}
+              statsUnavailable={statsFailed}
+              clicksNoun={hideBots ? "genuine clicks" : "clicks"}
+              projectSlug={project.slug}
+              brandSlug={brandSlug}
+              now={now}
+              pageSize={ROW_PAGE}
+              limit={rowLimit}
+              onLimitChange={setRowLimit}
+              actions={{
+                onCreatorLinks: setCreatorLinksFor,
+                onEdit: setEditingLink,
+                onDelete: deleteLink,
+              }}
+            />
+          </div>
+        ) : (
+          <LinkRowsSkeleton />
+        )}
+      </div>
+    );
+
+    const kpiRow = (
+      <>
+        {statsFailed ? (
+          <ErrorState
+            title="Click totals could not be loaded"
+            message={errorMessage(statsQuery.error, "Check your connection and try again.")}
+            onRetry={() => void statsQuery.mutate()}
+            className="mb-4"
+          />
+        ) : (
+          <StatGroup columns={4} className={cn("mb-4", statsStale && "ui-refreshing")}>
+            <Stat
+              label={clicksLabel}
+              loading={!statsReady}
+              value={kpis.clicks}
+              trend={kpis.trend}
+              hint={hideBots ? `All time · ${formatNumber(kpis.allClicks)} incl. bots` : "All time, incl. bots"}
+            />
+            <Stat
+              label="Last 7 days"
+              loading={!statsReady}
+              value={kpis.last7}
+              delta={<Delta current={kpis.last7} previous={kpis.prev7} />}
+              hint={`vs ${formatNumber(kpis.prev7)} before`}
+            />
+            <Stat
+              label="Links"
+              loading={!links}
+              value={links?.length ?? 0}
+              hint={`${platforms.length} ${platforms.length === 1 ? "platform" : "platforms"}`}
+            />
+            <Stat
+              label="Last click"
+              loading={!statsReady}
+              value={kpis.lastClickAt ? formatRelative(kpis.lastClickAt, now) : "No clicks yet"}
+              title={kpis.lastClickAt ? new Date(kpis.lastClickAt).toLocaleString("en-IN") : undefined}
+              hint={lastClickLink ? `on ${lastClickLink.link_title}` : undefined}
+            />
+          </StatGroup>
+        )}
+
+      </>
+    );
+
+    body = (
+      <>
+        <div
+          className={cn(
+            "top-14 z-20 mb-4 flex items-end justify-between gap-3 border-b border-slate-200 bg-slate-50/95 backdrop-blur-sm",
+            // The analytics filter row takes the sticky spot from 640px up.
+            tab === "links" ? "sticky" : "max-sm:sticky"
+          )}
+        >
+          <Tabs<TabId>
+            tabs={[
+              { id: "links", label: "Links", icon: List, count: links?.length },
+              { id: "analytics", label: "Analytics", icon: BarChart3 },
+            ]}
+            value={tab}
+            onChange={setTab}
+            idPrefix="project"
+            label="Project sections"
+            className="-mb-px border-b-0"
+          />
+          {tab === "links" && (
+            <div className="flex shrink-0 items-center gap-1 pb-1.5 sm:gap-3">
+              {stats && (
+                <span className="hidden items-center gap-0.5 text-13 text-slate-500 md:flex">
+                  <span aria-live="polite">
+                    {refreshing ? "Updating…" : `Updated ${formatRelative(new Date(stats.loadedAt).toISOString(), now)}`}
+                  </span>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={RotateCw}
+                    label="Refresh numbers"
+                    onClick={() => void Promise.all([linksQuery.mutate(), statsQuery.mutate()])}
+                    disabled={refreshing}
+                  />
+                </span>
+              )}
+              <Switch checked={hideBots} onChange={setHideBots} label="Hide bots" />
+            </div>
+          )}
+        </div>
+
+        <TabPanel id="links" active={tab} idPrefix="project">
+          {kpiRow}
+          {linksPanel}
+        </TabPanel>
+        <TabPanel id="analytics" active={tab} idPrefix="project">
+          {links && (
+            <ProjectAnalytics project={project} links={links} brandSlug={brandSlug} onOpenLink={openLink} />
+          )}
+        </TabPanel>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <AppPage crumbs={[...crumbs, { label: project.name }]}>
+        {header}
+        {body}
+      </AppPage>
+      {dialogs}
+    </>
   );
 }
 
-export function ProjectDetails({
-  project,
-  onProjectUpdated,
-}: ProjectDetailsProps) {
+function LinkRowsSkeleton() {
+  return (
+    <div role="status" aria-live="polite" className="divide-y divide-slate-100">
+      <span className="sr-only">Loading links…</span>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <div key={i} className="flex items-center gap-4 px-4 py-3 sm:px-5" aria-hidden>
+          <div className="ui-skeleton hidden h-5 w-16 rounded-md sm:block" />
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="ui-skeleton h-4 w-2/5 rounded" />
+            <div className="ui-skeleton h-3 w-3/5 rounded" />
+          </div>
+          <div className="ui-skeleton h-8 w-14 rounded" />
+          <div className="ui-skeleton hidden h-7 w-20 rounded md:block" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export function ProjectDetails({ project, onProjectUpdated }: ProjectDetailsProps) {
   return (
     <Suspense fallback={<PageSkeleton label="Loading project" />}>
-      <ProjectDetailsContent
-        project={project}
-        onProjectUpdated={onProjectUpdated}
-      />
+      <ProjectDetailsContent project={project} onProjectUpdated={onProjectUpdated} />
     </Suspense>
   );
 }
