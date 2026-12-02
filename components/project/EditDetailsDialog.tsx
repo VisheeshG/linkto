@@ -3,6 +3,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle } from "lucide-react";
 import { Button, Dialog, Field, Input, Textarea } from "@/components/ui";
+import { useFocusOnOpen } from "@/components/dashboard/useFocusOnOpen";
 
 export type DetailsValues = { name: string; description: string; slug?: string };
 
@@ -60,6 +61,7 @@ export function EditDetailsDialog({
   const [confirmed, setConfirmed] = useState(false);
   const [saving, setSaving] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
+  useFocusOnOpen(open, nameRef);
   const slugRef = useRef<HTMLInputElement>(null);
   const confirmRef = useRef<HTMLInputElement>(null);
 
@@ -148,7 +150,6 @@ export function EditDetailsDialog({
               setValues((v) => ({ ...v, name: e.target.value }));
               if (errors.name) setErrors((current) => ({ ...current, name: undefined }));
             }}
-            autoFocus
           />
         </Field>
         {slug && (
@@ -157,13 +158,18 @@ export function EditDetailsDialog({
               label={slug.label ?? "URL slug"}
               error={errors.slug}
               hint={
-                <>
-                  <span className="font-mono">
-                    {slug.prefix}
-                    <span className="font-semibold text-slate-700">{values.slug || "…"}</span>
-                  </span>
-                  {slug.hint ? ` · ${slug.hint}` : ""}
-                </>
+                // A preview below already shows the whole URL.
+                slug.preview ? (
+                  slug.hint
+                ) : (
+                  <>
+                    <span className="font-mono">
+                      {slug.prefix}
+                      <span className="font-semibold text-slate-700">{values.slug || "…"}</span>
+                    </span>
+                    {slug.hint ? ` · ${slug.hint}` : ""}
+                  </>
+                )
               }
             >
               <Input

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import toast from "react-hot-toast";
 import { Button, Dialog, Field, Select } from "@/components/ui";
@@ -10,6 +10,7 @@ import { formatCount } from "@/lib/format";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { FormError } from "./FormError";
 import { UrlPreview } from "./UrlPreview";
+import { useFocusOnOpen } from "./useFocusOnOpen";
 
 const host = siteConfig.url.replace(/^https?:\/\//, "");
 
@@ -35,6 +36,8 @@ export function MoveProjectDialog({
   const [target, setTarget] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const selectRef = useRef<HTMLSelectElement>(null);
+  useFocusOnOpen(open, selectRef);
 
   useEffect(() => {
     if (!open) return;
@@ -98,7 +101,7 @@ export function MoveProjectDialog({
               : "Links already shared keep working. New creator links will carry the brand's name."
           }
         >
-          <Select value={target} onChange={(e) => setTarget(e.target.value)} autoFocus>
+          <Select ref={selectRef} value={target} onChange={(e) => setTarget(e.target.value)}>
             <option value="">No brand</option>
             {brands.map((brand) => (
               <option key={brand.id} value={brand.id}>

@@ -398,9 +398,12 @@ export function ProjectList({
     );
   } else {
     body = (
-      <div className={cn(cardClasses, "overflow-hidden")}>
+      // No overflow-hidden on this card: it would clip the row menus that open upward.
+      <div className={cn(cardClasses, "relative")}>
+        {/* The header row's tint, drawn behind the table so it can follow the card's rounded corners. */}
+        <div aria-hidden className="absolute inset-x-0 top-0 hidden h-9 rounded-t-xl bg-slate-50 md:block" />
         {/* md and up: a real table */}
-        <table className="hidden w-full table-fixed border-collapse text-left md:table">
+        <table className="relative hidden w-full table-fixed border-collapse text-left md:table">
           <caption className="sr-only">
             {title}, {clicksHeader.toLowerCase()}
           </caption>
@@ -413,7 +416,7 @@ export function ProjectList({
             <col className="w-14" />
           </colgroup>
           <thead>
-            <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+            <tr className="border-b border-slate-200 text-xs text-slate-500">
               <SortHeader label="Project" column="name" view={view} onSort={onSort} className="pl-4 sm:pl-5" />
               {!scoped && (
                 <th scope="col" className="px-3 py-2 font-medium">
@@ -490,7 +493,10 @@ export function ProjectList({
         {/* Phones: the same rows as a list */}
         <ul className="divide-y divide-slate-100 md:hidden">
           {visible.map((row) => (
-            <li key={row.project.id} className="relative flex items-start gap-3 px-4 py-3 transition-colors hover:bg-slate-50">
+            <li
+              key={row.project.id}
+              className="relative flex items-start gap-3 px-4 py-3 transition-colors first:rounded-t-xl last:rounded-b-xl hover:bg-slate-50"
+            >
               <RowMark row={row} scoped={scoped} />
               <div className="min-w-0 flex-1">
                 <Link
@@ -606,7 +612,9 @@ export function ProjectList({
                     ? "its links (it has none yet)"
                     : `its ${formatCount(deleting.links, "links")}${
                         deletingTotals && deletingTotals.all.clicks > 0
-                          ? ` and the ${formatCount(deletingTotals.all.clicks, "clicks")} recorded on them`
+                          ? ` and the ${formatCount(deletingTotals.all.clicks, "clicks")} recorded on ${
+                              deleting.links === 1 ? "it" : "them"
+                            }`
                           : ""
                       }`}
                 </li>

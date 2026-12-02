@@ -11,6 +11,7 @@ import { RESERVED_SLUGS } from "@/lib/slug-utils";
 import { slugProblem, useWorkspace } from "@/hooks/useWorkspace";
 import { FormError } from "./FormError";
 import { UrlPreview } from "./UrlPreview";
+import { useFocusOnOpen } from "./useFocusOnOpen";
 
 type Errors = { name?: string; slug?: string; form?: string };
 type SlugMode = "auto" | "custom";
@@ -49,6 +50,7 @@ export function NewProjectDialog({
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
   const nameRef = useRef<HTMLInputElement>(null);
+  useFocusOnOpen(open, nameRef);
   const slugRef = useRef<HTMLInputElement>(null);
 
   const slug = slugMode === "auto" ? autoSlug : customSlug;
@@ -150,7 +152,6 @@ export function NewProjectDialog({
             }}
             placeholder="e.g. Diwali launch 2026"
             maxLength={120}
-            autoFocus
           />
         </Field>
         <Field label="Brand" hint={brands.length === 0 ? "You have no brands yet. You can add this project to one later." : undefined}>
