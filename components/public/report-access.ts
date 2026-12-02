@@ -6,7 +6,8 @@ import type { Link } from "@/lib/supabase";
 import type { LinkStatsResult } from "@/lib/click-report";
 
 export type SharedProject = {
-  project: { id: string; name: string; description: string | null; slug: string };
+  /** The owner's description is private and not sent. */
+  project: { id: string; name: string; slug: string };
   brandSlug: string | null;
   links: Link[];
   linkStats: LinkStatsResult | null;
