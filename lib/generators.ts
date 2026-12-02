@@ -3,33 +3,48 @@
  */
 
 import { SupabaseClient } from "@supabase/supabase-js";
-import { slugifyName } from "@/lib/slug-utils";
+import { isValidSlug, slugifyName } from "@/lib/slug-utils";
 
 /**
- * Generate a random project slug with configurable format
- * @param letterCount - Number of letters (default: 1)
- * @param numberCount - Number of numbers (default: 0)
- * @returns Random string in format: letters + numbers (e.g., "a" or "a12")
+ * Characters for random project slugs: lowercase letters and digits without
+ * the look-alikes (0/o, 1/l/i), so a slug read aloud or typed from a printed
+ * report comes out right.
+ */
+export const PROJECT_SLUG_ALPHABET = "abcdefghjkmnpqrstuvwxyz23456789";
+export const PROJECT_SLUG_LETTERS = "abcdefghjkmnpqrstuvwxyz";
+/** 23 × 31^5 ≈ 657 million slugs: random picks practically never collide. */
+export const RANDOM_PROJECT_SLUG_LENGTH = 6;
+
+/** A random integer in [0, n) from the platform CSPRNG when there is one. */
+function randomIndex(n: number, random?: () => number): number {
+  if (!random) {
+    const cryptoApi = (globalThis as { crypto?: Crypto }).crypto;
+    if (cryptoApi?.getRandomValues) {
+      // Rejection sampling keeps every character equally likely.
+      const limit = Math.floor(0x100000000 / n) * n;
+      const buffer = new Uint32Array(1);
+      do cryptoApi.getRandomValues(buffer);
+      while (buffer[0] >= limit);
+      return buffer[0] % n;
+    }
+  }
+  return Math.min(n - 1, Math.floor((random ?? Math.random)() * n));
+}
+
+/**
+ * A short random project slug such as "k7md3q": `length` characters from
+ * PROJECT_SLUG_ALPHABET, starting with a letter (so it never looks like a
+ * number or a submission segment). Existing slugs are not affected.
  */
 export function generateRandomProjectSlug(
-  letterCount: number = 1,
-  numberCount: number = 0
+  length: number = RANDOM_PROJECT_SLUG_LENGTH,
+  random?: () => number
 ): string {
-  const letters = "abcdefghijklmnopqrstuvwxyz";
-  const numbers = "0123456789";
-
-  let slug = "";
-
-  // Generate random letters
-  for (let i = 0; i < letterCount; i++) {
-    slug += letters.charAt(Math.floor(Math.random() * letters.length));
+  const size = Math.max(2, Math.floor(length));
+  let slug = PROJECT_SLUG_LETTERS.charAt(randomIndex(PROJECT_SLUG_LETTERS.length, random));
+  for (let i = 1; i < size; i++) {
+    slug += PROJECT_SLUG_ALPHABET.charAt(randomIndex(PROJECT_SLUG_ALPHABET.length, random));
   }
-
-  // Generate random numbers
-  for (let i = 0; i < numberCount; i++) {
-    slug += numbers.charAt(Math.floor(Math.random() * numbers.length));
-  }
-
   return slug;
 }
 
@@ -105,59 +120,22 @@ export async function isShortCodeUnique(
 }
 
 /**
- * Generate a unique project slug with progressive format
- * Starts with single letters, then moves to 1 letter + 2 numbers, then 2 letters + 1 number, and so on
- * @param supabase - Supabase client
- * @param maxAttempts - Maximum attempts per format (default: 50)
- * @returns Promise<string> - Unique project slug
+ * A random project slug nobody uses yet. With about 657 million possible
+ * six-character slugs the first pick is almost always free; after a few taken
+ * picks (or a reserved word) it moves to eight characters.
  */
 export async function generateUniqueProjectSlug(
   supabase: SupabaseClient,
-  maxAttempts: number = 50
+  maxAttempts: number = 5,
+  random?: () => number
 ): Promise<string> {
-  // Define format patterns: [letterCount, numberCount]
-  const formats: [number, number][] = [
-    [1, 0], // a - 26 combinations
-    [1, 2], // a12 - 26 * 100 = 2,600 combinations
-    [2, 1], // ab1 - 26^2 * 10 = 6,760 combinations
-    [1, 3], // a123 - 26 * 1,000 = 26,000 combinations
-    [3, 0], // abc - 26^3 = 17,576 combinations
-    [2, 2], // ab12 - 26^2 * 100 = 67,600 combinations
-    [3, 1], // abc1 - 26^3 * 10 = 175,760 combinations
-    [2, 3], // ab123 - 26^2 * 1,000 = 676,000 combinations
-    [4, 0], // abcd - 26^4 = 456,976 combinations
-    [3, 2], // abc12 - 26^3 * 100 = 1,757,600 combinations
-  ];
-
-  // Try each format pattern
-  for (const [letterCount, numberCount] of formats) {
-    // For single letters, try to find an available one directly
-    if (letterCount === 1 && numberCount === 0) {
-      const letters = "abcdefghijklmnopqrstuvwxyz"
-        .split("")
-        .sort(() => Math.random() - 0.5);
-
-      for (const letter of letters) {
-        if (await isProjectSlugUnique(letter, supabase)) {
-          return letter;
-        }
-      }
-      continue;
-    }
-
-    // For other formats, try random generation
-    for (let i = 0; i < maxAttempts; i++) {
-      const slug = generateRandomProjectSlug(letterCount, numberCount);
-      const isUnique = await isProjectSlugUnique(slug, supabase);
-
-      if (isUnique) {
-        return slug;
-      }
-    }
+  for (let attempt = 0; attempt < maxAttempts * 2; attempt++) {
+    const length = attempt < maxAttempts ? RANDOM_PROJECT_SLUG_LENGTH : RANDOM_PROJECT_SLUG_LENGTH + 2;
+    const slug = generateRandomProjectSlug(length, random);
+    if (!isValidSlug(slug)) continue;
+    if (await isProjectSlugUnique(slug, supabase)) return slug;
   }
-
-  // Final fallback: use longest format with timestamp
-  return generateRandomProjectSlug(3, 2) + Date.now().toString().slice(-2);
+  throw new Error("Could not find a free project slug. Try again.");
 }
 
 /**
