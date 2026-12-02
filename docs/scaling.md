@@ -150,25 +150,29 @@ timed out on the client side after the server had already recorded them.
 
 `click_report()` as role `authenticated` (through row level security, as the dashboard calls
 it), link `viral` with 1,001,400 clicks over 10 days, time zone Asia/Kolkata, p50 of 5 runs
-(`time-report.sh`, listed under "Run it yourself"):
+(`scripts/sql/time-report.sh linkto_load 5`):
 
-| Report | Before 20261202000000 | After |
-| --- | ---: | ---: |
-| all time, no filter | 48 ms | 57 ms |
-| all time, creator = top creator (258,000 clicks) | 8.7 s | 0.97 s |
-| all time, country = India | 26 s | 0.89 s |
-| all time, device = mobile | 30 s | 0.91 s |
-| all time, creator, human only | | 0.93 s |
-| last 30 days, no filter | | 0.13 s |
-| last 30 days, creator | | 0.92 s |
-| last 30 days, country | | 0.85 s |
-| last 30 days, device | | 0.87 s |
-| all time, country, America/New_York (edge hours from raw rows) | | 1.13 s |
+| Report | Before 20261202000000 | After | After, re-run on 1,246,344 clicks |
+| --- | ---: | ---: | ---: |
+| all time, no filter | 48 ms | 57 ms | 63 ms |
+| all time, creator = top creator | 8.7 s | 0.97 s | 0.90 s |
+| all time, country = India | 26 s | 0.89 s | 1.11 s |
+| all time, device = mobile | 30 s | 0.91 s | 1.12 s |
+| all time, creator, human only | | 0.93 s | 0.82 s |
+| last 30 days, no filter | | 0.13 s | 0.07 s |
+| last 30 days, creator | | 0.92 s | 0.94 s |
+| last 30 days, country | | 0.85 s | 1.07 s |
+| last 30 days, device | | 0.87 s | 1.14 s |
+| all time, country, America/New_York (edge hours from raw rows) | | 1.13 s | 1.51 s (slowest of 5 runs: 1.68 s) |
 
-The "before" times are from the migration's own measurement on the same data; Supabase stops
-a signed-in user's statement at 8 s, so those filtered reports failed. Most of the remaining
-~0.9 s is the unique-visitor count (an index-only scan of up to 1/16 of the link's visitor
-index); the click counts themselves come from a few thousand rollup rows.
+The re-run was after the load tests had added 245,000 clicks to the link, almost all of them
+in the last day (so "today" is a big partial day read from raw rows).
+
+The "before" times are the migration's own measurement on the same data (the issue was first
+reported as about 9 s); Supabase stops a signed-in user's statement at 8 s, so those filtered
+reports failed. The click counts of a filtered report now come from a few thousand rollup
+rows; the remaining time is spent on what still reads raw rows: the unique visitors of the
+filtered clicks (on a 1/16 sample above 300,000 clicks) and partial edge days.
 
 Correctness: `scripts/sql/verify-equivalence.mjs` compares 1,124 report variants (all links,
 four time zones, eight date ranges, human only or not, single and combined filters, edge
@@ -185,7 +189,7 @@ Measured with a probe that writes 20 clicks per second the way the app does, on 
 | How | Clicks blocked for | Notes |
 | --- | --- | --- |
 | 20261126000000 applied as is (`supabase db push` / psql) | 7.0 s | two index builds (0.7 + 1.3 s) and the rollup backfill (4.8 s) under a lock that stops inserts |
-| click-scale-prepare.sh, then the migration with a plain psql / `supabase db push` | 1.1 s, and one click failed with "deadlock detected" | see "Why not a plain db push after preparing" |
+| click-scale-prepare.sh, then the migration with a plain psql / `supabase db push` | 1.1 s, and one click write failed with "deadlock detected" | see "Why not a plain db push after preparing" |
 | click-scale-prepare.sh --apply (the procedure below) | no click failed; the slowest single write took 0.36 s (p99 83 ms; the same 80 ms spikes occur before the rollout starts, from the sandbox's disk) | prepare: indexes built concurrently (0.96 s and 1.65 s), backfill without a write lock (4.8 s), triggers installed under a 0.04 s lock, check 4.0 s; apply: 0.28 s in all |
 | 20261202000000 (combo rows) | no click failed; the slowest write during it took 83 ms (an earlier run with the old procedure: 0.63 s) | 11.2 s in all, almost all of it without a write lock; only the last ten minutes of clicks are added under the lock |
 
@@ -298,7 +302,8 @@ Other checks (all take `DEVSTACK=<devstack dir> PGDATABASE=<your database>`):
 | `scripts/sql/verify-migration.sh <seeded db without the migration>` | the migration on an empty and on a seeded database, twice, with lock probes |
 | `psql ... -c "select rebuild_link_click_stats()"` then compare | rebuilds the rollup from the raw rows (writes wait while it runs: ~5 s per million clicks) |
 
-The report timings: as role `authenticated` with the demo user's claims,
+`scripts/sql/time-report.sh <database> [runs]` times ten report variants. One by hand, as
+role `authenticated` with the demo user's claims:
 
 ```sql
 BEGIN;
@@ -315,8 +320,8 @@ Two migrations change the click tables: `20261126000000_click_scale.sql` (rollup
 `record_click`, report functions, index changes, policies) and
 `20261202000000_faster_filtered_reports.sql` (combo rows, faster filtered reports). The app
 works against a database with neither, one or both: it detects a missing function and falls
-back, and probes again after five minutes, so the order is: database first, then deploy, or
-deploy first, either works.
+back, and probes again after five minutes, so the database and the deploy can go in either
+order.
 
 How long `link_clicks` writes pause depends on the table size. Count first:
 `select count(*) from link_clicks;`
