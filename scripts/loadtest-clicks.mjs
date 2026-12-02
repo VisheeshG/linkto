@@ -3,7 +3,12 @@
 //
 //   npm run loadtest -- --url http://127.0.0.1:3000/acme/summer-shred/yt-shred \
 //     --stage 1000/min:5m --stage 6000/min:3m --stage 20000/min:1m \
-//     --verify-db postgres://postgres:postgres@127.0.0.1:54322/postgres
+//     --verify-db postgres://postgres@127.0.0.1:54322/linkto
+//
+// --verify-db needs the "pg" package, which the app does not depend on: run
+// it from a checkout that has it, or point NODE_PATH at a node_modules that
+// does (e.g. NODE_PATH=<dev stack>/node_modules). docs/scaling.md has the
+// full procedure.
 //
 // --url is a tracking link WITHOUT the creator: <origin>/<brand>/<project>/<code>
 // (or the legacy <origin>/<project>/<code>). Each request appends
@@ -42,17 +47,22 @@
 //   --max-sockets <n>         cap on concurrently open requests (default 500)
 //   --timeout <ms>            per request (default 10000)
 //   --run-id <id>             letters/digits; default is random
-//   --verify-db <postgres url>  after the run, wait for background recording
-//                             to drain, then check that the rows stored for the
-//                             run equal the number of 307 responses and, when
-//                             the table link_click_stats exists, that its
-//                             totals for the run's creators match the raw rows.
-//                             Needs the "pg" module to be resolvable; without
-//                             it the check falls back to --verify.
-//   --verify                  the same check through the Supabase REST API,
-//                             using NEXT_PUBLIC_SUPABASE_URL (or SUPABASE_URL)
-//                             and SUPABASE_SERVICE_ROLE_KEY from the
-//                             environment or ./.env.local
+//   --verify-db <postgres url>  watch the database during the run (connections,
+//                             statements running, lock waits; sampled every
+//                             200 ms), then wait for background recording to
+//                             drain and check, in one snapshot:
+//                             - rows stored for the run = number of 307s, one
+//                               row per click id (nothing lost or doubled);
+//                             - link_click_stats (when it exists): the run's
+//                               creators per traffic type = raw rows, and for
+//                               every link the run touched, every dimension
+//                               adds up to that link's raw rows.
+//                             Without the "pg" module it falls back to --verify.
+//   --verify                  a smaller check through the Supabase REST API
+//                             (row count, rollup totals; no snapshot, no
+//                             watch), using NEXT_PUBLIC_SUPABASE_URL (or
+//                             SUPABASE_URL) and SUPABASE_SERVICE_ROLE_KEY from
+//                             the environment or ./.env.local
 //   --drain-timeout <ms>      how long to wait for the rows (default 60000)
 //   --json                    print the report as JSON on the last line
 //
@@ -358,27 +368,25 @@ async function runStages(options) {
 // Verification
 // ---------------------------------------------------------------------------
 
-/** Columns a link_click_stats table might keep its click total in. */
-const STATS_COUNT_COLUMNS = ["total_clicks", "clicks", "click_count", "total", "count"];
 const escapeLike = (text) => text.replace(/[\\%_]/g, "\\$&");
 
-function sumStats(rows) {
-  if (rows.length === 0) return { total: 0, column: null };
-  const column = STATS_COUNT_COLUMNS.find((name) => name in rows[0]);
-  if (!column) return null;
-  return { total: rows.reduce((sum, row) => sum + Number(row[column] ?? 0), 0), column };
-}
-
-async function pgVerifier(url) {
-  let pg;
+/**
+ * The "pg" module, resolved from this checkout or from NODE_PATH (the app
+ * itself does not depend on it), or null.
+ */
+function loadPg() {
   try {
-    const require = createRequire(`${process.cwd()}/`);
-    pg = await import(require.resolve("pg"));
+    return createRequire(`${process.cwd()}/`)("pg");
   } catch {
     return null;
   }
-  const Client = pg.Client ?? pg.default?.Client;
-  const client = new Client({ connectionString: url });
+}
+
+/** link_click_stats dimensions: every click is counted once in each ('reason' only when not human). */
+const ROLLUP_DIMS = ["all", "total", "creator", "place", "client", "referrer", "submission", "reason"];
+
+async function pgVerifier(pg, url) {
+  const client = new pg.Client({ connectionString: url, application_name: "loadtest-verify" });
   await client.connect();
   return {
     name: "postgres",
@@ -389,14 +397,69 @@ async function pgVerifier(url) {
       );
       return { rows: rows[0].n, distinctClickIds: rows[0].ids };
     },
-    async statsTotal(prefix) {
-      const exists = await client.query("select to_regclass('public.link_click_stats') as t");
-      if (!exists.rows[0].t) return { exists: false };
-      const { rows } = await client.query(
-        "select * from link_click_stats where creator_username like $1",
-        [`${escapeLike(prefix)}%`]
-      );
-      return { exists: true, sum: sumStats(rows) };
+    /**
+     * In one snapshot: the rollup rows of the run's creators against the raw
+     * rows, per creator and traffic type; and for every link the run touched,
+     * each dimension's total against the link's raw rows (all of them, not
+     * only this run's).
+     */
+    async checkRollup(prefix) {
+      await client.query("begin isolation level repeatable read read only");
+      try {
+        const exists = await client.query("select to_regclass('public.link_click_stats') is not null as t");
+        if (!exists.rows[0].t) return { exists: false };
+        const like = `${escapeLike(prefix)}%`;
+        const creators = await client.query(
+          `with raw as (
+             select creator_username as value, traffic_type, count(*)::int as n
+             from link_clicks where creator_username like $1 and clicked_at is not null group by 1, 2
+           ), rolled as (
+             select value, traffic_type, sum(clicks)::int as n
+             from link_click_stats where dim = 'creator' and value like $1 group by 1, 2
+           )
+           select coalesce(sum(rolled.n), 0)::int as rolled,
+                  coalesce(sum(raw.n), 0)::int as raw,
+                  count(*) filter (where raw.n is distinct from rolled.n)::int as mismatches
+           from raw full join rolled using (value, traffic_type)`,
+          [like]
+        );
+        const links = await client.query(
+          `with l as (
+             select distinct link_id from link_clicks where creator_username like $1
+           ), raw as (
+             select c.link_id, c.traffic_type, count(*)::int as n_all,
+                    count(*) filter (where c.clicked_at is not null)::int as n_dated
+             from link_clicks c where c.link_id in (select link_id from l) group by 1, 2
+           ), expected as (
+             select r.link_id, d.dim, r.traffic_type,
+                    case when d.dim = 'all' then r.n_all else r.n_dated end as n
+             from raw r cross join unnest($2::text[]) as d(dim)
+             where d.dim <> 'reason' or r.traffic_type <> 'human'
+           ), got as (
+             select s.link_id, s.dim, s.traffic_type, sum(s.clicks)::int as n
+             from link_click_stats s where s.link_id in (select link_id from l) group by 1, 2, 3
+           )
+           select (select count(*)::int from l) as links,
+                  (select coalesce(sum(n_all), 0)::int from raw) as raw_clicks,
+                  (select coalesce(sum(n), 0)::int from got where dim = 'all') as rolled_clicks,
+                  (select count(*)::int from expected e full join got g using (link_id, dim, traffic_type)
+                   where e.n is distinct from g.n) as mismatches`,
+          [like, ROLLUP_DIMS]
+        );
+        const c = creators.rows[0];
+        const k = links.rows[0];
+        return {
+          exists: true,
+          ok: c.mismatches === 0 && k.mismatches === 0,
+          text:
+            `run creators: rollup ${c.rolled} = raw ${c.raw}` +
+            (c.mismatches ? ` (${c.mismatches} creator/traffic-type rows DIFFER)` : " per creator and traffic type") +
+            `; ${k.links} link(s): rollup ${k.rolled_clicks} = raw ${k.raw_clicks}` +
+            (k.mismatches ? ` (${k.mismatches} link/dimension/traffic-type sums DIFFER)` : " in every dimension"),
+        };
+      } finally {
+        await client.query("commit");
+      }
     },
     close: () => client.end(),
   };
@@ -426,37 +489,61 @@ function restVerifier() {
     );
   }
   const headers = { apikey: key, authorization: `Bearer ${key}` };
-  const like = (prefix) => encodeURIComponent(`like.${escapeLike(prefix)}*`);
+  const like = (prefix) => encodeURIComponent(`like.${prefix}*`);
+  const count = async (query) => {
+    const response = await fetch(`${base}/rest/v1/link_clicks?select=id&${query}`, {
+      method: "HEAD",
+      headers: { ...headers, prefer: "count=exact" },
+    });
+    if (!response.ok) throw new Error(`counting link_clicks failed: HTTP ${response.status}`);
+    const total = Number((response.headers.get("content-range") ?? "").split("/")[1]);
+    if (!Number.isFinite(total)) throw new Error("counting link_clicks failed: no content-range");
+    return total;
+  };
+  /** Sum of link_click_stats.clicks for a filter; null when the table does not exist. */
+  const sumStats = async (query) => {
+    let total = 0;
+    for (let from = 0; ; from += 1000) {
+      const response = await fetch(`${base}/rest/v1/link_click_stats?select=clicks&${query}`, {
+        headers: { ...headers, range: `${from}-${from + 999}` },
+      });
+      if (!response.ok) {
+        const body = await response.text();
+        if (response.status === 404 || /PGRST205|42P01/.test(body)) return null;
+        throw new Error(`reading link_click_stats failed: HTTP ${response.status} ${body.slice(0, 200)}`);
+      }
+      const page = await response.json();
+      total += page.reduce((sum, row) => sum + Number(row.clicks), 0);
+      if (page.length < 1000) return total;
+    }
+  };
   return {
     name: "supabase rest",
     async countRows(prefix) {
-      const response = await fetch(
-        `${base}/rest/v1/link_clicks?select=id&creator_username=${like(prefix)}`,
-        { method: "HEAD", headers: { ...headers, prefer: "count=exact" } }
-      );
-      if (!response.ok) throw new Error(`counting link_clicks failed: HTTP ${response.status}`);
-      const total = Number((response.headers.get("content-range") ?? "").split("/")[1]);
-      if (!Number.isFinite(total)) throw new Error("counting link_clicks failed: no content-range");
-      return { rows: total, distinctClickIds: null };
+      return { rows: await count(`creator_username=${like(prefix)}`), distinctClickIds: null };
     },
-    async statsTotal(prefix) {
-      const rows = [];
-      for (let from = 0; ; from += 1000) {
-        const response = await fetch(
-          `${base}/rest/v1/link_click_stats?select=*&creator_username=${like(prefix)}`,
-          { headers: { ...headers, range: `${from}-${from + 999}` } }
-        );
-        if (response.status === 404) return { exists: false };
-        if (!response.ok) {
-          const body = await response.text();
-          if (/PGRST205|42P01/.test(body)) return { exists: false };
-          throw new Error(`reading link_click_stats failed: HTTP ${response.status} ${body.slice(0, 200)}`);
-        }
-        const page = await response.json();
-        rows.push(...page);
-        if (page.length < 1000) break;
+    async checkRollup(prefix) {
+      const rolled = await sumStats(`dim=eq.creator&value=${like(prefix)}`);
+      if (rolled === null) return { exists: false };
+      const raw = await count(`creator_username=${like(prefix)}`);
+      const response = await fetch(
+        `${base}/rest/v1/link_clicks?select=link_id&creator_username=${like(prefix)}&limit=1`,
+        { headers }
+      );
+      const [first] = response.ok ? await response.json() : [];
+      let linkText = "";
+      let linkOk = true;
+      if (first?.link_id) {
+        const linkRaw = await count(`link_id=eq.${first.link_id}`);
+        const linkRolled = await sumStats(`dim=eq.all&link_id=eq.${first.link_id}`);
+        linkOk = linkRaw === linkRolled;
+        linkText = `; link total: rollup ${linkRolled} ${linkOk ? "=" : "DIFFERS from"} raw ${linkRaw}`;
       }
-      return { exists: true, sum: sumStats(rows) };
+      return {
+        exists: true,
+        ok: rolled === raw && linkOk,
+        text: `run creators: rollup ${rolled} ${rolled === raw ? "=" : "DIFFERS from"} raw ${raw}${linkText} (REST: totals only, not one snapshot)`,
+      };
     },
     close: async () => {},
   };
@@ -464,64 +551,101 @@ function restVerifier() {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function verify(options, prefix, expected) {
-  let verifier = null;
-  if (options.verifyDb) {
-    verifier = await pgVerifier(options.verifyDb);
-    if (!verifier) console.error('the "pg" module cannot be resolved: verifying through the Supabase REST API instead');
+async function verify(verifier, options, prefix, expected) {
+  // Recording happens after each response is sent: wait until the count
+  // reaches the number of 307s, or the time is up.
+  const started = Date.now();
+  const deadline = started + options.drainTimeout;
+  let counted = await verifier.countRows(prefix);
+  while (counted.rows < expected && Date.now() < deadline) {
+    await sleep(500);
+    counted = await verifier.countRows(prefix);
   }
-  verifier ??= restVerifier();
+  const drainedAfterMs = Date.now() - started;
+  // A late duplicate would arrive after the count first matched.
+  if (counted.rows === expected) {
+    await sleep(Math.min(2000, Math.max(0, deadline - Date.now())));
+    counted = await verifier.countRows(prefix);
+  }
 
-  try {
-    // Recording happens after each response is sent: wait until the count
-    // reaches the number of 307s, or stops moving, or the time is up.
-    const deadline = Date.now() + options.drainTimeout;
-    let counted = await verifier.countRows(prefix);
-    let lastChange = Date.now();
-    while (counted.rows < expected && Date.now() < deadline) {
-      await sleep(1000);
-      const again = await verifier.countRows(prefix);
-      if (again.rows !== counted.rows) lastChange = Date.now();
-      counted = again;
-    }
-    // A late duplicate would arrive after the count first matched.
-    if (counted.rows === expected) {
-      await sleep(Math.min(2000, Math.max(0, deadline - Date.now())));
-      counted = await verifier.countRows(prefix);
-    }
+  const result = {
+    via: verifier.name,
+    expectedRows: expected,
+    storedRows: counted.rows,
+    missing: Math.max(0, expected - counted.rows),
+    extra: Math.max(0, counted.rows - expected),
+    distinctClickIds: counted.distinctClickIds,
+    drainedAfterMs,
+    stats: "link_click_stats does not exist: not checked",
+    ok: counted.rows === expected,
+  };
+  if (counted.distinctClickIds !== null && counted.distinctClickIds !== counted.rows) {
+    result.ok = false;
+  }
 
-    const result = {
-      via: verifier.name,
-      expectedRows: expected,
-      storedRows: counted.rows,
-      missing: Math.max(0, expected - counted.rows),
-      extra: Math.max(0, counted.rows - expected),
-      distinctClickIds: counted.distinctClickIds,
-      quietForMs: Date.now() - lastChange,
-      stats: "link_click_stats does not exist: not checked",
-      ok: counted.rows === expected,
-    };
-    if (counted.distinctClickIds !== null && counted.distinctClickIds !== counted.rows) {
-      result.ok = false;
-    }
+  const rollup = await verifier.checkRollup(prefix);
+  if (rollup.exists) {
+    result.stats = rollup.text;
+    if (!rollup.ok) result.ok = false;
+  }
+  return result;
+}
 
-    const stats = await verifier.statsTotal(prefix);
-    if (stats.exists) {
-      if (!stats.sum) {
-        result.stats = `link_click_stats has none of the columns ${STATS_COUNT_COLUMNS.join(", ")}: not checked`;
-      } else {
-        result.statsTotal = stats.sum.total;
-        result.stats =
-          stats.sum.total === counted.rows
-            ? `link_click_stats matches the raw rows (${stats.sum.total})`
-            : `link_click_stats says ${stats.sum.total}, link_clicks has ${counted.rows}`;
-        if (stats.sum.total !== counted.rows) result.ok = false;
+/**
+ * Samples the database every intervalMs while the test runs: connections to
+ * it, how many are running a statement, and lock waits (pg_locks.waitstart).
+ * A wait shorter than the interval can fall between two samples.
+ */
+async function startDbWatch(pg, url, intervalMs = 200) {
+  const client = new pg.Client({ connectionString: url, application_name: "loadtest-watch" });
+  await client.connect();
+  const seen = {
+    intervalMs,
+    samples: 0,
+    maxConnections: 0,
+    maxActive: 0,
+    samplesWithLockWaits: 0,
+    maxWaiting: 0,
+    longestLockWaitMs: 0,
+  };
+  let stopped = false;
+  const loop = (async () => {
+    while (!stopped) {
+      try {
+        const { rows } = await client.query(
+          `with a as (
+             select pid, state from pg_stat_activity
+             where datname = current_database() and pid <> pg_backend_pid()
+           ), w as (
+             select l.pid, l.waitstart from pg_locks l join a using (pid) where not l.granted
+           )
+           select (select count(*) from a)::int as connections,
+                  (select count(*) from a where state = 'active')::int as active,
+                  (select count(distinct pid) from w)::int as waiting,
+                  (select coalesce(max(extract(epoch from clock_timestamp() - waitstart)) * 1000, 0) from w)::float8 as longest`
+        );
+        const r = rows[0];
+        seen.samples += 1;
+        seen.maxConnections = Math.max(seen.maxConnections, r.connections);
+        seen.maxActive = Math.max(seen.maxActive, r.active);
+        if (r.waiting > 0) seen.samplesWithLockWaits += 1;
+        seen.maxWaiting = Math.max(seen.maxWaiting, r.waiting);
+        seen.longestLockWaitMs = Math.max(seen.longestLockWaitMs, Math.round(r.longest));
+      } catch (error) {
+        seen.error = error instanceof Error ? error.message : String(error);
+        return;
       }
+      await sleep(intervalMs);
     }
-    return result;
-  } finally {
-    await verifier.close();
-  }
+  })();
+  return {
+    async stop() {
+      stopped = true;
+      await loop;
+      await client.end();
+      return seen;
+    },
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -558,12 +682,36 @@ function printReport(report) {
         (v.extra ? `, ${v.extra} EXTRA (double counted)` : "") +
         (v.distinctClickIds !== null ? `, ${v.distinctClickIds} distinct click ids` : "")
     );
+    if (v.drainedAfterMs !== undefined) console.log(`verify: all rows were there ${v.drainedAfterMs} ms after the last response`);
     console.log(`verify: ${v.stats}`);
     console.log(v.ok ? "verify: OK" : "verify: FAILED");
+  }
+  if (report.database) {
+    const d = report.database;
+    console.log(
+      `database (sampled every ${d.intervalMs} ms, ${d.samples} samples): at most ${d.maxConnections} connections, ${d.maxActive} running a statement; ` +
+        (d.samplesWithLockWaits
+          ? `lock waits in ${d.samplesWithLockWaits} samples (at most ${d.maxWaiting} sessions waiting, longest ${d.longestLockWaitMs} ms)`
+          : "no lock waits seen") +
+        (d.error ? ` [watch stopped: ${d.error}]` : "")
+    );
   }
 }
 
 const options = parseArgs(process.argv.slice(2));
+
+let pg = null;
+if (options.verifyDb) {
+  pg = loadPg();
+  if (!pg) {
+    console.error(
+      'the "pg" module cannot be resolved (install it, or set NODE_PATH to a node_modules that has it): ' +
+        "verifying through the Supabase REST API instead, without the database watch"
+    );
+  }
+}
+const watch = pg ? await startDbWatch(pg, options.verifyDb) : null;
+
 const run = await runStages(options);
 const report = {
   runId: options.runId,
@@ -571,14 +719,17 @@ const report = {
   creators: options.creators,
   stages: run.stages,
   verification: null,
+  database: null,
 };
 if (options.verifyDb || options.verify) {
   const expected = run.stages.reduce((sum, stage) => sum + stage.redirects307, 0);
+  let verifier = null;
   try {
-    report.verification = await verify(options, run.prefix, expected);
+    verifier = pg ? await pgVerifier(pg, options.verifyDb) : restVerifier();
+    report.verification = await verify(verifier, options, run.prefix, expected);
   } catch (error) {
     report.verification = {
-      via: "none",
+      via: verifier?.name ?? "none",
       expectedRows: expected,
       storedRows: null,
       missing: 0,
@@ -587,8 +738,12 @@ if (options.verifyDb || options.verify) {
       stats: `could not verify: ${error instanceof Error ? error.message : error}`,
       ok: false,
     };
+  } finally {
+    await verifier?.close().catch(() => {});
   }
 }
+// The watch covers the run and the wait for background recording to finish.
+if (watch) report.database = await watch.stop();
 printReport(report);
 if (options.json) console.log(JSON.stringify(report));
 process.exit(report.verification && !report.verification.ok ? 1 : 0);
