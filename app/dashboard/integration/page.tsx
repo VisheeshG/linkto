@@ -20,5 +20,5 @@ export default function IntegrationRoute() {
     return <PageSkeleton label="Loading conversion tracking" />;
   }
 
-  return <IntegrationPage />;
+  return <IntegrationPage userId={user.id} />;
 }

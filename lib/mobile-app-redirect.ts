@@ -283,15 +283,33 @@ export function buildMobileAppRedirectHtml(targets: MobileRedirectTargets): stri
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Opening…</title>
+  <meta name="robots" content="noindex" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Opening the app…</title>
   <style>
-    body { font-family: system-ui, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; background: #f8fafc; color: #334155; }
-    p { text-align: center; padding: 1rem; }
-    a { color: #2563eb; }
+:root{--bg:#f8fafc;--ink:#0f172a;--text:#475569;--line:#e2e8f0;--link:#0b6677;--spin:#0891b2}
+@media (prefers-color-scheme:dark){:root{--bg:#020617;--ink:#f1f5f9;--text:#cbd5e1;--line:#1e293b;--link:#67e8f9;--spin:#22d3ee}}
+body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:24px 16px;box-sizing:border-box;background:var(--bg);color:var(--text);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;text-align:center}
+main{max-width:360px}
+svg{display:block;margin:0 auto 20px}
+h1{margin:0 0 6px;color:var(--ink);font-size:18px;font-weight:600}
+p{margin:0}
+.spin{width:20px;height:20px;margin:20px auto 0;border:2px solid var(--line);border-top-color:var(--spin);border-radius:50%;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none}}
+a{display:inline-block;margin-top:20px;color:var(--link);font-weight:500;text-decoration:none}
+a:hover{text-decoration:underline}
+a:focus-visible{outline:2px solid var(--link);outline-offset:3px;border-radius:4px}
   </style>
 </head>
 <body>
-  <p>Opening in app…<br /><a id="fallback" href="#">Continue in browser</a></p>
+  <main>
+  <svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="g" x1="8" y1="24" x2="24" y2="8" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3aa0d2"/><stop offset=".5" stop-color="#06c3d4"/><stop offset="1" stop-color="#12dd9d"/></linearGradient><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect width="32" height="32" fill="#fff"/><path d="M10.2 21.8 22 10M16.2 9.5h6.3v6.3" fill="none" stroke="#000" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/></mask></defs><rect width="32" height="32" rx="8" fill="#0b1220"/><g fill="none" stroke="#fff" stroke-opacity=".94" stroke-width="2.1" mask="url(#m)"><rect x="4.6" y="14.3" width="14.4" height="9.4" rx="4.7" transform="rotate(-40 11.8 19)"/><rect x="13" y="8.3" width="14.4" height="9.4" rx="4.7" transform="rotate(-40 20.2 13)"/></g><path d="M10.2 21.8 22 10M16.2 9.5h6.3v6.3" fill="none" stroke="url(#g)" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h1 role="status">Opening the app…</h1>
+  <p>If nothing happens in a few seconds, open the link in your browser instead.</p>
+  <div class="spin" aria-hidden="true"></div>
+  <a id="fallback" href="#">Continue in browser</a>
+  </main>
   <script>
     (function () {
       var webUrl = ${webUrl};
