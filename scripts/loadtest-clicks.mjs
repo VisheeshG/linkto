@@ -51,8 +51,11 @@
 //                             statements running, lock waits; sampled every
 //                             200 ms), then wait for background recording to
 //                             drain and check, in one snapshot:
-//                             - rows stored for the run = number of 307s, one
-//                               row per click id (nothing lost or doubled);
+//                             - rows stored for the run >= number of 307s
+//                               (nothing lost) and <= requests sent, one row
+//                               per click id (nothing doubled). A request that
+//                               timed out on the client may still be stored;
+//                               it is reported separately;
 //                             - link_click_stats (when it exists): the run's
 //                               creators per traffic type = raw rows, and for
 //                               every link the run touched, every dimension
@@ -551,7 +554,13 @@ function restVerifier() {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function verify(verifier, options, prefix, expected) {
+/**
+ * expected = 307 responses; sent = requests sent. A request that timed out or
+ * lost its connection on the client side may still have been recorded by the
+ * server, so between expected and sent rows is correct; more than sent, or
+ * fewer distinct click ids than rows, is double counting.
+ */
+async function verify(verifier, options, prefix, expected, sent) {
   // Recording happens after each response is sent: wait until the count
   // reaches the number of 307s, or the time is up.
   const started = Date.now();
@@ -562,8 +571,9 @@ async function verify(verifier, options, prefix, expected) {
     counted = await verifier.countRows(prefix);
   }
   const drainedAfterMs = Date.now() - started;
-  // A late duplicate would arrive after the count first matched.
-  if (counted.rows === expected) {
+  // A late duplicate (or a click whose response timed out) would arrive
+  // after the count first matched.
+  if (counted.rows >= expected) {
     await sleep(Math.min(2000, Math.max(0, deadline - Date.now())));
     counted = await verifier.countRows(prefix);
   }
@@ -572,12 +582,14 @@ async function verify(verifier, options, prefix, expected) {
     via: verifier.name,
     expectedRows: expected,
     storedRows: counted.rows,
+    sentRequests: sent,
     missing: Math.max(0, expected - counted.rows),
-    extra: Math.max(0, counted.rows - expected),
+    unansweredButStored: Math.max(0, Math.min(counted.rows, sent) - expected),
+    extra: Math.max(0, counted.rows - sent),
     distinctClickIds: counted.distinctClickIds,
     drainedAfterMs,
     stats: "link_click_stats does not exist: not checked",
-    ok: counted.rows === expected,
+    ok: counted.rows >= expected && counted.rows <= sent,
   };
   if (counted.distinctClickIds !== null && counted.distinctClickIds !== counted.rows) {
     result.ok = false;
@@ -679,7 +691,10 @@ function printReport(report) {
     console.log(
       `verify (${v.via}): ${v.storedRows} rows stored for ${v.expectedRows} redirects` +
         (v.missing ? `, ${v.missing} MISSING` : "") +
-        (v.extra ? `, ${v.extra} EXTRA (double counted)` : "") +
+        (v.unansweredButStored
+          ? `, plus ${v.unansweredButStored} for requests whose response the client never got (timeout / reset; recorded once, not lost)`
+          : "") +
+        (v.extra ? `, ${v.extra} EXTRA (more rows than requests sent: double counted)` : "") +
         (v.distinctClickIds !== null ? `, ${v.distinctClickIds} distinct click ids` : "")
     );
     if (v.drainedAfterMs !== undefined) console.log(`verify: all rows were there ${v.drainedAfterMs} ms after the last response`);
@@ -723,16 +738,19 @@ const report = {
 };
 if (options.verifyDb || options.verify) {
   const expected = run.stages.reduce((sum, stage) => sum + stage.redirects307, 0);
+  const sent = run.stages.reduce((sum, stage) => sum + stage.sent, 0);
   let verifier = null;
   try {
     verifier = pg ? await pgVerifier(pg, options.verifyDb) : restVerifier();
-    report.verification = await verify(verifier, options, run.prefix, expected);
+    report.verification = await verify(verifier, options, run.prefix, expected, sent);
   } catch (error) {
     report.verification = {
       via: verifier?.name ?? "none",
       expectedRows: expected,
+      sentRequests: sent,
       storedRows: null,
       missing: 0,
+      unansweredButStored: 0,
       extra: 0,
       distinctClickIds: null,
       stats: `could not verify: ${error instanceof Error ? error.message : error}`,
