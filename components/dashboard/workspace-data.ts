@@ -358,6 +358,24 @@ export function nameTaken(
   return items.some((item) => item.id !== exceptId && item.name.trim().toLowerCase() === wanted);
 }
 
+/**
+ * Why a short name cannot be used in URLs, or null when it can. `allowSingle`
+ * accepts one character (project slugs; brand slugs need two).
+ */
+export function slugProblem(
+  slug: string,
+  options: { allowSingle?: boolean; reserved?: ReadonlySet<string> } = {}
+): string | null {
+  if (!slug) return "Enter the short name used in URLs.";
+  if (options.reserved?.has(slug)) return `“${slug}” is used by Linkto itself. Choose another.`;
+  if (slug.length > 48) return "Keep it to 48 characters or fewer.";
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) {
+    return "Use lowercase letters, numbers and single hyphens (no spaces, no hyphen at either end).";
+  }
+  if (slug.length < 2 && !options.allowSingle) return "Use at least 2 characters.";
+  return null;
+}
+
 /** Escapes LIKE wildcards so a name is compared literally by `ilike`. */
 export function escapeLike(value: string): string {
   return value.replace(/[\\%_]/g, (char) => `\\${char}`);

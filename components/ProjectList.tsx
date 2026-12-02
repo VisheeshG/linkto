@@ -1,184 +1,623 @@
 "use client";
 
-import { useState } from "react";
-import { ArrowRightLeft, FolderOpen, MoreHorizontal, Trash2 } from "lucide-react";
-import { Project, Brand } from "@/lib/supabase";
-import { Button, ConfirmDialog, Dialog, DropdownMenu, Field, Select, type MenuItem } from "@/components/ui";
-import { formatNumber, formatRelative } from "@/lib/format";
+import { useEffect, useId, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  ArrowDown,
+  ArrowRightLeft,
+  ArrowUp,
+  ArrowUpRight,
+  ChevronsUpDown,
+  FolderOpen,
+  FolderPlus,
+  MoreHorizontal,
+  Pencil,
+  Plus,
+  SearchX,
+  Trash2,
+} from "lucide-react";
+import toast from "react-hot-toast";
+import type { Project } from "@/lib/supabase";
+import {
+  Avatar,
+  Badge,
+  Button,
+  DropdownMenu,
+  EmptyState,
+  ErrorState,
+  LoadingBlock,
+  Select,
+  Skeleton,
+  Sparkline,
+  cardClasses,
+  cn,
+  type MenuItem,
+} from "@/components/ui";
+import { TitleSearchBar } from "@/components/TitleSearchBar";
+import { formatCount, formatNumber, formatRelative } from "@/lib/format";
+import {
+  DEFAULT_SORT_DIRECTION,
+  buildProjectRows,
+  filterProjectRows,
+  sortProjectRows,
+  useWorkspace,
+  type BrandFilter,
+  type ProjectRow,
+  type ProjectSort,
+  type SortDirection,
+} from "@/hooks/useWorkspace";
+import { DeleteDialog } from "./dashboard/DeleteDialog";
+import { EditProjectDialog } from "./dashboard/EditProjectDialog";
+import { MoveProjectDialog } from "./dashboard/MoveProjectDialog";
 
-export type ProjectWithStats = Project & {
-  linkCount: number;
-  clickCount: number;
-};
+const PAGE_SIZE = 25;
 
-interface ProjectListProps {
-  projects: ProjectWithStats[];
-  brands?: Brand[];
-  onSelectProject: (project: Project) => void;
-  onDeleteProject: (projectId: string) => void | Promise<void>;
-  onMoveToBrand?: (projectId: string, brandId: string | null) => void | Promise<void>;
+const SORT_OPTIONS: { id: ProjectSort; label: string }[] = [
+  { id: "activity", label: "Recent activity" },
+  { id: "clicks", label: "Most clicks (30 days)" },
+  { id: "name", label: "Name" },
+  { id: "newest", label: "Newest" },
+];
+
+type ViewState = { query: string; brand: BrandFilter; sort: ProjectSort; direction: SortDirection };
+
+const DEFAULT_VIEW: ViewState = { query: "", brand: "all", sort: "activity", direction: "desc" };
+
+/** Search, filter and order survive a visit to a project and back (this tab only). */
+function readView(storageKey: string): ViewState {
+  if (typeof window === "undefined") return DEFAULT_VIEW;
+  try {
+    const stored = JSON.parse(sessionStorage.getItem(storageKey) ?? "null") as Partial<ViewState> | null;
+    if (!stored || typeof stored !== "object") return DEFAULT_VIEW;
+    const sort = SORT_OPTIONS.some((option) => option.id === stored.sort) ? stored.sort! : DEFAULT_VIEW.sort;
+    return {
+      query: typeof stored.query === "string" ? stored.query : "",
+      brand: typeof stored.brand === "string" ? stored.brand : "all",
+      sort,
+      direction: stored.direction === "asc" || stored.direction === "desc" ? stored.direction : DEFAULT_SORT_DIRECTION[sort],
+    };
+  } catch {
+    return DEFAULT_VIEW;
+  }
 }
 
+function absoluteTime(iso: string | null): string | undefined {
+  if (!iso) return undefined;
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return undefined;
+  return date.toLocaleString("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+function LastClick({ at }: { at: string | null }) {
+  if (!at) return <span className="text-slate-500">No clicks yet</span>;
+  return (
+    <time dateTime={at} title={absoluteTime(at)}>
+      {formatRelative(at)}
+    </time>
+  );
+}
+
+/** A brand's tinted initial, or a quiet folder for a project without a brand. */
+function RowMark({ row, scoped }: { row: ProjectRow; scoped: boolean }) {
+  if (!scoped && row.brand) return <Avatar name={row.brand.name} shape="square" size="sm" className="rounded-md" />;
+  return (
+    <span aria-hidden className="inline-flex h-6 w-6 shrink-0 items-center justify-center text-slate-400">
+      <FolderOpen className="h-4 w-4" />
+    </span>
+  );
+}
+
+function SortHeader({
+  label,
+  column,
+  view,
+  onSort,
+  align = "left",
+  className,
+}: {
+  label: string;
+  column: ProjectSort;
+  view: ViewState;
+  onSort: (column: ProjectSort) => void;
+  align?: "left" | "right";
+  className?: string;
+}) {
+  const active = view.sort === column;
+  const Icon = !active ? ChevronsUpDown : view.direction === "asc" ? ArrowUp : ArrowDown;
+  return (
+    <th
+      scope="col"
+      aria-sort={active ? (view.direction === "asc" ? "ascending" : "descending") : "none"}
+      className={cn("px-3 py-0 font-medium", align === "right" && "text-right", className)}
+    >
+      <button
+        type="button"
+        onClick={() => onSort(column)}
+        className={cn(
+          "-mx-1.5 inline-flex h-9 items-center gap-1 rounded-md px-1.5 hover:text-slate-900",
+          active && "text-slate-900",
+          align === "right" && "flex-row-reverse"
+        )}
+      >
+        {label}
+        <Icon className={cn("h-3.5 w-3.5 shrink-0", !active && "text-slate-400")} aria-hidden />
+      </button>
+    </th>
+  );
+}
+
+/**
+ * Every project of the account (or of one brand) as rows in one card: a
+ * sortable table from `md` up, a list on phones. Search, brand filter and
+ * order sit in the section header; each row opens its project and carries a
+ * "…" menu to edit, move or delete it.
+ */
 export function ProjectList({
-  projects,
-  brands = [],
-  onSelectProject,
-  onDeleteProject,
-  onMoveToBrand,
-}: ProjectListProps) {
-  const [pendingDelete, setPendingDelete] = useState<ProjectWithStats | null>(null);
-  const [moving, setMoving] = useState<ProjectWithStats | null>(null);
-  const [moveTarget, setMoveTarget] = useState("");
-  const [moveBusy, setMoveBusy] = useState(false);
+  hideBots,
+  brandId,
+  title = "Projects",
+  hideTitle = false,
+  onNewProject,
+}: {
+  /** Which click count to show; say so in the column header. */
+  hideBots: boolean;
+  /** Show only this brand's projects, without the brand column and filter. */
+  brandId?: string;
+  title?: string;
+  /** Keep the heading for screen readers only (when a tab already names the section). */
+  hideTitle?: boolean;
+  onNewProject: () => void;
+}) {
+  const router = useRouter();
+  const workspace = useWorkspace();
+  const { brands, projects, summary, isLoading, statsLoading, statsError, deleteProject } = workspace;
+  const headingId = useId();
+  const scoped = brandId !== undefined;
+  const storageKey = `linkto:project-list:${brandId ?? "all"}`;
+
+  const [view, setView] = useState<ViewState>(() => readView(storageKey));
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [editing, setEditing] = useState<Project | null>(null);
+  const [moving, setMoving] = useState<Project | null>(null);
+  const [deleting, setDeleting] = useState<ProjectRow | null>(null);
+  const [dialog, setDialog] = useState<"edit" | "move" | "delete" | null>(null);
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(storageKey, JSON.stringify(view));
+    } catch {
+      // Private mode or blocked storage: the view simply is not remembered.
+    }
+  }, [storageKey, view]);
+
+  const update = (patch: Partial<ViewState>) => {
+    setView((current) => ({ ...current, ...patch }));
+    setLimit(PAGE_SIZE);
+  };
+
+  const onSort = (column: ProjectSort) =>
+    update(
+      view.sort === column
+        ? { direction: view.direction === "asc" ? "desc" : "asc" }
+        : { sort: column, direction: DEFAULT_SORT_DIRECTION[column] }
+    );
+
+  const allRows = useMemo(() => {
+    const scopedProjects = scoped ? projects.filter((project) => project.brand_id === brandId) : projects;
+    return buildProjectRows(scopedProjects, brands, summary, hideBots);
+  }, [scoped, projects, brandId, brands, summary, hideBots]);
+
+  // A brand that no longer exists (deleted since the filter was chosen) filters nothing.
+  const brandFilter: BrandFilter =
+    scoped || view.brand === "all" || view.brand === "none" || brands.some((brand) => brand.id === view.brand)
+      ? scoped
+        ? "all"
+        : view.brand
+      : "all";
+
+  const rows = useMemo(
+    () =>
+      sortProjectRows(
+        filterProjectRows(allRows, { query: view.query, brand: brandFilter }),
+        view.sort,
+        view.direction
+      ),
+    [allRows, view.query, brandFilter, view.sort, view.direction]
+  );
+  const visible = rows.slice(0, limit);
+  const filtering = view.query.trim() !== "" || brandFilter !== "all";
+  const clicksHeader = hideBots ? "Genuine clicks, 30 days" : "All clicks, 30 days";
+  const clicksNoun = hideBots ? "genuine clicks" : "clicks incl. bots";
+
+  const menuFor = (row: ProjectRow): MenuItem[] => {
+    const items: MenuItem[] = [
+      { label: "Open", icon: ArrowUpRight, onSelect: () => router.push(`/dashboard/${row.project.id}`) },
+      {
+        label: "Edit details…",
+        icon: Pencil,
+        onSelect: () => {
+          setEditing(row.project);
+          setDialog("edit");
+        },
+      },
+    ];
+    if (brands.length > 0) {
+      items.push({
+        label: "Move to brand…",
+        icon: ArrowRightLeft,
+        onSelect: () => {
+          setMoving(row.project);
+          setDialog("move");
+        },
+      });
+    }
+    items.push(
+      { separator: true },
+      {
+        label: "Delete project",
+        description: "Also deletes its links and clicks",
+        icon: Trash2,
+        tone: "danger",
+        onSelect: () => {
+          setDeleting(row);
+          setDialog("delete");
+        },
+      }
+    );
+    return items;
+  };
+
+  const rowMenu = (row: ProjectRow) => (
+    <DropdownMenu
+      label={`Actions for ${row.project.name}`}
+      items={menuFor(row)}
+      trigger={(props) => (
+        <Button {...props} variant="ghost" size="sm" icon={MoreHorizontal} label={`Actions for ${row.project.name}`} />
+      )}
+    />
+  );
+
+  const clicksCell = (row: ProjectRow) =>
+    statsLoading ? (
+      <Skeleton className="ml-auto h-4 w-14" />
+    ) : statsError ? (
+      <span className="text-slate-500">—</span>
+    ) : (
+      formatNumber(row.clicks30)
+    );
+
+  const openRow = (event: React.MouseEvent<HTMLElement>, row: ProjectRow) => {
+    // The name is the real link; a click anywhere else on the row follows it too.
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;
+    if ((event.target as HTMLElement).closest("a, button, [role='menu'], input, select")) return;
+    if (window.getSelection()?.toString()) return;
+    router.push(`/dashboard/${row.project.id}`);
+  };
+
+  const controls = (
+    <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
+      <TitleSearchBar
+        value={view.query}
+        onChange={(query) => update({ query })}
+        placeholder="Search projects…"
+        label="Search projects"
+        className="col-span-2 sm:w-56"
+      />
+      {!scoped && brands.length > 0 && (
+        <Select
+          aria-label="Filter by brand"
+          value={brandFilter}
+          onChange={(e) => update({ brand: e.target.value })}
+          fullWidth={false}
+          className="w-full sm:w-auto sm:max-w-44"
+        >
+          <option value="all">All brands</option>
+          {brands.map((brand) => (
+            <option key={brand.id} value={brand.id}>
+              {brand.name}
+            </option>
+          ))}
+          <option value="none">No brand</option>
+        </Select>
+      )}
+      <Select
+        aria-label="Sort projects"
+        value={SORT_OPTIONS.some((option) => option.id === view.sort) ? view.sort : "activity"}
+        onChange={(e) => {
+          const sort = e.target.value as ProjectSort;
+          update({ sort, direction: DEFAULT_SORT_DIRECTION[sort] });
+        }}
+        fullWidth={false}
+        className={cn("w-full sm:w-auto", (scoped || brands.length === 0) && "col-span-2")}
+      >
+        {SORT_OPTIONS.map((option) => (
+          <option key={option.id} value={option.id}>
+            {option.label}
+          </option>
+        ))}
+      </Select>
+    </div>
+  );
+
+  let body: React.ReactNode;
+  if (workspace.error) {
+    body = <ErrorState title="Projects could not be loaded" message={workspace.error} onRetry={() => void workspace.refresh()} />;
+  } else if (isLoading) {
+    body = (
+      <LoadingBlock label="Loading projects">
+        <div className={cn(cardClasses, "divide-y divide-slate-100 overflow-hidden")}>
+          <div className="hidden h-9 bg-slate-50 md:block" />
+          {[0, 1, 2, 3, 4].map((i) => (
+            <div key={i} className="flex items-center gap-3 px-4 py-3.5">
+              <Skeleton className="h-6 w-6 rounded-md" />
+              <div className="min-w-0 flex-1 space-y-1.5">
+                <Skeleton className="h-4 w-48 max-w-full" />
+                <Skeleton className="h-3 w-28" />
+              </div>
+              <Skeleton className="hidden h-4 w-24 md:block" />
+              <Skeleton className="hidden h-4 w-10 md:block" />
+              <Skeleton className="hidden h-4 w-32 md:block" />
+              <Skeleton className="h-4 w-14" />
+            </div>
+          ))}
+        </div>
+      </LoadingBlock>
+    );
+  } else if (allRows.length === 0) {
+    body = (
+      <EmptyState
+        icon={FolderPlus}
+        title={scoped ? "No projects in this brand yet" : "No projects yet"}
+        description="A project is one campaign: its links, their analytics and a report you can share with the client."
+        action={
+          <Button icon={Plus} variant="secondary" onClick={onNewProject}>
+            New project
+          </Button>
+        }
+        compact
+      />
+    );
+  } else if (rows.length === 0) {
+    body = (
+      <EmptyState
+        icon={SearchX}
+        title="No projects match"
+        description={
+          view.query.trim()
+            ? `Nothing matches “${view.query.trim()}”${brandFilter !== "all" ? " in this brand filter" : ""}.`
+            : "No project fits this brand filter."
+        }
+        action={
+          <Button variant="secondary" onClick={() => update({ query: "", brand: "all" })}>
+            Clear filters
+          </Button>
+        }
+        compact
+      />
+    );
+  } else {
+    body = (
+      <div className={cn(cardClasses, "overflow-hidden")}>
+        {/* md and up: a real table */}
+        <table className="hidden w-full table-fixed border-collapse text-left md:table">
+          <caption className="sr-only">
+            {title}, {clicksHeader.toLowerCase()}
+          </caption>
+          <colgroup>
+            <col />
+            {!scoped && <col className="w-[17%]" />}
+            <col className="w-[9%]" />
+            <col className="w-[24%] lg:w-[22%]" />
+            <col className="w-[14%]" />
+            <col className="w-14" />
+          </colgroup>
+          <thead>
+            <tr className="border-b border-slate-200 bg-slate-50 text-xs text-slate-500">
+              <SortHeader label="Project" column="name" view={view} onSort={onSort} className="pl-4 sm:pl-5" />
+              {!scoped && (
+                <th scope="col" className="px-3 py-2 font-medium">
+                  Brand
+                </th>
+              )}
+              <th scope="col" className="px-3 py-2 text-right font-medium">
+                Links
+              </th>
+              <SortHeader label={clicksHeader} column="clicks" view={view} onSort={onSort} align="right" />
+              <SortHeader label="Last click" column="activity" view={view} onSort={onSort} />
+              <th scope="col" className="px-3 py-2">
+                <span className="sr-only">Actions</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {visible.map((row) => (
+              <tr
+                key={row.project.id}
+                onClick={(event) => openRow(event, row)}
+                className="cursor-pointer text-13 text-slate-700 transition-colors hover:bg-slate-50 focus-within:bg-slate-50"
+              >
+                <th scope="row" className="py-2.5 pl-4 pr-3 text-left font-normal sm:pl-5">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <RowMark row={row} scoped={scoped} />
+                    <div className="min-w-0">
+                      <Link
+                        href={`/dashboard/${row.project.id}`}
+                        className="block truncate text-sm font-medium text-slate-900 hover:text-primary-700"
+                        title={row.project.name}
+                      >
+                        {row.project.name}
+                      </Link>
+                      <p className="truncate font-mono text-xs text-slate-500">
+                        <span className="sr-only">Name in URLs: </span>/{row.project.slug}
+                      </p>
+                    </div>
+                  </div>
+                </th>
+                {!scoped && (
+                  <td className="px-3 py-2.5">
+                    {row.brand ? (
+                      <Badge className="max-w-full" title={row.brand.name}>
+                        <span className="truncate">{row.brand.name}</span>
+                      </Badge>
+                    ) : (
+                      <span className="text-slate-500">No brand</span>
+                    )}
+                  </td>
+                )}
+                <td className="px-3 py-2.5 text-right tabular-nums">
+                  {statsLoading ? <Skeleton className="ml-auto h-4 w-6" /> : formatNumber(row.links)}
+                </td>
+                <td className="px-3 py-2.5">
+                  <div className="flex items-center justify-end gap-3">
+                    {!statsLoading && !statsError && (
+                      <Sparkline data={row.trend} className="hidden h-6 w-16 shrink-0 lg:block" />
+                    )}
+                    <span className="min-w-[4ch] text-right font-medium tabular-nums text-slate-900">
+                      {clicksCell(row)}
+                    </span>
+                  </div>
+                </td>
+                <td className="truncate px-3 py-2.5">
+                  {statsLoading ? <Skeleton className="h-4 w-14" /> : <LastClick at={row.lastClickAt} />}
+                </td>
+                <td className="py-2.5 pl-1 pr-3 text-right">{rowMenu(row)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        {/* Phones: the same rows as a list */}
+        <ul className="divide-y divide-slate-100 md:hidden">
+          {visible.map((row) => (
+            <li key={row.project.id} className="relative flex items-start gap-3 px-4 py-3 transition-colors hover:bg-slate-50">
+              <RowMark row={row} scoped={scoped} />
+              <div className="min-w-0 flex-1">
+                <Link
+                  href={`/dashboard/${row.project.id}`}
+                  className="block break-words text-sm font-medium text-slate-900 after:absolute after:inset-0 after:content-['']"
+                >
+                  {row.project.name}
+                </Link>
+                <p className="truncate text-13 text-slate-500">
+                  <span className="font-mono text-xs">
+                    <span className="sr-only">Name in URLs: </span>/{row.project.slug}
+                  </span>
+                  {!scoped && <> · {row.brand ? row.brand.name : "No brand"}</>}
+                </p>
+                <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-13 text-slate-500">
+                  {statsLoading ? (
+                    <Skeleton className="h-4 w-40" />
+                  ) : (
+                    <>
+                      {!statsError && (
+                        <>
+                          <span>
+                            <span className="font-medium tabular-nums text-slate-900">{formatNumber(row.clicks30)}</span>{" "}
+                            {clicksNoun}
+                          </span>
+                          <span aria-hidden>·</span>
+                        </>
+                      )}
+                      <span>{formatCount(row.links, "links")}</span>
+                      <span aria-hidden>·</span>
+                      <LastClick at={row.lastClickAt} />
+                    </>
+                  )}
+                </p>
+              </div>
+              <div className="relative z-10 -mr-1.5 shrink-0">{rowMenu(row)}</div>
+            </li>
+          ))}
+        </ul>
+
+        {rows.length > limit && (
+          <div className="flex items-center justify-between gap-3 border-t border-slate-100 px-4 py-2.5 sm:px-5">
+            <p className="text-13 text-slate-500">
+              Showing {formatNumber(visible.length)} of {formatNumber(rows.length)}
+            </p>
+            <Button variant="secondary" size="sm" onClick={() => setLimit((current) => current + PAGE_SIZE)}>
+              Show more
+            </Button>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  const showControls = !workspace.error && !isLoading && allRows.length > 0;
+  const deletingTotals = deleting ? summary.byProject[deleting.project.id] : undefined;
 
   return (
-    <>
-      <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-        {projects.map((project) => {
-          const items: MenuItem[] = [];
-          if (onMoveToBrand) {
-            items.push({
-              label: "Move to brand…",
-              icon: ArrowRightLeft,
-              onSelect: () => {
-                setMoveTarget(project.brand_id ?? "");
-                setMoving(project);
-              },
-            });
-          }
-          items.push({
-            label: "Delete project",
-            description: "Deletes its links and click data",
-            icon: Trash2,
-            tone: "danger",
-            onSelect: () => setPendingDelete(project),
-          });
+    <section aria-labelledby={headingId}>
+      <div
+        className={cn(
+          "flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between",
+          (showControls || !hideTitle) && "mb-3"
+        )}
+      >
+        <h2
+          id={headingId}
+          className={cn(
+            "flex items-baseline gap-2 text-base font-semibold tracking-tight text-slate-900",
+            hideTitle && "sr-only"
+          )}
+        >
+          {title}
+          {!isLoading && !workspace.error && (
+            <span className="text-13 font-normal tabular-nums text-slate-500">
+              {filtering ? `${formatNumber(rows.length)} of ${formatNumber(allRows.length)}` : formatNumber(allRows.length)}
+            </span>
+          )}
+        </h2>
+        {showControls && controls}
+      </div>
+      {showControls && hideTitle && (
+        <p className="sr-only" role="status">
+          {formatCount(rows.length, "projects")} shown
+        </p>
+      )}
 
-          return (
-            <li key={project.id}>
-              <article className="group relative flex h-full flex-col rounded-xl border border-slate-200 bg-white p-4 shadow-sm transition-colors hover:border-primary-300 focus-within:border-primary-300 sm:p-5">
-                <div className="flex items-start gap-3">
-                  <div aria-hidden className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-50 text-primary-600">
-                    <FolderOpen className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="text-base font-semibold leading-snug text-slate-900">
-                      <button
-                        type="button"
-                        onClick={() => onSelectProject(project)}
-                        className="text-left break-words hover:text-primary-700 after:absolute after:inset-0 after:rounded-xl after:content-[''] focus-visible:outline-none"
-                      >
-                        {project.name}
-                      </button>
-                    </h3>
-                    <p className="mt-0.5 truncate font-mono text-xs text-slate-600">/{project.slug}</p>
-                  </div>
-                  <div className="relative z-20">
-                    <DropdownMenu
-                      label={`Actions for ${project.name}`}
-                      items={items}
-                      trigger={(props) => (
-                        <button
-                          {...props}
-                          type="button"
-                          aria-label={`More actions for ${project.name}`}
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 hover:bg-slate-100"
-                        >
-                          <MoreHorizontal className="h-4 w-4" aria-hidden />
-                        </button>
-                      )}
-                    />
-                  </div>
-                </div>
+      {body}
 
-                {project.description && (
-                  <p className="mt-3 line-clamp-2 text-sm text-slate-600">{project.description}</p>
-                )}
-
-                <div aria-hidden className="min-h-4 flex-1" />
-                <div className="flex items-end justify-between gap-3 border-t border-slate-100 pt-3">
-                  <dl className="flex gap-5">
-                    <div>
-                      <dd className="text-base font-semibold tabular-nums text-slate-900">{formatNumber(project.linkCount)}</dd>
-                      <dt className="text-xs text-slate-600">{project.linkCount === 1 ? "link" : "links"}</dt>
-                    </div>
-                    <div>
-                      <dd className="text-base font-semibold tabular-nums text-slate-900">{formatNumber(project.clickCount)}</dd>
-                      <dt className="text-xs text-slate-600">{project.clickCount === 1 ? "click" : "clicks"}</dt>
-                    </div>
-                  </dl>
-                  <p className="text-xs text-slate-600">
-                    Edited {formatRelative(project.updated_at || project.created_at) ?? "—"}
-                  </p>
-                </div>
-              </article>
-            </li>
-          );
-        })}
-      </ul>
-
-      <ConfirmDialog
-        open={pendingDelete !== null}
-        onClose={() => setPendingDelete(null)}
-        onConfirm={async () => {
-          if (pendingDelete) await onDeleteProject(pendingDelete.id);
+      <EditProjectDialog project={editing} open={dialog === "edit"} onClose={() => setDialog(null)} />
+      <MoveProjectDialog project={moving} open={dialog === "move"} onClose={() => setDialog(null)} />
+      <DeleteDialog
+        open={dialog === "delete"}
+        onClose={() => setDialog(null)}
+        onDelete={async () => {
+          if (!deleting) return null;
+          const result = await deleteProject(deleting.project.id);
+          if (!result.ok) return result.message;
+          toast.success("Project deleted");
+          return null;
         }}
         title="Delete this project?"
         description={
-          <>
-            <strong>{pendingDelete?.name}</strong>, its {formatNumber(pendingDelete?.linkCount ?? 0)} links
-            and all their click data will be permanently deleted. Tracking URLs
-            already shared will stop working.
-          </>
+          deleting && (
+            <>
+              <p>
+                <strong className="font-semibold text-slate-900">{deleting.project.name}</strong> will be deleted
+                for good, together with:
+              </p>
+              <ul className="mt-2 list-disc space-y-1 pl-5">
+                <li>
+                  its {formatCount(deleting.links, "links")}
+                  {deletingTotals && deletingTotals.all.clicks > 0
+                    ? ` and the ${formatCount(deletingTotals.all.clicks, "clicks")} recorded on them`
+                    : ""}
+                </li>
+                <li>any signups and sales tracked for those links</li>
+                <li>its shared client report</li>
+              </ul>
+              <p className="mt-2">
+                Tracking URLs creators already posted will stop working. This cannot be undone.
+              </p>
+            </>
+          )
         }
         confirmLabel="Delete project"
       />
-
-      <Dialog
-        open={moving !== null}
-        onClose={() => setMoving(null)}
-        dismissible={!moveBusy}
-        title="Move project"
-        description={moving ? `Choose a brand for “${moving.name}”.` : undefined}
-        size="sm"
-        footer={
-          <>
-            <Button variant="secondary" onClick={() => setMoving(null)} disabled={moveBusy}>
-              Cancel
-            </Button>
-            <Button
-              loading={moveBusy}
-              disabled={!moving || (moving.brand_id ?? "") === moveTarget}
-              onClick={async () => {
-                if (!moving || !onMoveToBrand) return;
-                setMoveBusy(true);
-                try {
-                  await onMoveToBrand(moving.id, moveTarget || null);
-                  setMoving(null);
-                } finally {
-                  setMoveBusy(false);
-                }
-              }}
-            >
-              Move
-            </Button>
-          </>
-        }
-      >
-        <Field
-          label="Brand"
-          hint="Branded tracking URLs change to the new brand; legacy /project/… URLs keep working."
-        >
-          <Select value={moveTarget} onChange={(e) => setMoveTarget(e.target.value)}>
-            <option value="">No brand</option>
-            {brands.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.name}
-              </option>
-            ))}
-          </Select>
-        </Field>
-      </Dialog>
-    </>
+    </section>
   );
 }

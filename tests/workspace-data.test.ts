@@ -15,6 +15,7 @@ import {
   nameTaken,
   onboardingState,
   pickMetrics,
+  slugProblem,
   sortProjectRows,
   summarizeWorkspace,
   topProjects,
@@ -346,6 +347,20 @@ describe("names", () => {
     expect(nameTaken(items, "Diwali Launch", "a")).toBe(false);
     expect(nameTaken(items, "Diwali")).toBe(false);
     expect(nameTaken(items, "   ")).toBe(false);
+  });
+
+  it("explains why a short name cannot be used in URLs", () => {
+    expect(slugProblem("acme")).toBeNull();
+    expect(slugProblem("diwali-2026")).toBeNull();
+    expect(slugProblem("")).toMatch(/Enter/);
+    expect(slugProblem("a")).toMatch(/at least 2/);
+    expect(slugProblem("a", { allowSingle: true })).toBeNull();
+    expect(slugProblem("Acme")).toMatch(/lowercase/);
+    expect(slugProblem("acme--fit")).toMatch(/single hyphens/);
+    expect(slugProblem("-acme")).toMatch(/hyphen at either end/);
+    expect(slugProblem("a b")).toMatch(/no spaces/);
+    expect(slugProblem("x".repeat(49))).toMatch(/48/);
+    expect(slugProblem("dashboard", { reserved: new Set(["dashboard"]) })).toMatch(/used by Linkto/);
   });
 
   it("escapes LIKE wildcards", () => {

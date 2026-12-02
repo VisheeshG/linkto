@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { Dashboard } from "@/components/Dashboard";
@@ -20,5 +20,10 @@ export default function DashboardPage() {
     return <PageSkeleton label="Loading dashboard" />;
   }
 
-  return <Dashboard />;
+  // The dashboard reads ?new=project|brand (useSearchParams needs a boundary).
+  return (
+    <Suspense fallback={<PageSkeleton label="Loading dashboard" />}>
+      <Dashboard />
+    </Suspense>
+  );
 }
