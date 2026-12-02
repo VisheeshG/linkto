@@ -13,7 +13,6 @@ import {
   cn,
 } from "@/components/ui";
 import { TrackingUrl } from "@/components/links";
-import { useFocusOnOpen } from "@/components/dashboard/useFocusOnOpen";
 import { supabase, type Link } from "@/lib/supabase";
 import { canOpenInNativeApp } from "@/lib/mobile-app-redirect";
 import { isoToLocalInput, localInputToIso } from "@/lib/datetime-input";
@@ -204,7 +203,6 @@ export function LinkFormDialog({
   const titleRef = useRef<HTMLInputElement>(null);
   const urlRef = useRef<HTMLInputElement>(null);
   const otherRef = useRef<HTMLInputElement>(null);
-  useFocusOnOpen(open, titleRef);
 
   const [title, setTitle] = useState("");
   const [destination, setDestination] = useState("");
@@ -432,6 +430,7 @@ export function LinkFormDialog({
 
   return (
     <Dialog
+      initialFocus={titleRef}
       open={open}
       onClose={onClose}
       dismissible={!submitting}

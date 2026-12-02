@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { DocsHero, MarketingShell, proseClasses } from "@/components/marketing/MarketingShell";
-import { marketingContainer } from "@/components/marketing/buttons";
+import { marketingContainer } from "@/components/marketing/layout";
 import { CONTACT_EMAIL } from "@/components/marketing/nav";
 import { cn } from "@/components/ui/cn";
 

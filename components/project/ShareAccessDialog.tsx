@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import useSWR from "swr";
 import { ExternalLink, Globe, Lock, Mail, MessageCircle, Share2 } from "lucide-react";
 import {
@@ -141,10 +141,8 @@ export function ShareAccessDialog({
   const [wantPassword, setWantPassword] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [confirm, setConfirm] = useState<Confirmation>(null);
-  const [confirmError, setConfirmError] = useState<string | null>(null);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [canNativeShare, setCanNativeShare] = useState(false);
-  const keepConfirmOpen = useRef(false);
 
   useEffect(() => {
     setCanNativeShare(typeof navigator !== "undefined" && typeof navigator.share === "function");
@@ -155,7 +153,6 @@ export function ShareAccessDialog({
     setWantPassword(false);
     setFormOpen(false);
     setConfirm(null);
-    setConfirmError(null);
   }, [open]);
 
   const count = passwords?.length ?? 0;
@@ -170,7 +167,6 @@ export function ShareAccessDialog({
       return;
     }
     if (protectedNow) {
-      setConfirmError(null);
       setConfirm({ kind: "remove-all" });
       return;
     }
@@ -204,12 +200,12 @@ export function ShareAccessDialog({
     }
   };
 
-  const runConfirmed = async () => {
-    if (!confirm || !passwords) return;
+  /** Resolves with what went wrong, which keeps the confirmation open. */
+  const runConfirmed = async (): Promise<string | null> => {
+    if (!confirm || !passwords) return null;
     const targets = confirm.kind === "remove-all" ? passwords : [confirm.password];
-    setConfirmError(null);
     const removed: string[] = [];
-    let failed = false;
+    let failure: string | null = null;
     try {
       for (const target of targets) {
         setRemovingId(target.id);
@@ -217,14 +213,10 @@ export function ShareAccessDialog({
         removed.push(target.id);
       }
     } catch (error) {
-      failed = true;
-      keepConfirmOpen.current = true;
       const left = targets.length - removed.length;
-      setConfirmError(
-        `${errorText(error, "A password could not be removed.")}${
-          removed.length ? ` ${removed.length} removed, ${left} still active.` : ""
-        }`
-      );
+      failure = `${errorText(error, "A password could not be removed.")}${
+        removed.length ? ` ${removed.length} removed, ${left} still active.` : ""
+      }`;
     } finally {
       setRemovingId(null);
       if (removed.length) {
@@ -234,10 +226,11 @@ export function ShareAccessDialog({
         forgetOwnAccess();
       }
     }
-    if (!failed && confirm.kind === "remove-all") {
+    if (!failure && confirm.kind === "remove-all") {
       setWantPassword(false);
       setFormOpen(false);
     }
+    return failure;
   };
 
   const protectedNote = protectedNow ? " It's password protected: I'll send you the password separately." : "";
@@ -332,10 +325,7 @@ export function ShareAccessDialog({
                 if (!next && !protectedNow) setWantPassword(false);
               }}
               onAdd={addPassword}
-              onRemove={(password) => {
-                setConfirmError(null);
-                setConfirm({ kind: "remove", password });
-              }}
+              onRemove={(password) => setConfirm({ kind: "remove", password })}
               removingId={removingId}
             />
             {protectedNow && (
@@ -419,29 +409,11 @@ export function ShareAccessDialog({
       {/* A sibling of the dialog: nested, Escape would close both. */}
       <ConfirmDialog
         open={confirm !== null}
-        onClose={() => {
-          if (keepConfirmOpen.current) {
-            keepConfirmOpen.current = false;
-            return;
-          }
-          setConfirm(null);
-          setConfirmError(null);
-        }}
+        onClose={() => setConfirm(null)}
         onConfirm={runConfirmed}
         title={confirmTitle}
-        description={
-          <>
-            {confirmBody}
-            {confirmError && (
-              <p role="alert" className="mt-3 text-13 text-rose-700">
-                {confirmError}
-              </p>
-            )}
-          </>
-        }
-        confirmLabel={
-          confirmError ? "Try again" : confirm?.kind === "remove-all" ? "Remove and open to anyone" : "Remove password"
-        }
+        description={confirmBody}
+        confirmLabel={confirm?.kind === "remove-all" ? "Remove and open to anyone" : "Remove password"}
       />
     </>
   );

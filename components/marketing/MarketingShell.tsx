@@ -3,7 +3,7 @@ import { Info, ShieldCheck, TriangleAlert, type LucideIcon } from "lucide-react"
 import { cn } from "@/components/ui/cn";
 import { MarketingHeader } from "./MarketingHeader";
 import { MarketingFooter } from "./MarketingFooter";
-import { marketingContainer } from "./buttons";
+import { marketingContainer } from "@/components/marketing/layout";
 import type { MarketingNavId } from "./nav";
 
 /** Header + main + footer for the light public pages (guide, legal, errors). */

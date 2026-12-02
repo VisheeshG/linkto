@@ -8,7 +8,7 @@ import {
   TableOfContents,
   proseClasses,
 } from "@/components/marketing/MarketingShell";
-import { marketingContainer } from "@/components/marketing/buttons";
+import { marketingContainer } from "@/components/marketing/layout";
 import { CONTACT_EMAIL } from "@/components/marketing/nav";
 import { cn } from "@/components/ui/cn";
 import { siteConfig } from "@/lib/site-config";

@@ -10,7 +10,6 @@ import { formatCount } from "@/lib/format";
 import { useWorkspace } from "@/hooks/useWorkspace";
 import { FormError } from "./FormError";
 import { UrlPreview } from "./UrlPreview";
-import { useFocusOnOpen } from "./useFocusOnOpen";
 
 const host = siteConfig.url.replace(/^https?:\/\//, "");
 
@@ -37,7 +36,6 @@ export function MoveProjectDialog({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const selectRef = useRef<HTMLSelectElement>(null);
-  useFocusOnOpen(open, selectRef);
 
   useEffect(() => {
     if (!open) return;
@@ -74,6 +72,7 @@ export function MoveProjectDialog({
 
   return (
     <Dialog
+      initialFocus={selectRef}
       open={open && project !== null}
       onClose={onClose}
       dismissible={!busy}

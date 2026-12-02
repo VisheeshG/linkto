@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { Eye, EyeOff, Info, Lock } from "lucide-react";
-import { Button, Input } from "@/components/ui";
+import { Info, Lock } from "lucide-react";
+import { Button, Field, PasswordInput } from "@/components/ui";
 import { PublicShell } from "./PublicShell";
 
 export type PasswordCheck = { ok: true } | { ok: false; message: string };
@@ -24,7 +24,6 @@ export type ReportPasswordGateProps = {
  */
 export function ReportPasswordGate({ projectName, onVerify, notice }: ReportPasswordGateProps) {
   const [password, setPassword] = useState("");
-  const [visible, setVisible] = useState(false);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -61,7 +60,6 @@ export function ReportPasswordGate({ projectName, onVerify, notice }: ReportPass
     }
   };
 
-  const errorId = "report-password-error";
   const noticeId = "report-password-notice";
 
   return (
@@ -92,48 +90,21 @@ export function ReportPasswordGate({ projectName, onVerify, notice }: ReportPass
         <form onSubmit={submit} noValidate className="mt-6 space-y-4">
           {/* Lets password managers file the password under this report. */}
           <input type="text" name="username" autoComplete="username" value={projectName} readOnly hidden />
-          <div>
-            <label htmlFor="report-password" className="mb-1.5 block text-sm font-medium text-slate-800">
-              Password
-            </label>
-            <div className="relative">
-              <Input
-                ref={inputRef}
-                id="report-password"
-                name="password"
-                type={visible ? "text" : "password"}
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (error) setError(null);
-                }}
-                invalid={Boolean(error)}
-                aria-invalid={error ? true : undefined}
-                aria-describedby={[error ? errorId : null, notice ? noticeId : null].filter(Boolean).join(" ") || undefined}
-                autoComplete="current-password"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                readOnly={checking}
-                className="pr-11"
-              />
-              <button
-                type="button"
-                onClick={() => {
-                  setVisible((v) => !v);
-                  inputRef.current?.focus();
-                }}
-                className="absolute right-1 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-slate-500 hover:bg-slate-100 hover:text-slate-800 pointer-coarse:h-9 pointer-coarse:w-9"
-                aria-label={visible ? "Hide password" : "Show password"}
-                aria-pressed={visible}
-              >
-                {visible ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
-              </button>
-            </div>
-            <p id={errorId} role="alert" className="mt-1.5 min-h-5 text-13 text-rose-700 empty:mt-0 empty:min-h-0">
-              {error ?? ""}
-            </p>
-          </div>
+          <Field label="Password" error={error}>
+            <PasswordInput
+              ref={inputRef}
+              id="report-password"
+              name="password"
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (error) setError(null);
+              }}
+              aria-describedby={notice ? noticeId : undefined}
+              autoComplete="current-password"
+              readOnly={checking}
+            />
+          </Field>
 
           <Button type="submit" size="lg" loading={checking} className="w-full">
             {checking ? "Checking…" : "View report"}

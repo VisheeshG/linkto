@@ -85,8 +85,15 @@ export function DropdownMenu({
       if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
     };
     document.addEventListener("mousedown", onDown);
-    requestAnimationFrame(() => focusItem(0));
     return () => document.removeEventListener("mousedown", onDown);
+  }, [open]);
+
+  // Focus the first item as soon as the menu is in the DOM, before the next
+  // key press can arrive: waiting a frame let a quick Enter + ArrowDown reach
+  // the trigger again and fight with the menu's own keys.
+  useLayoutEffect(() => {
+    if (!open) return;
+    if (!menuRef.current?.contains(document.activeElement)) focusItem(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
@@ -119,9 +126,11 @@ export function DropdownMenu({
         "aria-controls": menuId,
         onClick: () => setOpen((v) => !v),
         onKeyDown: (e) => {
-          if (e.key === "ArrowDown") {
+          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             e.preventDefault();
-            setOpen(true);
+            // Already open (focus still on the trigger): move into the menu.
+            if (open) focusItem(e.key === "ArrowDown" ? 0 : -1);
+            else setOpen(true);
           }
         },
       })}

@@ -256,7 +256,7 @@ export function Popover({
               visibility: position ? "visible" : "hidden",
             }}
             className={cn(
-              "ui-scroll z-50 max-w-[calc(100vw-1rem)] animate-pop-in overflow-y-auto rounded-xl bg-white text-slate-900 shadow-pop outline-none",
+              "ui-scroll print-hidden z-50 max-w-[calc(100vw-1rem)] animate-pop-in overflow-y-auto rounded-xl bg-white text-slate-900 shadow-pop outline-none",
               position?.above ? "origin-bottom" : "origin-top",
               className
             )}

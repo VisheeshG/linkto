@@ -4,7 +4,8 @@ import { ArrowRight, Check, ChevronDown, Minus, X } from "lucide-react";
 import { cn } from "@/components/ui/cn";
 import { MarketingHeader } from "@/components/marketing/MarketingHeader";
 import { MarketingFooter } from "@/components/marketing/MarketingFooter";
-import { marketingButton, marketingContainer } from "@/components/marketing/buttons";
+import { marketingContainer } from "@/components/marketing/layout";
+import { buttonClasses } from "@/components/ui/button-classes";
 import { CONTACT_EMAIL } from "@/components/marketing/nav";
 import { BrandedUrlDemo } from "./BrandedUrlDemo";
 import { HowItWorksPlayer } from "./HowItWorksPlayer";
@@ -264,11 +265,11 @@ export function LinktoLanding() {
                 creator.
               </p>
               <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-                <Link href="/signup" className={marketingButton({ tone: "dark", size: "lg" })}>
+                <Link href="/signup" className={buttonClasses({ tone: "dark", size: "lg" })}>
                   Start free
                   <ArrowRight className="h-4 w-4" aria-hidden />
                 </Link>
-                <a href="#how-it-works" className={marketingButton({ tone: "dark", variant: "secondary", size: "lg" })}>
+                <a href="#how-it-works" className={buttonClasses({ tone: "dark", variant: "secondary", size: "lg" })}>
                   See how it works
                 </a>
               </div>
@@ -379,7 +380,7 @@ export function LinktoLanding() {
               <p className="mt-6">
                 <Link
                   href="/guide"
-                  className={marketingButton({ variant: "secondary" })}
+                  className={buttonClasses({ variant: "secondary" })}
                 >
                   Open the integration guide
                   <ArrowRight className="h-4 w-4" aria-hidden />
@@ -404,13 +405,13 @@ export function LinktoLanding() {
               report when the sales come in.
             </p>
             <div className="mt-8 flex flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
-              <Link href="/signup" className={marketingButton({ tone: "dark", size: "lg" })}>
+              <Link href="/signup" className={buttonClasses({ tone: "dark", size: "lg" })}>
                 Start free
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>
               <a
                 href={`mailto:${CONTACT_EMAIL}`}
-                className={marketingButton({ tone: "dark", variant: "secondary", size: "lg" })}
+                className={buttonClasses({ tone: "dark", variant: "secondary", size: "lg" })}
               >
                 Talk to us
               </a>

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import { cn } from "./cn";
 import { cardClasses } from "./Card";
@@ -55,6 +56,8 @@ type StatProps = {
   loading?: boolean;
   /** Tooltip with the full value when it may be truncated. */
   title?: string;
+  /** Makes the value a link to the detail behind it (e.g. the list it counts). */
+  href?: string;
   className?: string;
 };
 
@@ -62,7 +65,8 @@ type StatProps = {
  * One headline number. Used inside <StatGroup> (a single card split into
  * columns) so a row of KPIs reads as one unit rather than a row of boxes.
  */
-export function Stat({ label, value, delta, hint, trend, loading = false, title, className }: StatProps) {
+export function Stat({ label, value, delta, hint, trend, loading = false, title, href, className }: StatProps) {
+  const shown = typeof value === "number" ? formatNumber(value) : value;
   return (
     <div
       className={cn(
@@ -78,7 +82,16 @@ export function Stat({ label, value, delta, hint, trend, loading = false, title,
         <>
           <div className="mt-1 flex items-center justify-between gap-3">
             <p className="min-w-0 truncate text-2xl font-semibold leading-8 tracking-tight text-slate-900">
-              {typeof value === "number" ? formatNumber(value) : value}
+              {href ? (
+                <Link
+                  href={href}
+                  className="rounded-sm decoration-slate-300 underline-offset-4 hover:text-primary-700 hover:underline"
+                >
+                  {shown}
+                </Link>
+              ) : (
+                shown
+              )}
             </p>
             {trend && trend.length > 1 && (
               <Sparkline data={trend} className="hidden h-8 w-20 shrink-0 sm:block" />

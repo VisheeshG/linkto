@@ -153,8 +153,6 @@ export function LinkRows({
   const limit = controlledLimit ?? ownLimit;
   const setLimit = (next: number) => (onLimitChange ? onLimitChange(next) : setOwnLimit(next));
   const [pendingDelete, setPendingDelete] = useState<Link | null>(null);
-  const [deleteError, setDeleteError] = useState<string | null>(null);
-  const keepOpen = useRef(false);
   const listRef = useRef<HTMLUListElement>(null);
   const firstNewRef = useRef<number | null>(null);
 
@@ -343,10 +341,7 @@ export function LinkRows({
                         description: "Also deletes its clicks",
                         icon: Trash2,
                         tone: "danger" as const,
-                        onSelect: () => {
-                          setDeleteError(null);
-                          setPendingDelete(link);
-                        },
+                        onSelect: () => setPendingDelete(link),
                       },
                     ]}
                     trigger={(props) => (
@@ -386,38 +381,17 @@ export function LinkRows({
       {actions && (
         <ConfirmDialog
           open={pendingDelete !== null}
-          onClose={() => {
-            // A failed delete keeps the confirmation open with the reason.
-            if (keepOpen.current) {
-              keepOpen.current = false;
-              return;
-            }
-            setPendingDelete(null);
-            setDeleteError(null);
-          }}
-          onConfirm={async () => {
-            if (!pendingDelete) return;
-            const problem = await actions.onDelete(pendingDelete);
-            if (problem) {
-              keepOpen.current = true;
-              setDeleteError(problem);
-            }
-          }}
+          onClose={() => setPendingDelete(null)}
+          // A failed delete answers with the reason and keeps the confirmation open.
+          onConfirm={() => (pendingDelete ? actions.onDelete(pendingDelete) : null)}
           title="Delete this link?"
           description={
-            <>
-              <p>
-                <strong className="font-semibold text-slate-900">{pendingDelete?.link_title}</strong> and all of its
-                clicks will be deleted. Creator URLs already shared for it will stop working. This cannot be undone.
-              </p>
-              {deleteError && (
-                <p role="alert" className="mt-3 text-13 text-rose-700">
-                  {deleteError}
-                </p>
-              )}
-            </>
+            <p>
+              <strong className="font-semibold text-slate-900">{pendingDelete?.link_title}</strong> and all of its
+              clicks will be deleted. Creator URLs already shared for it will stop working. This cannot be undone.
+            </p>
           }
-          confirmLabel={deleteError ? "Try again" : "Delete link"}
+          confirmLabel="Delete link"
         />
       )}
     </>

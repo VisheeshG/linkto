@@ -5,7 +5,8 @@ import Link from "next/link";
 import { Menu, X } from "lucide-react";
 import { cn } from "@/components/ui/cn";
 import { MARKETING_NAV, type MarketingNavId } from "./nav";
-import { marketingButton, type MarketingTone } from "./buttons";
+import { type MarketingTone } from "@/components/marketing/layout";
+import { buttonClasses } from "@/components/ui/button-classes";
 
 /**
  * Phone navigation: a disclosure button that opens the links in a panel under
@@ -87,14 +88,14 @@ export function MobileMenu({ tone, current }: { tone: MarketingTone; current?: M
             <Link
               href="/login"
               onClick={() => setOpen(false)}
-              className={marketingButton({ variant: "secondary", tone, size: "lg" })}
+              className={buttonClasses({ variant: "secondary", tone, size: "lg" })}
             >
               Sign in
             </Link>
             <Link
               href="/signup"
               onClick={() => setOpen(false)}
-              className={marketingButton({ variant: "primary", tone, size: "lg" })}
+              className={buttonClasses({ variant: "primary", tone, size: "lg" })}
             >
               Start free
             </Link>

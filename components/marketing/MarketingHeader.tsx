@@ -3,7 +3,8 @@ import { Logo } from "@/components/BrandLogo";
 import { cn } from "@/components/ui/cn";
 import { MARKETING_NAV, type MarketingNavId } from "./nav";
 import { MobileMenu } from "./MobileMenu";
-import { marketingButton, marketingContainer, type MarketingTone } from "./buttons";
+import { marketingContainer, type MarketingTone } from "@/components/marketing/layout";
+import { buttonClasses } from "@/components/ui/button-classes";
 
 /** Visually hidden until focused: lets keyboard users jump past the header. */
 export function SkipLink({ target = "main" }: { target?: string }) {
@@ -69,11 +70,11 @@ export function MarketingHeader({
           <div className="ml-auto flex items-center gap-2">
             <Link
               href="/login"
-              className={marketingButton({ variant: "ghost", tone, className: "hidden md:inline-flex" })}
+              className={buttonClasses({ variant: "ghost", tone, className: "hidden md:inline-flex" })}
             >
               Sign in
             </Link>
-            <Link href="/signup" className={marketingButton({ variant: "primary", tone })}>
+            <Link href="/signup" className={buttonClasses({ variant: "primary", tone })}>
               Start free
             </Link>
             <MobileMenu tone={tone} current={current} />
