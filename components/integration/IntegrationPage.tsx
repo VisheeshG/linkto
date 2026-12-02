@@ -655,7 +655,7 @@ function useCountdown(until: number): number {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, [until]);
-  return Math.max(0, Math.ceil((until - now) / 1000));
+  return Math.min(TEST_WATCH_MS / 1000, Math.max(0, Math.ceil((until - now) / 1000)));
 }
 
 function TestStep({ site, onRefresh }: { site: TrackingSite; onRefresh: () => void }) {
@@ -914,7 +914,8 @@ function NewSiteDialog({
     e.preventDefault();
     const next: typeof errors = {};
     if (!name.trim()) next.name = "Enter a name, for example the brand's name.";
-    if (domain.trim() && !testModeUrl(domain)) {
+    const address = domain.trim();
+    if (address && (!testModeUrl(address) || /\s/.test(address) || !new URL(testModeUrl(address) as string).hostname.includes("."))) {
       next.domain = "That doesn't look like a website address. Example: https://www.brand.com";
     }
     setErrors(next);
