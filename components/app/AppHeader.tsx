@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BookOpen, ChevronLeft, LayoutDashboard, LogOut, Search, Target } from "lucide-react";
+import { BookOpen, ChevronLeft, LayoutDashboard, LogOut, Search, Settings, Target } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { LogoMark } from "@/components/BrandLogo";
 import { Avatar, DropdownMenu, Kbd, cn } from "@/components/ui";
@@ -135,7 +135,7 @@ export function AppHeader({ crumbs = [] }: { crumbs?: Crumb[] }) {
           {(
             <nav
               aria-label="Sections"
-              className={cn("mr-1 hidden items-center gap-1", crumbs.length === 0 ? "md:flex" : "xl:flex")}
+              className={cn("mr-1 hidden items-center gap-1", crumbs.length === 0 ? "md:flex" : "2xl:flex")}
             >
               {NAV.map((item) => {
                 const current = item.match(pathname);
@@ -197,6 +197,12 @@ export function AppHeader({ crumbs = [] }: { crumbs?: Crumb[] }) {
                 onSelect: () => window.open("/guide", "_blank", "noopener"),
               },
               { separator: true },
+              {
+                label: "Account settings",
+                description: "Name, email, password",
+                icon: Settings,
+                onSelect: () => router.push("/dashboard/account"),
+              },
               { label: "Sign out", icon: LogOut, onSelect: () => void signOut() },
             ]}
             trigger={(props) => (
