@@ -32,6 +32,7 @@ export function describeLoadError(error: unknown): string {
   if (isTooLargeError(error)) return REPORT_TOO_LARGE_TEXT;
   const status = (error as { status?: unknown } | null)?.status;
   if (status === 401 || status === 403) return "This report is locked. Reload the page and enter its password again.";
+  if (status === 429) return "This report was opened too often in the last minute. Wait a minute and try again.";
   const text = describeError(error);
   if (/failed to fetch|networkerror|load failed/i.test(text)) {
     return "Linkto could not be reached. Check your connection and try again.";
