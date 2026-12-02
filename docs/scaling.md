@@ -236,13 +236,16 @@ In the order they would bite as traffic grows:
    milliseconds, at worst about 13 s; the default function timeout is above that. 1,000
    clicks a minute is 17 a second, far below Vercel's concurrency limits. Each new instance
    starts with an empty link and geo cache.
-5. **Reports.** Filtered all-time reports on a 1,000,000-click link take about 1 s, mostly
-   for counting unique visitors on a sample. That part grows with the link's clicks (1/16 of
-   them are read up to 4.8 M clicks in the range, then 1/256). A link with 10 M clicks
-   should stay within a few seconds; beyond that the next step is a per-day unique-visitor
-   sketch (HyperLogLog) in the rollup. Reports in a time zone other than Asia/Kolkata read
-   the edge hours from raw rows (1.1 s above). The public shared report runs as the service
-   role, which has no statement timeout and no rate limit of its own.
+5. **Reports.** Filtered reports on a link with 1,000,000 to 1,250,000 clicks take 0.8 to
+   1.5 s here. Their click counts come from the rollup; the unique-visitor count of a
+   filtered report reads table rows for a hash-prefix sample that `click_report()` keeps to
+   about 100,000 rows (1/16 of the visitors, 1/256 above 1,600,000 clicks, ...), so that part
+   should not grow much with the link's size; this was not measured above 1.3 M clicks.
+   What does grow: partial edge days read from raw rows (a report in a time zone other than
+   Asia/Kolkata, or a very busy "today": 1.1 to 1.5 s above). If those get slow, the next
+   step is an hourly rollup or a per-day unique-visitor sketch (HyperLogLog). The public
+   shared report runs as the service role, which has no statement timeout and no rate limit
+   of its own.
 6. **Storage.** `link_clicks` takes about 830 bytes per click here (554 MB of rows and 484 MB of
    indexes for 1,310,000 clicks; real user agents and referrers are a large part of a row).
    100,000 clicks a day is about 83 MB a day, 2.5 GB a month. The rollup grows with the
