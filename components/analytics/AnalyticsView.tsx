@@ -510,8 +510,21 @@ export function AnalyticsView({
         <Stat
           label="Revenue"
           value={formatRevenue(after.revenue)}
-          title={formatRevenue(after.revenue)}
-          hint={`${plural(after.purchases, "purchase", "purchases")} · ${formatRate(after.purchases, totals.clicks)} of clicks`}
+          title={
+            clickOnlyFilters
+              ? `${formatRevenue(after.revenue)}. Location, device and post filters apply to clicks only, not to purchases.`
+              : formatRevenue(after.revenue)
+          }
+          hint={
+            clickOnlyFilters ? (
+              <>{plural(after.purchases, "purchase", "purchases")} · not filtered</>
+            ) : (
+              <>
+                {plural(after.purchases, "purchase", "purchases")} · {formatRate(after.purchases, totals.clicks)}
+                <span className="max-sm:hidden"> of clicks</span>
+              </>
+            )
+          }
         />
       ) : (
         <Stat
@@ -815,7 +828,7 @@ function AnalyticsSkeleton() {
     <LoadingBlock label="Loading analytics">
       <StatGroup columns={4} className="mb-6">
         {[0, 1, 2, 3].map((i) => (
-          <Stat key={i} label={<Skeleton className="h-4 w-24" />} value="" loading />
+          <Stat key={i} label={<span className="ui-skeleton inline-block h-4 w-24 rounded-md" />} value="" loading />
         ))}
       </StatGroup>
       <div className="mb-5 flex h-10 gap-5 border-b border-slate-200" aria-hidden>

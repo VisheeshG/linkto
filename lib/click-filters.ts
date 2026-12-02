@@ -217,3 +217,40 @@ export function filterOptions(
       ).sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
   }
 }
+
+export type FilterChip = { key: string; label: string; value: string; full: string; remove: (filters: ReportFilters) => ReportFilters };
+
+/**
+ * One chip per filter, except places: a city or state is only exact together
+ * with its parents, so the three place filters show as one chip for the most
+ * specific level, and removing it removes the place.
+ */
+export function filterChips(filters: ReportFilters): FilterChip[] {
+  const chips: FilterChip[] = [];
+  const placeLevel = filters.city !== undefined ? "city" : filters.state !== undefined ? "state" : filters.country !== undefined ? "country" : null;
+  for (const [key, value] of activeFilterEntries(filters)) {
+    if (key === "country" || key === "state" || key === "city") {
+      if (key !== placeLevel) continue;
+      const parents = [key === "city" ? filters.state : undefined, key !== "country" ? filters.country : undefined].filter(
+        (part): part is string => !!part
+      );
+      chips.push({
+        key: "place",
+        label: FILTER_DIMENSIONS.find((d) => d.key === key)?.label ?? key,
+        value: filterValueLabel(key, value),
+        full: [filterValueLabel(key, value), ...parents].join(", "),
+        remove: (current) => withPlace(current, {}),
+      });
+      continue;
+    }
+    const label = FILTER_DIMENSIONS.find((d) => d.key === key)?.label ?? key;
+    chips.push({
+      key,
+      label,
+      value: filterValueLabel(key, value),
+      full: filterValueLabel(key, value),
+      remove: (current) => withFilter(current, key, undefined),
+    });
+  }
+  return chips;
+}

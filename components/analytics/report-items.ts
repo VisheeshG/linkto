@@ -33,6 +33,13 @@ export function selectedPlaceKeys(filters: ReportFilters): Record<string, string
 
 const named = (value: string) => value.trim() !== "";
 
+/** "Maharashtra, India", or just the state, or nothing when even that is long. */
+function shortPlace(state: string, country: string): string | undefined {
+  const full = [state, country].filter(Boolean).join(", ");
+  if (full.length <= 24) return full || undefined;
+  return state && state.length <= 18 ? state : undefined;
+}
+
 export function countryItems(rows: CountRow[]): BarListItem[] {
   return rows.filter((row) => named(row.label)).map((row) => ({ key: placeKey(row.label), label: row.label, value: row.clicks }));
 }
@@ -54,7 +61,9 @@ export function cityItems(rows: ClickReport["cities"]): BarListItem[] {
     .map((row) => ({
       key: placeKey(row.country, row.state, row.city),
       label: row.city,
-      sublabel: [row.state, row.country].filter(Boolean).join(", ") || undefined,
+      // BarList never shortens the second text, so a long one would squeeze
+      // the city itself away: then the place shows only in the row's title.
+      sublabel: shortPlace(row.state, row.country),
       value: row.clicks,
     }));
 }

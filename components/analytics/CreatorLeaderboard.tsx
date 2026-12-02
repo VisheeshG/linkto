@@ -250,13 +250,10 @@ export function CreatorLeaderboard({
                           {row.creator || NO_CREATOR_LABEL}
                         </button>
                         <p className="truncate text-xs tabular-nums text-slate-500">
-                          {formatNumber(row.clicks)} {clicksNoun} · {formatShare(row.clicks, totalClicks)}
-                          {showConversions && (
-                            <>
-                              {" "}
-                              · {formatNumber(row.purchases)} {row.purchases === 1 ? "purchase" : "purchases"}
-                            </>
-                          )}
+                          {formatNumber(row.clicks)} {row.clicks === 1 ? "click" : "clicks"}
+                          {showConversions
+                            ? ` · ${formatNumber(row.purchases)} ${row.purchases === 1 ? "purchase" : "purchases"}`
+                            : ` · ${formatShare(row.clicks, totalClicks)}`}
                         </p>
                       </div>
                       {showConversions ? (

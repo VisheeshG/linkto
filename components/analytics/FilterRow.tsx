@@ -7,7 +7,7 @@ import { DateRangePicker } from "./DateRangePicker";
 import { FilterButton } from "./FilterPanel";
 import type { DateRangePreset } from "@/lib/analytics-date-range";
 import type { ClickReport, ReportFilters } from "@/lib/click-report";
-import { FILTER_DIMENSIONS, activeFilterEntries, filterValueLabel, withFilter } from "@/lib/click-filters";
+import { activeFilterEntries, filterChips } from "@/lib/click-filters";
 import { formatNumber, formatRelative } from "@/lib/format";
 
 export type FilterRowRange = {
@@ -73,6 +73,7 @@ export function FilterRow({
 }) {
   const now = useNow(30_000);
   const active = activeFilterEntries(filters);
+  const chips = filterChips(filters);
   const updated = updatedAt ? formatRelative(new Date(updatedAt).toISOString(), now) : null;
 
   return (
@@ -101,6 +102,8 @@ export function FilterRow({
           onOpen={onFilterPanelOpen}
           clicksLabel={hideBots ? "genuine clicks" : "clicks"}
         />
+        {/* Phones: the date and the Filter button get a line of their own. */}
+        <div aria-hidden className="h-0 basis-full sm:hidden" />
 
         {/* Always present, so a chip appearing never changes the layout. */}
         <div className="order-last flex h-8 w-full min-w-0 items-center gap-1.5 sm:order-none sm:h-9 sm:w-auto sm:flex-1">
@@ -112,25 +115,21 @@ export function FilterRow({
                 aria-label="Active filters"
                 className="flex min-w-0 items-center gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
               >
-                {active.map(([key, value]) => {
-                  const dimension = FILTER_DIMENSIONS.find((d) => d.key === key);
-                  const label = `${dimension?.label ?? key}: ${filterValueLabel(key, value)}`;
-                  return (
-                    <li key={key} className="shrink-0">
-                      <button
-                        type="button"
-                        onClick={() => onFiltersChange(withFilter(filters, key, undefined))}
-                        aria-label={`Remove filter ${label}`}
-                        title={`Remove filter ${label}`}
-                        className="group inline-flex h-7 max-w-56 items-center gap-1 rounded-md bg-white pl-2 pr-1 text-13 text-slate-800 shadow-xs ring-1 ring-inset ring-slate-200 hover:bg-slate-100 pointer-coarse:h-8"
-                      >
-                        <span className="shrink-0 text-slate-500">{dimension?.label ?? key}</span>
-                        <span className="truncate font-medium">{filterValueLabel(key, value)}</span>
-                        <X className="h-3.5 w-3.5 shrink-0 text-slate-400 group-hover:text-slate-700" aria-hidden />
-                      </button>
-                    </li>
-                  );
-                })}
+                {chips.map((chip) => (
+                  <li key={chip.key} className="shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => onFiltersChange(chip.remove(filters))}
+                      aria-label={`Remove filter ${chip.label}: ${chip.value}`}
+                      title={`Remove filter ${chip.label}: ${chip.full}`}
+                      className="group inline-flex h-7 max-w-56 items-center gap-1 rounded-md bg-white pl-2 pr-1 text-13 text-slate-800 shadow-xs ring-1 ring-inset ring-slate-200 hover:bg-slate-100 pointer-coarse:h-8"
+                    >
+                      <span className="shrink-0 text-slate-500">{chip.label}</span>
+                      <span className="truncate font-medium">{chip.value}</span>
+                      <X className="h-3.5 w-3.5 shrink-0 text-slate-400 group-hover:text-slate-700" aria-hidden />
+                    </button>
+                  </li>
+                ))}
               </ul>
               <Button variant="ghost" size="sm" className="shrink-0 px-2" onClick={() => onFiltersChange({})}>
                 Clear all

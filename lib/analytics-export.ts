@@ -787,7 +787,7 @@ export async function savePdfReport(
     autoTable(doc, {
       startY: y,
       head: [sheet.columns.map(pdfText)],
-      body: rows.map((row) => row.map(pdfText)),
+      body: rows.map((row) => row.map((cell) => pdfText(typeof cell === "number" ? cell.toLocaleString("en-IN") : cell))),
       margin: { left: margin, right: margin },
       styles: { fontSize: 8, cellPadding: 1.6, textColor: [30, 41, 59], lineColor: [226, 232, 240] },
       headStyles: { fillColor: TABLE_HEAD, textColor: [255, 255, 255], fontStyle: "bold" },
