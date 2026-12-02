@@ -79,6 +79,12 @@ coupons or affiliate software.
 - **How it works, testing, API reference:** [docs/conversion-tracking.md](docs/conversion-tracking.md).
 - **Explainer:** `/how-it-works` (also `public/videos/linkto-how-it-works.mp4`).
 
+## Scaling
+
+How a click is recorded and a report computed at 1,000 clicks a minute on one link, what
+was measured, the limits, the load test and the safe rollout of the click migrations:
+[docs/scaling.md](docs/scaling.md).
+
 ## Bot & datacenter filtering
 
 Every click is classified when it is recorded (`link_clicks.traffic_type`):

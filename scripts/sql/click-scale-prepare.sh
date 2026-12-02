@@ -3,7 +3,7 @@
 # ahead of time, without stopping click writes, so that applying the migration afterwards
 # only holds its locks for a fraction of a second.
 #
-#   scripts/sql/click-scale-prepare.sh <postgres connection URL>
+#   scripts/sql/click-scale-prepare.sh <postgres connection URL> [--apply]
 #
 # Use the DIRECT connection (Supabase: db.<ref>.supabase.co:5432, or the session pooler on
 # 5432), not the transaction pooler on 6543: CREATE INDEX CONCURRENTLY and the multi-statement
@@ -28,9 +28,20 @@
 #   4. checks, in one snapshot and without locks, that link_click_stats equals a full
 #      recomputation from the raw rows (rows, counts and last-click times).
 #
-# Afterwards apply the migration as usual (`supabase db push`, or psql). It finds the indexes
-# and the triggers in place, so it skips the index builds and the backfill; what remains holds
-# the locks for well under a second (measured: see docs/scaling.md).
+# Afterwards apply the migration. It finds the indexes and the triggers in place, so it skips
+# the index builds and the backfill; what remains holds its locks for a fraction of a second.
+# Do NOT apply it with a plain `supabase db push` while clicks are coming in: once the
+# triggers exist, a click insert locks link_clicks and then link_click_stats, while the
+# migration alters link_click_stats before it locks link_clicks, so the two can deadlock
+# (measured: Postgres waits deadlock_timeout, 1 s, then aborts one of them; once it was a
+# click). With --apply this script applies the migration itself, in one transaction that
+# first takes LOCK TABLE link_clicks IN ACCESS EXCLUSIVE MODE, so nothing can deadlock with
+# a click; then record it as applied:
+#
+#   supabase migration repair --status applied 20261126000000
+#
+# (and `supabase db push` applies 20261202000000 and later as usual). Measured write pause
+# of --apply and of the whole rollout: docs/scaling.md.
 #
 # While this runs, do not update or delete individual clicks (the bot reclassification script
 # scripts/backfill-bot-classification.ts is the only thing in the app that does): a change to
@@ -40,7 +51,9 @@
 # Safe to run more than once: it stops when the rollup triggers already exist.
 set -euo pipefail
 
-URL="${1:?usage: click-scale-prepare.sh <postgres connection URL>}"
+URL="${1:?usage: click-scale-prepare.sh <postgres connection URL> [--apply]}"
+APPLY="${2:-}"
+[ -z "$APPLY" ] || [ "$APPLY" = "--apply" ] || { echo "unknown option: $APPLY" >&2; exit 2; }
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 MIGRATION="$HERE/../../supabase/migrations/20261126000000_click_scale.sql"
 CUTOFF_MINUTES="${CUTOFF_MINUTES:-10}"
@@ -52,9 +65,25 @@ took() { awk -v a="$1" -v b="$(now)" 'BEGIN { printf "%.2f s", b - a }'; }
 
 [ -f "$MIGRATION" ] || { echo "migration file not found: $MIGRATION" >&2; exit 2; }
 
+apply_migration() {
+  echo "== 5. apply $(basename "$MIGRATION") (one transaction; click writes wait from LOCK TABLE to COMMIT)"
+  local t0; t0=$(now)
+  PGOPTIONS="-c client_min_messages=warning" psql -X -q -v ON_ERROR_STOP=1 --single-transaction "$URL" \
+    -c "SET LOCAL lock_timeout = '$LOCK_TIMEOUT'" \
+    -c "LOCK TABLE public.link_clicks IN ACCESS EXCLUSIVE MODE" \
+    -f "$MIGRATION" >/dev/null
+  echo "   applied: $(took "$t0") (including connection setup)"
+  echo "APPLIED: now run  supabase migration repair --status applied 20261126000000"
+}
+
 installed=$(q -c "SELECT count(*) FROM pg_trigger WHERE tgrelid = 'public.link_clicks'::regclass AND NOT tgisinternal AND tgname IN ('link_click_stats_insert', 'link_click_stats_update', 'link_click_stats_delete', 'link_click_stats_truncate')")
 if [ "$installed" = "4" ]; then
-  echo "the rollup triggers already exist: nothing to prepare (apply the migration, or it is applied already)"
+  if [ "$APPLY" = "--apply" ]; then
+    echo "the rollup triggers already exist: nothing to prepare"
+    apply_migration
+  else
+    echo "the rollup triggers already exist: nothing to prepare (apply the migration with --apply, or it is applied already)"
+  fi
   exit 0
 fi
 echo "link_clicks: $(q -c "SELECT count(*) FROM link_clicks") rows"
@@ -155,7 +184,7 @@ echo "== 4. check: link_click_stats = recomputation from the raw rows (one snaps
 t0=$(now)
 diff=$(q <<SQL
 SET work_mem = '64MB';
-BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
+BEGIN ISOLATION LEVEL REPEATABLE READ;
 CREATE TEMP TABLE click_scale_check ON COMMIT DROP AS
 $DIMS_SELECT
   GROUP BY c.link_id, d.dim, d.day, c.traffic_type, d.value;
@@ -183,4 +212,8 @@ if [ "$missing" != "0" ] || [ "$extra" != "0" ]; then
   echo "   fix with: SELECT rebuild_link_click_stats('{$links}'::uuid[]);  (a link whose only difference is last_click_at needs it too)"
   exit 1
 fi
-echo "PREPARED: apply the migration now (it will skip the index builds and the backfill)."
+if [ "$APPLY" = "--apply" ]; then
+  apply_migration
+else
+  echo "PREPARED: apply the migration now with this script and --apply (it skips the index builds and the backfill)."
+fi
