@@ -155,7 +155,7 @@ echo "== 4. check: link_click_stats = recomputation from the raw rows (one snaps
 t0=$(now)
 diff=$(q <<SQL
 SET work_mem = '64MB';
-BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;
+BEGIN ISOLATION LEVEL REPEATABLE READ;
 CREATE TEMP TABLE click_scale_check ON COMMIT DROP AS
 $DIMS_SELECT
   GROUP BY c.link_id, d.dim, d.day, c.traffic_type, d.value;
