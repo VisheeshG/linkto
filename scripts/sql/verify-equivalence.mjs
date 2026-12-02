@@ -661,7 +661,11 @@ for (const [days, effective] of [[null, 14], [14, 14], [1, 1], [7, 7], [30, 30],
     expected.push(out);
   });
   checks++;
-  const problems = differences(expected, res.rows.map(({ now_us: _now, ...r }) => r));
+  const problems = differences(expected, res.rows.map((row) => {
+    const r = { ...row };
+    delete r.now_us;
+    return r;
+  }));
   if (problems.length) fail(`link_click_stats_summary days=${days}`, problems);
 }
 
