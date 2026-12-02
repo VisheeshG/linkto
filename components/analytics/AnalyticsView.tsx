@@ -259,7 +259,7 @@ export function AnalyticsView({
       query={query}
       exportName={exportName}
       input={
-        report
+        report && report.allTime.clicks > 0
           ? {
               title: reportTitle ?? exportName,
               scopeLabel:
@@ -340,10 +340,10 @@ export function AnalyticsView({
     </>
   );
 
-  const frame = (body: ReactNode) => (
+  const frame = (body: ReactNode, withFilters = true) => (
     <div>
-      {header?.({ exportMenu, openCreatorLinks })}
-      {filterRow}
+      {header?.({ exportMenu: report && report.allTime.clicks === 0 ? null : exportMenu, openCreatorLinks })}
+      {withFilters && filterRow}
       {body}
       {dialogs}
     </div>
@@ -413,7 +413,8 @@ export function AnalyticsView({
               : `None of the ${plural(links.length, "link", "links")} here has been opened yet. Clicks show up here within seconds.`
           }
         />
-      )
+      ),
+      false
     );
   }
 
@@ -577,7 +578,13 @@ export function AnalyticsView({
     />
   );
 
-  const trafficCard = <TrafficMixCard traffic={traffic} wide={scope === "project"} className={scope === "project" ? "md:col-span-2 xl:col-span-3" : undefined} />;
+  const trafficCard = (
+    <TrafficMixCard
+      traffic={traffic}
+      wide={scope !== "link"}
+      className={scope === "project" ? "md:col-span-2 xl:col-span-3" : scope === "brand" ? "xl:col-span-2" : undefined}
+    />
+  );
 
   const linkHref = (id: string) => {
     const projectId = links.find((l) => l.id === id)?.project_id;
@@ -606,7 +613,8 @@ export function AnalyticsView({
               return {
                 key: row.linkId,
                 label: l?.link_title ?? "Deleted link",
-                sublabel: scope === "brand" && l ? projectNames?.[l.project_id] : l?.platform,
+                // BarList never shortens the second text: keep it short.
+                sublabel: scope === "project" ? l?.platform : undefined,
                 value: row.clicks,
                 href: linkHref(row.linkId),
               };
