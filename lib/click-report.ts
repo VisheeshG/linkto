@@ -7,7 +7,7 @@ import type { ClickSource } from "@/lib/click-source";
 import type { LinkClick } from "@/lib/supabase";
 import { supabase } from "@/lib/supabase";
 import { CLICK_ANALYTICS_COLUMNS } from "@/lib/click-columns";
-import { getAnalyticsTimeZone, toAnalyticsDateKey } from "@/lib/analytics-time";
+import { getAnalyticsTimeZone, isSupportedTimeZone, toAnalyticsDateKey } from "@/lib/analytics-time";
 import {
   SUPABASE_PAGE_SIZE,
   countClicksPerLink,
@@ -100,7 +100,14 @@ export type LinkStats = {
 export type LinkStatsResult = { trendDates: string[]; byLink: Record<string, LinkStats> };
 
 export type ClickLogQuery = {
-  linkId: string;
+  /** One link. */
+  linkId?: string;
+  /**
+   * Several links (at most CLICK_LOG_MAX_LINK_IDS through the public API),
+   * read as one newest-first list with one cursor. Used with or instead of
+   * linkId.
+   */
+  linkIds?: string[];
   filters?: ReportFilters;
   humanOnly?: boolean;
   /** Inclusive ISO lower bound / exclusive upper bound on clicked_at. */
@@ -144,6 +151,12 @@ export const LEGACY_CLICK_ROW_CAP = 50_000;
 
 export const CLICK_LOG_DEFAULT_LIMIT = 100;
 export const CLICK_LOG_MAX_LIMIT = 500;
+/**
+ * Most links one click-log request may name. The links' clicks come back
+ * merged on the server under one cursor, so reading many links costs about
+ * one request per page of rows rather than one per link.
+ */
+export const CLICK_LOG_MAX_LINK_IDS = 100;
 
 const TOP_CREATORS = 2000;
 const TOP_STATES = 500;
@@ -254,10 +267,15 @@ function addDays(key: string, days: number): string {
 
 const wallClockFormatters = new Map<string, Intl.DateTimeFormat>();
 
-/** The zone itself when Intl knows it, otherwise "UTC" (as the SQL function does). */
+/**
+ * The zone itself when it is an IANA name or "UTC", otherwise "UTC" (as the
+ * SQL function does for names it does not know). UTC offsets ("+05:30") are
+ * refused: Postgres would read them with the sign inverted.
+ */
 function resolveTimeZone(timeZone: string | null | undefined): string {
   if (!timeZone) return "UTC";
   if (wallClockFormatters.has(timeZone)) return timeZone;
+  if (!isSupportedTimeZone(timeZone)) return "UTC";
   try {
     wallClockFormatters.set(
       timeZone,
@@ -813,8 +831,34 @@ function withSignal<T extends { abortSignal(signal: AbortSignal): unknown }>(
  */
 type Cursor = { at: string; ids: string[] } | { at: string; below: string };
 
-const CURSOR_TIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}(:?\d{2})?)?$/;
-const CURSOR_ID = /^[A-Za-z0-9_-]{1,64}$/;
+const CURSOR_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+const INSTANT_PARTS =
+  /^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d{1,9})?)?(Z|[+-](\d{2})(?::?(\d{2}))?)?$/;
+
+/**
+ * True for an ISO 8601 timestamp ("2026-12-02T18:31:07.429+00:00", also with
+ * a space, without seconds or without an offset) whose fields are a real
+ * calendar day and time in years 0001-9999, so Postgres can read it.
+ * Date.parse alone is not enough: it rolls 2026-02-30 over to 2 March.
+ */
+export function isRealTimestamp(value: string): boolean {
+  const match = INSTANT_PARTS.exec(value);
+  if (!match) return false;
+  const [year, month, day, hour, minute] = match.slice(1, 6).map(Number);
+  const second = match[6] === undefined ? 0 : Number(match[6]);
+  if (year < 1 || month < 1 || month > 12 || day < 1 || hour > 23 || minute > 59 || second > 59) {
+    return false;
+  }
+  const daysInMonth = new Date(Date.UTC(2000, month, 0)).getUTCDate();
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  if (day > (month === 2 && !leap ? 28 : daysInMonth)) return false;
+  if (match[8] !== undefined) {
+    const offsetMinutes = match[9] === undefined ? 0 : Number(match[9]);
+    if (Number(match[8]) > 15 || offsetMinutes > 59) return false;
+  }
+  return true;
+}
 
 function encodeCursor(cursor: Cursor): string {
   const json = JSON.stringify(
@@ -830,7 +874,7 @@ function decodeCursor(encoded: string): Cursor {
   } catch {
     throw invalidCursorError();
   }
-  if (isRecord(parsed) && typeof parsed.t === "string" && CURSOR_TIME.test(parsed.t)) {
+  if (isRecord(parsed) && typeof parsed.t === "string" && isRealTimestamp(parsed.t)) {
     if (typeof parsed.b === "string" && CURSOR_ID.test(parsed.b) && parsed.i === undefined) {
       return { at: parsed.t, below: parsed.b };
     }
@@ -922,28 +966,10 @@ function clampLimit(limit: number | undefined): number {
   return Math.min(Math.max(Math.trunc(limit), 1), CLICK_LOG_MAX_LIMIT);
 }
 
-/** loadClickLog for a given client (the signed-in owner's, or the service role's). */
-export async function loadClickLogWithClient(
-  client: SupabaseClient,
-  query: ClickLogQuery,
-  options?: { signal?: AbortSignal }
-): Promise<ClickLogPage> {
-  const cursor = query.cursor ? decodeCursor(query.cursor) : null;
-  const scope: ClickScope = {
-    linkIds: [query.linkId],
-    filters: activeFilters(query.filters),
-    humanOnly: query.humanOnly === true,
-    from: query.from ?? null,
-    to: query.to ?? null,
-  };
-  const { rows, next } = await fetchClickPage(
-    client,
-    scope,
-    cursor,
-    clampLimit(query.limit),
-    options?.signal
-  );
-  return { rows, nextCursor: next ? encodeCursor(next) : null };
+/** The links a click-log query names (linkId and linkIds), without repeats. */
+export function clickLogLinkIds(query: Pick<ClickLogQuery, "linkId" | "linkIds">): string[] {
+  const ids = [...(query.linkId ? [query.linkId] : []), ...(query.linkIds ?? [])];
+  return [...new Set(ids)];
 }
 
 function newestFirstOrder(a: LinkClick, b: LinkClick): number {
@@ -951,6 +977,60 @@ function newestFirstOrder(a: LinkClick, b: LinkClick): number {
   if (difference !== 0) return difference;
   if (a.clicked_at !== b.clicked_at) return a.clicked_at < b.clicked_at ? 1 : -1;
   return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
+}
+
+/**
+ * One page over any number of links. Up to LINK_ID_IN_CHUNK links are one
+ * query; more are read a chunk at a time with the same cursor and merged. The
+ * cursor marks a place in the one (clicked_at desc, id desc) order, so it
+ * means the same in every chunk, and the newest `limit` rows overall are
+ * among the newest `limit` of each chunk.
+ */
+async function fetchMergedClickPage(
+  client: SupabaseClient,
+  scope: ClickScope,
+  cursor: Cursor | null,
+  limit: number,
+  signal: AbortSignal | undefined
+): Promise<{ rows: LinkClick[]; next: Cursor | null }> {
+  if (scope.linkIds.length <= LINK_ID_IN_CHUNK) {
+    return fetchClickPage(client, scope, cursor, limit, signal);
+  }
+  const pages: { rows: LinkClick[]; next: Cursor | null }[] = [];
+  for (let i = 0; i < scope.linkIds.length; i += LINK_ID_IN_CHUNK) {
+    const chunk = { ...scope, linkIds: scope.linkIds.slice(i, i + LINK_ID_IN_CHUNK) };
+    pages.push(await fetchClickPage(client, chunk, cursor, limit, signal));
+  }
+  const merged = pages.flatMap((page) => page.rows).sort(newestFirstOrder);
+  const rows = merged.slice(0, limit);
+  const more = merged.length > limit || pages.some((page) => page.next !== null);
+  return { rows, next: more && rows.length > 0 ? cursorAfter(rows, cursor) : null };
+}
+
+/** loadClickLog for a given client (the signed-in owner's, or the service role's). */
+export async function loadClickLogWithClient(
+  client: SupabaseClient,
+  query: ClickLogQuery,
+  options?: { signal?: AbortSignal }
+): Promise<ClickLogPage> {
+  const cursor = query.cursor ? decodeCursor(query.cursor) : null;
+  const linkIds = clickLogLinkIds(query);
+  if (linkIds.length === 0) return { rows: [], nextCursor: null };
+  const scope: ClickScope = {
+    linkIds,
+    filters: activeFilters(query.filters),
+    humanOnly: query.humanOnly === true,
+    from: query.from ?? null,
+    to: query.to ?? null,
+  };
+  const { rows, next } = await fetchMergedClickPage(
+    client,
+    scope,
+    cursor,
+    clampLimit(query.limit),
+    options?.signal
+  );
+  return { rows, nextCursor: next ? encodeCursor(next) : null };
 }
 
 async function loadNewestClicks(
@@ -1178,11 +1258,14 @@ function publicHeaders(accessToken: string | null): HeadersInit | undefined {
   return accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined;
 }
 
-/** A failed public request: `status` is the HTTP status, `code` the API's error code if any. */
+/**
+ * A failed public request: `status` is the HTTP status, `code` the API's error
+ * code if any, and `retryAfterSeconds` the Retry-After of a 429.
+ */
 async function publicRequestError(
   response: Response,
   what: string
-): Promise<Error & { status: number; code?: string }> {
+): Promise<Error & { status: number; code?: string; retryAfterSeconds?: number }> {
   let body: unknown = null;
   try {
     body = await response.json();
@@ -1193,9 +1276,13 @@ async function publicRequestError(
   if (code === "REPORT_TOO_LARGE") {
     return errorWith(REPORT_TOO_LARGE_MESSAGE, { status: response.status, code });
   }
+  const retryAfter = Number(response.headers.get("Retry-After"));
   return errorWith(`Failed to load ${what} (${response.status})`, {
     status: response.status,
     ...(code ? { code } : {}),
+    ...(response.status === 429 && Number.isFinite(retryAfter) && retryAfter >= 0
+      ? { retryAfterSeconds: retryAfter }
+      : {}),
   });
 }
 
@@ -1240,10 +1327,9 @@ export async function loadClickLog(
 ): Promise<ClickLogPage> {
   if (source.kind === "owner") return loadClickLogWithClient(supabase, query, options);
 
-  const params = new URLSearchParams({
-    link_id: query.linkId,
-    limit: String(clampLimit(query.limit)),
-  });
+  const params = new URLSearchParams();
+  for (const linkId of clickLogLinkIds(query)) params.append("link_id", linkId);
+  params.set("limit", String(clampLimit(query.limit)));
   if (query.cursor) params.set("cursor", query.cursor);
   if (query.from) params.set("from", query.from);
   if (query.to) params.set("to", query.to);

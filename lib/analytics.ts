@@ -125,8 +125,41 @@ export function isPublicIp(ip: string | null | undefined): boolean {
   return true;
 }
 
+/** Most proxies TRUSTED_PROXY_HOPS can name; more is a configuration mistake. */
+const MAX_TRUSTED_PROXY_HOPS = 10;
+
 /**
- * The visitor's IP address, from request headers.
+ * TRUSTED_PROXY_HOPS as a number of proxies (1-10), or 0 when it is not set
+ * or not a whole number in that range.
+ */
+export function trustedProxyHops(env: Env = process.env): number {
+  const value = env.TRUSTED_PROXY_HOPS?.trim();
+  if (!value || !/^\d{1,2}$/.test(value)) return 0;
+  const hops = Number(value);
+  return hops >= 1 && hops <= MAX_TRUSTED_PROXY_HOPS ? hops : 0;
+}
+
+/**
+ * The address the outermost of `hops` trusted proxies saw, from
+ * X-Forwarded-For. Each proxy appends the address it received the request
+ * from, so the right-most `hops` entries were written by the trusted proxies
+ * and everything to their left came from the client, who can write anything.
+ * The entry `hops` places from the right is therefore the right-most one the
+ * client could not choose. With fewer entries than that (the request skipped
+ * an outer proxy), the left-most entry is the best that is known.
+ */
+function forwardedForHop(headers: Headers, hops: number): string | null {
+  const entries = (headers.get("x-forwarded-for") ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== "");
+  if (entries.length === 0) return null;
+  return entries[Math.max(0, entries.length - hops)];
+}
+
+/**
+ * The visitor's IP address, from request headers, or null when no header can
+ * be trusted.
  *
  * Any header can be sent by the client, so a header is only read when the
  * platform in front of the app is known to overwrite it. Trust order:
@@ -140,10 +173,15 @@ export function isPublicIp(ip: string | null | undefined): boolean {
  *    overwrites all three with the address it saw, so a client cannot choose
  *    its own IP there. `cf-*` / `true-client-ip` are ignored on Vercel unless
  *    rule 1 is switched on, because Vercel passes them through untouched.
- * 3. Anywhere else (self-hosted, local `next start`): `x-real-ip`, then the
- *    first entry of `x-forwarded-for`. These are only as trustworthy as the
- *    reverse proxy in front of the app: configure it to overwrite them.
- *    `x-vercel-forwarded-for` is not read here because nothing strips it.
+ * 3. `TRUSTED_PROXY_HOPS=N` (opt-in, for self-hosting behind N reverse
+ *    proxies that each append to `x-forwarded-for`, such as nginx with
+ *    `$proxy_add_x_forwarded_for`): the `x-forwarded-for` entry N places from
+ *    the right, the right-most address the client did not write.
+ * 4. Anything else (self-hosted without that setting, local `next start`):
+ *    null. `x-real-ip` and `x-forwarded-for` are then whatever the client
+ *    sent, so they are not read: a visitor could otherwise pick a new address
+ *    for every request and slip past the per-visitor limits, the click burst
+ *    rule and unique-visitor counts.
  *
  * Values that are not IP addresses are skipped.
  */
@@ -159,9 +197,15 @@ export function getClientIpFromRequest(
     candidates.push(headers.get("cf-connecting-ip"), headers.get("true-client-ip"));
   }
   if (env.VERCEL) {
-    candidates.push(first("x-vercel-forwarded-for"));
+    candidates.push(
+      first("x-vercel-forwarded-for"),
+      headers.get("x-real-ip"),
+      first("x-forwarded-for")
+    );
+  } else {
+    const hops = trustedProxyHops(env);
+    if (hops > 0) candidates.push(forwardedForHop(headers, hops));
   }
-  candidates.push(headers.get("x-real-ip"), first("x-forwarded-for"));
 
   for (const value of candidates) {
     const ip = normalizeIp(value);

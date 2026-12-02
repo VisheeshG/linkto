@@ -212,8 +212,11 @@ only, never individual events, customer IDs or order IDs.
   [verified purchases](#verified-purchases).
 - **Rate limiting is per server instance.** The events endpoint allows 300 requests a
   minute per visitor IP and 3,000 a minute per website for server calls, then answers
-  `429` with `Retry-After`. Counters live in memory, so on a platform running several
-  instances the real ceiling is higher; add a firewall rule if you need a hard limit.
+  `429` with `Retry-After`. The per-visitor limit needs a trusted client IP: on Vercel,
+  with `TRUST_CLOUDFLARE_HEADERS=1`, or when self-hosted with `TRUSTED_PROXY_HOPS` set
+  (see "Client IP addresses and rate limits" in the README); without one it is skipped.
+  Counters live in memory, so on a platform running several instances the real
+  ceiling is higher; add a firewall rule if you need a hard limit.
 - **Click breakdowns** (cities, devices, the map) still load raw click rows in the
   browser; only conversion reports and per-link counts are grouped in the database.
 

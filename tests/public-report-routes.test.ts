@@ -43,7 +43,7 @@ let nextId = 0;
 function click(overrides: Row = {}): Row {
   nextId += 1;
   return {
-    id: `id-${String(nextId).padStart(6, "0")}`,
+    id: `00000000-0000-4000-8000-${String(nextId).padStart(12, "0")}`,
     link_id: LINK_A,
     creator_username: "alice",
     submission_number: null,
@@ -100,6 +100,7 @@ function get(
 }
 
 const filtersParam = (filters: unknown) => `filters=${encodeURIComponent(JSON.stringify(filters))}`;
+const cursorParam = (cursor: unknown) => Buffer.from(JSON.stringify(cursor)).toString("base64url");
 
 beforeEach(() => {
   vi.spyOn(console, "error").mockImplementation(() => undefined);
@@ -214,6 +215,9 @@ describe("GET /api/public/projects/{slug}/report", () => {
   it.each([
     ["a start that is not a date", "?start=yesterday"],
     ["a day that does not exist", "?end=2026-02-30"],
+    ["an end far in the future", "?start=1000-01-01&end=9999-12-31"],
+    ["an end after 2100", "?start=2026-11-01&end=2101-01-01"],
+    ["a start before 2000", "?start=1999-12-31"],
     ["a start after the end", "?start=2026-10-25&end=2026-10-19"],
     ["filters that are not JSON", "?filters=country:India"],
     ["filters that are a list", `?${filtersParam(["India"])}`],
@@ -245,6 +249,54 @@ describe("GET /api/public/projects/{slug}/report", () => {
     expect(response.status).toBe(200);
     expect(db.rpcCalls("click_report")[0].args).toMatchObject({ p_tz: "UTC" });
   });
+
+  it("accepts every report year from 2000 to 2100", async () => {
+    const db = fakeSupabase({ tables: { links: LINKS }, rpc: { click_report: () => ({ data: {} }) } });
+    state.admin = db.client;
+    const { report } = await routes();
+
+    const response = await get(report, "demo", "?start=2000-01-01&end=2100-12-31");
+    expect(response.status).toBe(200);
+    expect(db.rpcCalls("click_report")[0].args).toMatchObject({ p_start: "2000-01-01", p_end: "2100-12-31" });
+  });
+
+  it.each([
+    ["Asia/Kolkata", "Asia/Kolkata"],
+    ["asia/kolkata", "asia/kolkata"],
+    ["Asia/Calcutta", "Asia/Calcutta"],
+    ["America/Argentina/Buenos_Aires", "America/Argentina/Buenos_Aires"],
+    ["Etc/GMT-5", "Etc/GMT-5"],
+    ["UTC", "UTC"],
+    ["+05:30", "UTC"],
+    ["-08:00", "UTC"],
+    ["+0530", "UTC"],
+    ["+05", "UTC"],
+  ])("passes the zone %s to the database as %s", async (zone, expected) => {
+    const db = fakeSupabase({ tables: { links: LINKS }, rpc: { click_report: () => ({ data: {} }) } });
+    state.admin = db.client;
+    const { report } = await routes();
+
+    const response = await get(report, "demo", `?start=2026-11-01&end=2026-11-30&tz=${encodeURIComponent(zone)}`);
+    expect(response.status).toBe(200);
+    expect(db.rpcCalls("click_report")[0].args).toMatchObject({ p_tz: expected });
+  });
+
+  it.each(["22008", "22P02", "22023"])(
+    "answers 400, not 500, when the database cannot read a value (%s)",
+    async (code) => {
+      const db = fakeSupabase({
+        tables: { links: LINKS },
+        rpc: { click_report: () => ({ error: { code, message: "date out of range" } }) },
+      });
+      state.admin = db.client;
+      const { report } = await routes();
+
+      const response = await get(report, "demo", "?start=2026-11-01&end=2026-11-30");
+      expect(response.status).toBe(400);
+      expect(await response.json()).toEqual({ error: "A value in the request is out of range or malformed" });
+      expect(console.error).not.toHaveBeenCalled();
+    }
+  );
 
   it("without the SQL function builds the report from rows, never exposing IPs or user agents", async () => {
     const db = fakeSupabase({ tables: { links: LINKS, link_clicks: CLICKS } });
@@ -406,13 +458,24 @@ describe("GET /api/public/projects/{slug}/clicks", () => {
 
   it.each([
     ["no link_id", "?limit=5"],
-    ["two link_ids", `?link_id=${LINK_A}&link_id=${LINK_B}&limit=5`],
+    ["two link_ids called the old way", `?link_id=${LINK_A}&link_id=${LINK_B}`],
+    ["an empty link_id among others", `?link_id=${LINK_A}&link_id=&limit=5`],
+    [
+      "more than 100 link_ids",
+      `?limit=5&${Array.from({ length: 101 }, (_, i) => `link_id=00000000-0000-4000-8000-${String(i).padStart(12, "0")}`).join("&")}`,
+    ],
     ["a limit that is not a number", `?link_id=${LINK_A}&limit=ten`],
     ["a negative limit", `?link_id=${LINK_A}&limit=-1`],
     ["a cursor that was not issued", `?link_id=${LINK_A}&cursor=AAAA`],
     ["an oversized cursor", `?link_id=${LINK_A}&cursor=${"A".repeat(8001)}`],
     ["a from without an offset", `?link_id=${LINK_A}&from=2026-10-20T10:00:00`],
     ["a to that is not a time", `?link_id=${LINK_A}&to=tomorrow`],
+    ["a from on a day that does not exist", `?link_id=${LINK_A}&from=2026-02-30T00:00Z`],
+    ["a to at an hour that does not exist", `?link_id=${LINK_A}&to=2026-10-20T24:30:00Z`],
+    ["a cursor whose id is not a UUID", `?link_id=${LINK_A}&cursor=${cursorParam({ t: "2026-10-20T10:00:00.000Z", b: "zz" })}`],
+    ["a cursor whose ids are not UUIDs", `?link_id=${LINK_A}&cursor=${cursorParam({ t: "2026-10-20T10:00:00.000Z", i: ["zz"] })}`],
+    ["a cursor time that is not a time", `?link_id=${LINK_A}&cursor=${cursorParam({ t: "9999-99-99T99:99Z", b: LINK_B })}`],
+    ["a cursor time on a day that does not exist", `?link_id=${LINK_A}&cursor=${cursorParam({ t: "2026-02-30T10:00:00Z", i: [LINK_B] })}`],
     ["unknown filters", `?link_id=${LINK_A}&${filtersParam({ user_agent: "x" })}`],
     ["a creator over 200 characters", `?link_id=${LINK_A}&creator=${"x".repeat(201)}`],
   ])("answers 400 for %s", async (_name, search) => {
@@ -423,6 +486,62 @@ describe("GET /api/public/projects/{slug}/clicks", () => {
     const response = await get(clicks, "demo", search);
     expect(response.status).toBe(400);
     expect(db.tableCalls("link_clicks")).toEqual([]);
+  });
+
+  it("pages several links as one newest-first list under one cursor", async () => {
+    const db = fakeSupabase({ tables: { links: LINKS, link_clicks: CLICKS } });
+    state.admin = db.client;
+    const { clicks } = await routes();
+
+    const rows: Row[] = [];
+    let cursor: string | null = null;
+    let requests = 0;
+    do {
+      const search: string =
+        `?link_id=${LINK_A}&link_id=${LINK_B.toUpperCase()}&limit=2` +
+        (cursor ? `&cursor=${encodeURIComponent(cursor)}` : "");
+      const response = await get(clicks, "demo", search);
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      rows.push(...body.rows);
+      cursor = body.nextCursor;
+      requests += 1;
+    } while (cursor);
+
+    expect(requests).toBe(2);
+    expect(rows.map((row) => [row.link_id, row.clicked_at])).toEqual([
+      [LINK_B, "2026-10-22T10:00:00.000Z"],
+      [LINK_A, "2026-10-21T10:00:00.000Z"],
+      [LINK_A, "2026-10-20T10:00:00.000Z"],
+      [LINK_A, "2026-10-20T10:00:00.000Z"],
+    ]);
+    expect(db.tableCalls("link_clicks")[0].filters[0]).toEqual(["in", "link_id", [LINK_A, LINK_B]]);
+  });
+
+  it("answers 404 when one of several links is outside the project", async () => {
+    const db = fakeSupabase({ tables: { links: LINKS, link_clicks: CLICKS } });
+    state.admin = db.client;
+    const { clicks } = await routes();
+
+    const response = await get(clicks, "demo", `?link_id=${LINK_A}&link_id=${LINK_ELSEWHERE}&limit=5`);
+    expect(response.status).toBe(404);
+    expect(db.tableCalls("link_clicks")).toEqual([]);
+  });
+
+  it("answers 400, not 500, when the database cannot read a value", async () => {
+    const db = fakeSupabase({ tables: { links: LINKS, link_clicks: CLICKS } });
+    state.admin = db.client;
+    const { clicks } = await routes();
+    // The link check passes; the click query then fails as Postgres would.
+    const from = db.client.from.bind(db.client);
+    (db.client as unknown as { from: (table: string) => unknown }).from = (table: string) =>
+      table === "link_clicks"
+        ? fakeSupabase({ tableError: { code: "22P02", message: "invalid input syntax for type uuid" } }).client.from(table)
+        : from(table);
+
+    const response = await get(clicks, "demo", `?link_id=${LINK_A}&limit=5`);
+    expect(response.status).toBe(400);
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   it("answers 404 for a link outside the project, paged or not", async () => {

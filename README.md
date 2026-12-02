@@ -96,6 +96,26 @@ analytics, shared project pages and dashboard totals. The **Details** panel
 shows how many clicks were hidden and why. Rules live in
 `lib/bot-detection.ts`.
 
+## Client IP addresses and rate limits
+
+Clicks store the visitor's IP (for location, unique visitors and the click burst rule),
+and shared reports (`/api/public/projects/...`) allow 240 requests a minute per visitor
+and report. Both need the visitor's real address, and request headers can be forged, so
+the app only reads a header that the platform in front of it overwrites:
+
+| Deployment | Setting | Address used |
+| --- | --- | --- |
+| Vercel | none | `x-vercel-forwarded-for` (Vercel overwrites it) |
+| Cloudflare in front, origin not reachable directly | `TRUST_CLOUDFLARE_HEADERS=1` | `cf-connecting-ip` |
+| Self-hosted behind N reverse proxies that append to `X-Forwarded-For` | `TRUSTED_PROXY_HOPS=N` | the `X-Forwarded-For` entry N places from the right |
+| Anything else | none | none: forwarding headers are ignored |
+
+In the last case clicks are stored without an IP, and every visitor of a shared report
+shares one bucket of 2,400 requests a minute (a client cannot escape it with made-up
+headers, but one heavy user can use it up for everyone). Set `TRUSTED_PROXY_HOPS`, or
+rate-limit at the proxy, to get per-visitor limits. The limits are kept in memory per
+server instance. See `.env.example` and `getClientIpFromRequest` in `lib/analytics.ts`.
+
 ## Development
 
 ```bash

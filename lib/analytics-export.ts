@@ -6,6 +6,7 @@ import type { ClickSource } from "@/lib/click-source";
 import type { LinkClick } from "@/lib/supabase";
 import {
   CLICK_LOG_MAX_LIMIT,
+  CLICK_LOG_MAX_LINK_IDS,
   dayRangeToInstants,
   loadClickLog,
   type ClickReport,
@@ -485,8 +486,9 @@ export type NewestClicksQuery = {
   onProgress?: (loaded: number) => void;
 };
 
+/** One page of the newest clicks over a group of links, merged under one cursor. */
 export type ClickPageLoader = (
-  linkId: string,
+  linkIds: string[],
   cursor: string | null,
   limit: number
 ) => Promise<{ rows: LinkClick[]; nextCursor: string | null }>;
@@ -498,30 +500,84 @@ export type ClickPager = {
   done: () => boolean;
 };
 
+export type ClickPagerOptions = {
+  /** Rows per request (1-500). */
+  pageSize?: number;
+  /** Links per request (1-CLICK_LOG_MAX_LINK_IDS). */
+  groupSize?: number;
+  /** A 429 is retried after its Retry-After, this many times at most. */
+  maxRetries?: number;
+  /** Longest Retry-After waited for; a longer one fails at once. */
+  maxWaitSeconds?: number;
+  /** Waits; replaced in tests. */
+  sleep?: (ms: number) => Promise<void>;
+};
+
+const DEFAULT_RATE_LIMIT_RETRIES = 3;
+const DEFAULT_MAX_WAIT_SECONDS = 65;
+
+function defaultSleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+/** The Retry-After of a rate-limited request, or null when the error is something else. */
+function rateLimitWaitSeconds(error: unknown): number | null {
+  const failure = error as { status?: unknown; retryAfterSeconds?: unknown } | null;
+  if (failure?.status !== 429) return null;
+  const seconds = failure.retryAfterSeconds;
+  return typeof seconds === "number" && Number.isFinite(seconds) && seconds >= 0 ? seconds : 60;
+}
+
 /**
- * Reads several links' clicks as one newest-first list. Each link is read
- * page by page and the pages are merged, so only about the rows asked for
- * plus one page per link are ever loaded.
+ * Reads several links' clicks as one newest-first list. The links are read in
+ * groups of up to CLICK_LOG_MAX_LINK_IDS, each group a page at a time with one
+ * cursor (the server merges the group's links), and the groups' pages are
+ * merged here. So the number of requests grows with the rows read, plus one
+ * per group, not with the number of links. A request answered 429 is retried
+ * after the Retry-After it names.
  */
 export function createClickPager(
   linkIds: string[],
   loadPage: ClickPageLoader,
-  pageSize: number = CLICK_LOG_MAX_LIMIT
+  options: ClickPagerOptions = {}
 ): ClickPager {
-  type Stream = { linkId: string; buffer: LinkClick[]; cursor: string | null; done: boolean };
-  const size = Math.max(1, Math.min(CLICK_LOG_MAX_LIMIT, Math.trunc(pageSize)));
-  const streams: Stream[] = linkIds.map((linkId) => ({ linkId, buffer: [], cursor: null, done: false }));
+  type Stream = { linkIds: string[]; buffer: LinkClick[]; cursor: string | null; done: boolean };
+  const clamp = (value: number | undefined, fallback: number, max: number) =>
+    Math.max(1, Math.min(max, Math.trunc(value ?? fallback) || fallback));
+  const size = clamp(options.pageSize, CLICK_LOG_MAX_LIMIT, CLICK_LOG_MAX_LIMIT);
+  const groupSize = clamp(options.groupSize, CLICK_LOG_MAX_LINK_IDS, CLICK_LOG_MAX_LINK_IDS);
+  const maxRetries = options.maxRetries ?? DEFAULT_RATE_LIMIT_RETRIES;
+  const maxWaitSeconds = options.maxWaitSeconds ?? DEFAULT_MAX_WAIT_SECONDS;
+  const sleep = options.sleep ?? defaultSleep;
+
+  const unique = [...new Set(linkIds)];
+  const streams: Stream[] = [];
+  for (let i = 0; i < unique.length; i += groupSize) {
+    streams.push({ linkIds: unique.slice(i, i + groupSize), buffer: [], cursor: null, done: false });
+  }
   let started = false;
 
+  const load = async (stream: Stream) => {
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        return await loadPage(stream.linkIds, stream.cursor, size);
+      } catch (error) {
+        const wait = rateLimitWaitSeconds(error);
+        if (wait === null || attempt >= maxRetries || wait > maxWaitSeconds) throw error;
+        await sleep(Math.max(1, wait) * 1000);
+      }
+    }
+  };
+
   const fill = async (stream: Stream) => {
-    const page = await loadPage(stream.linkId, stream.cursor, size);
+    const page = await load(stream);
     stream.buffer = page.rows;
     stream.cursor = page.nextCursor;
     stream.done = page.nextCursor === null || page.rows.length === 0;
   };
 
   const start = async () => {
-    // First pages, a few links at a time.
+    // First pages, a few groups at a time.
     const CONCURRENCY = 4;
     for (let i = 0; i < streams.length; i += CONCURRENCY) {
       await Promise.all(streams.slice(i, i + CONCURRENCY).map(fill));
@@ -535,7 +591,7 @@ export function createClickPager(
       if (!started) await start();
       const result: LinkClick[] = [];
       while (result.length < count) {
-        // A link whose buffer ran dry has to be read before its next row can be compared.
+        // A group whose buffer ran dry has to be read before its next row can be compared.
         for (const stream of streams) {
           if (stream.buffer.length === 0 && !stream.done) await fill(stream);
         }
@@ -548,7 +604,7 @@ export function createClickPager(
         }
         if (!best) break;
         if (others === 1) {
-          // Only one link left: take its rows a page at a time.
+          // Only one group left: take its rows a page at a time.
           result.push(...best.buffer.splice(0, count - result.length));
         } else {
           result.push(best.buffer.shift() as LinkClick);
@@ -564,10 +620,14 @@ export async function mergeNewestClicks(
   linkIds: string[],
   cap: number,
   loadPage: ClickPageLoader,
-  onProgress?: (loaded: number) => void
+  onProgress?: (loaded: number) => void,
+  options: Omit<ClickPagerOptions, "pageSize"> = {}
 ): Promise<LinkClick[]> {
   if (cap <= 0 || linkIds.length === 0) return [];
-  const pager = createClickPager(linkIds, loadPage, Math.min(CLICK_LOG_MAX_LIMIT, cap));
+  const pager = createClickPager(linkIds, loadPage, {
+    ...options,
+    pageSize: Math.min(CLICK_LOG_MAX_LIMIT, cap),
+  });
   const result: LinkClick[] = [];
   while (result.length < cap) {
     const rows = await pager.next(Math.min(CLICK_LOG_MAX_LIMIT, cap - result.length));
@@ -583,9 +643,9 @@ export function loadNewestClicks(source: ClickSource, query: NewestClicksQuery):
   return mergeNewestClicks(
     query.linkIds,
     query.cap,
-    (linkId, cursor, limit) =>
+    (linkIds, cursor, limit) =>
       loadClickLog(source, {
-        linkId,
+        linkIds,
         cursor,
         limit,
         from,

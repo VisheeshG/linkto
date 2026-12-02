@@ -26,10 +26,12 @@ const OWNER: ClickSource = { kind: "owner" };
 const PUBLIC: ClickSource = { kind: "public", projectSlug: "summer shred", accessToken: "tok-1" };
 
 let nextId = 0;
+/** Click ids are UUIDs, as in the database; they sort in creation order. */
+const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 function click(overrides: Partial<LinkClick> & Row = {}): LinkClick & Row {
   nextId += 1;
   return {
-    id: `id-${String(nextId).padStart(6, "0")}`,
+    id: uuid(nextId),
     link_id: "link-1",
     creator_username: "alice",
     submission_number: "sub1",
@@ -136,6 +138,16 @@ describe("loadClickReport (owner, click_report function)", () => {
       },
     ]);
     expect(db.tableCalls("link_clicks")).toEqual([]);
+  });
+
+  it("sends UTC for a UTC offset, which Postgres would read with the sign inverted", async () => {
+    const { loadClickReport } = await freshModule();
+    const db = fakeSupabase({ rpc: { click_report: () => ({ data: emptyReport() }) } });
+    owner.client = db.client;
+
+    await loadClickReport(OWNER, reportQuery({ timeZone: "+05:30" }));
+    await loadClickReport(OWNER, reportQuery({ timeZone: "Asia/Kolkata" }));
+    expect(db.rpcCalls("click_report").map((call) => call.args!.p_tz)).toEqual(["UTC", "Asia/Kolkata"]);
   });
 
   it("sends nulls for all time, {} for no filters and UTC for an unknown zone", async () => {
@@ -867,7 +879,13 @@ describe("loadClickLog", () => {
     ["wrong shape", btoa(JSON.stringify({ t: "2026-10-20T10:00:00Z" }))],
     ["not a timestamp", btoa(JSON.stringify({ t: "now()", i: ["a"] }))],
     ["an id that is not an id", btoa(JSON.stringify({ t: "2026-10-20T10:00:00Z", i: ["a,b)"] }))],
-    ["too many ids", btoa(JSON.stringify({ t: "2026-10-20T10:00:00Z", i: Array(101).fill("a") }))],
+    ["too many ids", btoa(JSON.stringify({ t: "2026-10-20T10:00:00Z", i: Array.from({ length: 101 }, (_, n) => uuid(n)) }))],
+    ["an id that is not a UUID", btoa(JSON.stringify({ t: "2026-10-20T10:00:00Z", b: "zz" }))],
+    ["carried ids that are not UUIDs", btoa(JSON.stringify({ t: "2026-10-20T10:00:00Z", i: ["id-1"] }))],
+    ["a time with impossible fields", btoa(JSON.stringify({ t: "9999-99-99T99:99Z", b: uuid(1) }))],
+    ["a day that does not exist", btoa(JSON.stringify({ t: "2026-02-30T10:00:00Z", i: [uuid(1)] }))],
+    ["year zero", btoa(JSON.stringify({ t: "0000-01-01T00:00:00Z", i: [uuid(1)] }))],
+    ["an offset beyond 15 hours", btoa(JSON.stringify({ t: "2026-10-20T10:00:00+99:00", i: [uuid(1)] }))],
   ])("rejects a cursor that is %s", async (_name, cursor) => {
     const { loadClickLogWithClient } = await freshModule();
     const db = fakeSupabase({ tables: { link_clicks: grouped([2]) } });
@@ -876,6 +894,53 @@ describe("loadClickLog", () => {
     expect(error).toBeInstanceOf(Error);
     expect(error.code).toBe("INVALID_CURSOR");
     expect(db.calls).toEqual([]);
+  });
+
+  it("accepts the timestamps Postgres returns", async () => {
+    const { isRealTimestamp } = await freshModule();
+    for (const value of [
+      "2026-12-02T18:31:07.429+00:00",
+      "2026-12-02T18:31:07.429123+05:30",
+      "2026-12-02 18:31:07+00",
+      "2028-02-29T00:00:00Z",
+      "2026-10-20T10:00Z",
+    ]) {
+      expect(isRealTimestamp(value), value).toBe(true);
+    }
+    for (const value of ["2026-02-29T00:00:00Z", "2100-02-29T00:00:00Z", "2026-04-31T00:00:00Z", "2026-10-20T10:60:00Z", "2026-10-20T10:00:60Z", "2026-10-20"]) {
+      expect(isRealTimestamp(value), value).toBe(false);
+    }
+  });
+
+  it("pages many links as one newest-first list under one cursor", async () => {
+    const { loadClickLogWithClient } = await freshModule();
+    // 170 links (three id chunks), clicks spread over 40 seconds with shared timestamps.
+    const links = Array.from({ length: 170 }, (_, n) => `link-${n}`);
+    const rows = links.flatMap((linkId, n) =>
+      Array.from({ length: 1 + (n % 4) }, (_, k) => click({ link_id: linkId, clicked_at: at((n * 7 + k * 13) % 40) }))
+    );
+    rows.push(click({ link_id: "link-elsewhere", clicked_at: at(39) }));
+    const db = fakeSupabase({ tables: { link_clicks: rows } });
+    const expected = newestFirst(rows.filter((row) => row.link_id !== "link-elsewhere"));
+
+    for (const limit of [1, 7, 100, 500]) {
+      db.calls.length = 0;
+      const { ids, sizes } = await readAll(loadClickLogWithClient, db.client, limit, { linkId: undefined, linkIds: links });
+      expect(ids).toEqual(expected);
+      expect(sizes).toHaveLength(Math.max(1, Math.ceil(expected.length / limit)));
+      // One query per chunk of 80 links per page.
+      for (const call of db.calls) {
+        expect((call.filters[0][2] as string[]).length).toBeLessThanOrEqual(80);
+      }
+    }
+  });
+
+  it("a single linkIds entry is the same query as linkId", async () => {
+    const { loadClickLogWithClient } = await freshModule();
+    const db = fakeSupabase({ tables: { link_clicks: grouped([2]) } });
+    await loadClickLogWithClient(db.client, { linkIds: ["link-1", "link-1"] });
+    expect(db.tableCalls("link_clicks")[0].filters).toEqual([["eq", "link_id", "link-1"]]);
+    expect(await loadClickLogWithClient(db.client, { linkIds: [] })).toEqual({ rows: [], nextCursor: null });
   });
 
   it("the owner source reads through the signed-in client", async () => {
@@ -938,6 +1003,32 @@ describe("loadClickLog", () => {
       cache: "no-store",
       signal: controller.signal,
     });
+  });
+
+  it("the public source sends every link of a group as link_id", async () => {
+    const { loadClickLog } = await freshModule();
+    const fetchMock = vi.fn(async () => jsonResponse({ rows: [], nextCursor: null }));
+    vi.stubGlobal("fetch", fetchMock);
+    await loadClickLog(PUBLIC, { linkIds: ["link-1", "link-2", "link-1"], limit: 500 });
+    const [url] = fetchMock.mock.calls[0] as unknown as [string];
+    const parsed = new URL(url, "http://localhost");
+    expect(parsed.searchParams.getAll("link_id")).toEqual(["link-1", "link-2"]);
+    expect(parsed.searchParams.get("limit")).toBe("500");
+  });
+
+  it("a rate-limited public request carries its Retry-After", async () => {
+    const { loadClickLog } = await freshModule();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(JSON.stringify({ error: "Too many requests", code: "RATE_LIMITED" }), {
+          status: 429,
+          headers: { "content-type": "application/json", "Retry-After": "17" },
+        })
+      )
+    );
+    const error = await loadClickLog(PUBLIC, { linkId: "link-1" }).catch((e) => e);
+    expect(error).toMatchObject({ status: 429, code: "RATE_LIMITED", retryAfterSeconds: 17 });
   });
 
   it("the public source always sends a limit, and fails with the status", async () => {

@@ -79,7 +79,13 @@ export function fakeSupabase(options: Options = {}) {
 
   function builder(call: FakeCall, answer: () => Record<string, unknown>) {
     let signal: AbortSignal | undefined;
+    let single = false;
     const self: Record<string, unknown> = {
+      /** At most one row: data is that row or null. */
+      maybeSingle() {
+        single = true;
+        return self;
+      },
       abortSignal(value: AbortSignal) {
         signal = value;
         return self;
@@ -107,7 +113,11 @@ export function fakeSupabase(options: Options = {}) {
                 error: { message: "AbortError: This operation was aborted", code: "" },
               };
             }
-            return answer();
+            const result = answer();
+            if (single && Array.isArray(result.data)) {
+              return { ...result, data: (result.data as unknown[])[0] ?? null };
+            }
+            return result;
           })
           .then(resolve, reject);
       },
