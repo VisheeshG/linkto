@@ -37,7 +37,11 @@ export function describeLoadError(error: unknown): string {
   if (/failed to fetch|networkerror|load failed/i.test(text)) {
     return "Linkto could not be reached. Check your connection and try again.";
   }
-  return text === "unknown error" ? "Something went wrong while loading. Try again." : text;
+  // "Failed to load report (500)" and the like say nothing a reader can act on.
+  if (text === "unknown error" || /^Failed to load .* \(\d+\)$/.test(text)) {
+    return "Something went wrong while loading. Try again.";
+  }
+  return text;
 }
 
 /** Part of every cache key: whose data it is. A new password token is a new key. */
