@@ -64,9 +64,9 @@ function useClickLog(source: ClickSource, query: ReportQuery | null) {
     const { from, to } = dayRangeToInstants(query.startDate, query.endDate, query.timeZone);
     pager.current = createClickPager(
       query.linkIds,
-      (linkId, cursor, limit) =>
-        loadClickLog(source, { linkId, cursor, limit, from, to, humanOnly: query.humanOnly, filters: query.filters }),
-      LOG_PAGE
+      (linkIds, cursor, limit) =>
+        loadClickLog(source, { linkIds, cursor, limit, from, to, humanOnly: query.humanOnly, filters: query.filters }),
+      { pageSize: LOG_PAGE }
     );
     void loadMore();
     // `key` stands for `query`.

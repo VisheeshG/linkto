@@ -100,7 +100,14 @@ export type LinkStats = {
 export type LinkStatsResult = { trendDates: string[]; byLink: Record<string, LinkStats> };
 
 export type ClickLogQuery = {
-  linkId: string;
+  /** One link. */
+  linkId?: string;
+  /**
+   * Several links (at most CLICK_LOG_MAX_LINK_IDS through the public API),
+   * read as one newest-first list with one cursor. Used with or instead of
+   * linkId.
+   */
+  linkIds?: string[];
   filters?: ReportFilters;
   humanOnly?: boolean;
   /** Inclusive ISO lower bound / exclusive upper bound on clicked_at. */
@@ -144,6 +151,12 @@ export const LEGACY_CLICK_ROW_CAP = 50_000;
 
 export const CLICK_LOG_DEFAULT_LIMIT = 100;
 export const CLICK_LOG_MAX_LIMIT = 500;
+/**
+ * Most links one click-log request may name. The links' clicks come back
+ * merged on the server under one cursor, so reading many links costs about
+ * one request per page of rows rather than one per link.
+ */
+export const CLICK_LOG_MAX_LINK_IDS = 100;
 
 const TOP_CREATORS = 2000;
 const TOP_STATES = 500;
@@ -953,28 +966,10 @@ function clampLimit(limit: number | undefined): number {
   return Math.min(Math.max(Math.trunc(limit), 1), CLICK_LOG_MAX_LIMIT);
 }
 
-/** loadClickLog for a given client (the signed-in owner's, or the service role's). */
-export async function loadClickLogWithClient(
-  client: SupabaseClient,
-  query: ClickLogQuery,
-  options?: { signal?: AbortSignal }
-): Promise<ClickLogPage> {
-  const cursor = query.cursor ? decodeCursor(query.cursor) : null;
-  const scope: ClickScope = {
-    linkIds: [query.linkId],
-    filters: activeFilters(query.filters),
-    humanOnly: query.humanOnly === true,
-    from: query.from ?? null,
-    to: query.to ?? null,
-  };
-  const { rows, next } = await fetchClickPage(
-    client,
-    scope,
-    cursor,
-    clampLimit(query.limit),
-    options?.signal
-  );
-  return { rows, nextCursor: next ? encodeCursor(next) : null };
+/** The links a click-log query names (linkId and linkIds), without repeats. */
+export function clickLogLinkIds(query: Pick<ClickLogQuery, "linkId" | "linkIds">): string[] {
+  const ids = [...(query.linkId ? [query.linkId] : []), ...(query.linkIds ?? [])];
+  return [...new Set(ids)];
 }
 
 function newestFirstOrder(a: LinkClick, b: LinkClick): number {
@@ -982,6 +977,60 @@ function newestFirstOrder(a: LinkClick, b: LinkClick): number {
   if (difference !== 0) return difference;
   if (a.clicked_at !== b.clicked_at) return a.clicked_at < b.clicked_at ? 1 : -1;
   return a.id < b.id ? 1 : a.id > b.id ? -1 : 0;
+}
+
+/**
+ * One page over any number of links. Up to LINK_ID_IN_CHUNK links are one
+ * query; more are read a chunk at a time with the same cursor and merged. The
+ * cursor marks a place in the one (clicked_at desc, id desc) order, so it
+ * means the same in every chunk, and the newest `limit` rows overall are
+ * among the newest `limit` of each chunk.
+ */
+async function fetchMergedClickPage(
+  client: SupabaseClient,
+  scope: ClickScope,
+  cursor: Cursor | null,
+  limit: number,
+  signal: AbortSignal | undefined
+): Promise<{ rows: LinkClick[]; next: Cursor | null }> {
+  if (scope.linkIds.length <= LINK_ID_IN_CHUNK) {
+    return fetchClickPage(client, scope, cursor, limit, signal);
+  }
+  const pages: { rows: LinkClick[]; next: Cursor | null }[] = [];
+  for (let i = 0; i < scope.linkIds.length; i += LINK_ID_IN_CHUNK) {
+    const chunk = { ...scope, linkIds: scope.linkIds.slice(i, i + LINK_ID_IN_CHUNK) };
+    pages.push(await fetchClickPage(client, chunk, cursor, limit, signal));
+  }
+  const merged = pages.flatMap((page) => page.rows).sort(newestFirstOrder);
+  const rows = merged.slice(0, limit);
+  const more = merged.length > limit || pages.some((page) => page.next !== null);
+  return { rows, next: more && rows.length > 0 ? cursorAfter(rows, cursor) : null };
+}
+
+/** loadClickLog for a given client (the signed-in owner's, or the service role's). */
+export async function loadClickLogWithClient(
+  client: SupabaseClient,
+  query: ClickLogQuery,
+  options?: { signal?: AbortSignal }
+): Promise<ClickLogPage> {
+  const cursor = query.cursor ? decodeCursor(query.cursor) : null;
+  const linkIds = clickLogLinkIds(query);
+  if (linkIds.length === 0) return { rows: [], nextCursor: null };
+  const scope: ClickScope = {
+    linkIds,
+    filters: activeFilters(query.filters),
+    humanOnly: query.humanOnly === true,
+    from: query.from ?? null,
+    to: query.to ?? null,
+  };
+  const { rows, next } = await fetchMergedClickPage(
+    client,
+    scope,
+    cursor,
+    clampLimit(query.limit),
+    options?.signal
+  );
+  return { rows, nextCursor: next ? encodeCursor(next) : null };
 }
 
 async function loadNewestClicks(
@@ -1209,11 +1258,14 @@ function publicHeaders(accessToken: string | null): HeadersInit | undefined {
   return accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined;
 }
 
-/** A failed public request: `status` is the HTTP status, `code` the API's error code if any. */
+/**
+ * A failed public request: `status` is the HTTP status, `code` the API's error
+ * code if any, and `retryAfterSeconds` the Retry-After of a 429.
+ */
 async function publicRequestError(
   response: Response,
   what: string
-): Promise<Error & { status: number; code?: string }> {
+): Promise<Error & { status: number; code?: string; retryAfterSeconds?: number }> {
   let body: unknown = null;
   try {
     body = await response.json();
@@ -1224,9 +1276,13 @@ async function publicRequestError(
   if (code === "REPORT_TOO_LARGE") {
     return errorWith(REPORT_TOO_LARGE_MESSAGE, { status: response.status, code });
   }
+  const retryAfter = Number(response.headers.get("Retry-After"));
   return errorWith(`Failed to load ${what} (${response.status})`, {
     status: response.status,
     ...(code ? { code } : {}),
+    ...(response.status === 429 && Number.isFinite(retryAfter) && retryAfter >= 0
+      ? { retryAfterSeconds: retryAfter }
+      : {}),
   });
 }
 
@@ -1271,10 +1327,9 @@ export async function loadClickLog(
 ): Promise<ClickLogPage> {
   if (source.kind === "owner") return loadClickLogWithClient(supabase, query, options);
 
-  const params = new URLSearchParams({
-    link_id: query.linkId,
-    limit: String(clampLimit(query.limit)),
-  });
+  const params = new URLSearchParams();
+  for (const linkId of clickLogLinkIds(query)) params.append("link_id", linkId);
+  params.set("limit", String(clampLimit(query.limit)));
   if (query.cursor) params.set("cursor", query.cursor);
   if (query.from) params.set("from", query.from);
   if (query.to) params.set("to", query.to);

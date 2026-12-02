@@ -21,8 +21,9 @@ export type PublicProject = {
  * Requests per visitor (IP) and shared report per minute, across every
  * /api/public/projects route. Opening a report costs about six; changing a
  * filter or the range about three, and a report that includes today refreshes
- * once a minute. 240 leaves a reader far from the limit and stops a script
- * that hammers the service-role queries behind these routes.
+ * once a minute. An Excel export costs one request per 500 rows plus one per
+ * 100 links (at most about 110). 240 leaves a reader far from the limit and
+ * stops a script that hammers the service-role queries behind these routes.
  */
 export const PUBLIC_REPORT_RATE_LIMIT = 240;
 const limiter = new RateLimiter(PUBLIC_REPORT_RATE_LIMIT, 60_000);

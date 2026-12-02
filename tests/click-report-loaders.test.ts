@@ -912,6 +912,37 @@ describe("loadClickLog", () => {
     }
   });
 
+  it("pages many links as one newest-first list under one cursor", async () => {
+    const { loadClickLogWithClient } = await freshModule();
+    // 170 links (three id chunks), clicks spread over 40 seconds with shared timestamps.
+    const links = Array.from({ length: 170 }, (_, n) => `link-${n}`);
+    const rows = links.flatMap((linkId, n) =>
+      Array.from({ length: 1 + (n % 4) }, (_, k) => click({ link_id: linkId, clicked_at: at((n * 7 + k * 13) % 40) }))
+    );
+    rows.push(click({ link_id: "link-elsewhere", clicked_at: at(39) }));
+    const db = fakeSupabase({ tables: { link_clicks: rows } });
+    const expected = newestFirst(rows.filter((row) => row.link_id !== "link-elsewhere"));
+
+    for (const limit of [1, 7, 100, 500]) {
+      db.calls.length = 0;
+      const { ids, sizes } = await readAll(loadClickLogWithClient, db.client, limit, { linkId: undefined, linkIds: links });
+      expect(ids).toEqual(expected);
+      expect(sizes).toHaveLength(Math.max(1, Math.ceil(expected.length / limit)));
+      // One query per chunk of 80 links per page.
+      for (const call of db.calls) {
+        expect((call.filters[0][2] as string[]).length).toBeLessThanOrEqual(80);
+      }
+    }
+  });
+
+  it("a single linkIds entry is the same query as linkId", async () => {
+    const { loadClickLogWithClient } = await freshModule();
+    const db = fakeSupabase({ tables: { link_clicks: grouped([2]) } });
+    await loadClickLogWithClient(db.client, { linkIds: ["link-1", "link-1"] });
+    expect(db.tableCalls("link_clicks")[0].filters).toEqual([["eq", "link_id", "link-1"]]);
+    expect(await loadClickLogWithClient(db.client, { linkIds: [] })).toEqual({ rows: [], nextCursor: null });
+  });
+
   it("the owner source reads through the signed-in client", async () => {
     const { loadClickLog } = await freshModule();
     const db = fakeSupabase({ tables: { link_clicks: grouped([3]) } });
@@ -972,6 +1003,32 @@ describe("loadClickLog", () => {
       cache: "no-store",
       signal: controller.signal,
     });
+  });
+
+  it("the public source sends every link of a group as link_id", async () => {
+    const { loadClickLog } = await freshModule();
+    const fetchMock = vi.fn(async () => jsonResponse({ rows: [], nextCursor: null }));
+    vi.stubGlobal("fetch", fetchMock);
+    await loadClickLog(PUBLIC, { linkIds: ["link-1", "link-2", "link-1"], limit: 500 });
+    const [url] = fetchMock.mock.calls[0] as unknown as [string];
+    const parsed = new URL(url, "http://localhost");
+    expect(parsed.searchParams.getAll("link_id")).toEqual(["link-1", "link-2"]);
+    expect(parsed.searchParams.get("limit")).toBe("500");
+  });
+
+  it("a rate-limited public request carries its Retry-After", async () => {
+    const { loadClickLog } = await freshModule();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () =>
+        new Response(JSON.stringify({ error: "Too many requests", code: "RATE_LIMITED" }), {
+          status: 429,
+          headers: { "content-type": "application/json", "Retry-After": "17" },
+        })
+      )
+    );
+    const error = await loadClickLog(PUBLIC, { linkId: "link-1" }).catch((e) => e);
+    expect(error).toMatchObject({ status: 429, code: "RATE_LIMITED", retryAfterSeconds: 17 });
   });
 
   it("the public source always sends a limit, and fails with the status", async () => {

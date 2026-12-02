@@ -458,7 +458,12 @@ describe("GET /api/public/projects/{slug}/clicks", () => {
 
   it.each([
     ["no link_id", "?limit=5"],
-    ["two link_ids", `?link_id=${LINK_A}&link_id=${LINK_B}&limit=5`],
+    ["two link_ids called the old way", `?link_id=${LINK_A}&link_id=${LINK_B}`],
+    ["an empty link_id among others", `?link_id=${LINK_A}&link_id=&limit=5`],
+    [
+      "more than 100 link_ids",
+      `?limit=5&${Array.from({ length: 101 }, (_, i) => `link_id=00000000-0000-4000-8000-${String(i).padStart(12, "0")}`).join("&")}`,
+    ],
     ["a limit that is not a number", `?link_id=${LINK_A}&limit=ten`],
     ["a negative limit", `?link_id=${LINK_A}&limit=-1`],
     ["a cursor that was not issued", `?link_id=${LINK_A}&cursor=AAAA`],
@@ -481,6 +486,62 @@ describe("GET /api/public/projects/{slug}/clicks", () => {
     const response = await get(clicks, "demo", search);
     expect(response.status).toBe(400);
     expect(db.tableCalls("link_clicks")).toEqual([]);
+  });
+
+  it("pages several links as one newest-first list under one cursor", async () => {
+    const db = fakeSupabase({ tables: { links: LINKS, link_clicks: CLICKS } });
+    state.admin = db.client;
+    const { clicks } = await routes();
+
+    const rows: Row[] = [];
+    let cursor: string | null = null;
+    let requests = 0;
+    do {
+      const search: string =
+        `?link_id=${LINK_A}&link_id=${LINK_B.toUpperCase()}&limit=2` +
+        (cursor ? `&cursor=${encodeURIComponent(cursor)}` : "");
+      const response = await get(clicks, "demo", search);
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      rows.push(...body.rows);
+      cursor = body.nextCursor;
+      requests += 1;
+    } while (cursor);
+
+    expect(requests).toBe(2);
+    expect(rows.map((row) => [row.link_id, row.clicked_at])).toEqual([
+      [LINK_B, "2026-10-22T10:00:00.000Z"],
+      [LINK_A, "2026-10-21T10:00:00.000Z"],
+      [LINK_A, "2026-10-20T10:00:00.000Z"],
+      [LINK_A, "2026-10-20T10:00:00.000Z"],
+    ]);
+    expect(db.tableCalls("link_clicks")[0].filters[0]).toEqual(["in", "link_id", [LINK_A, LINK_B]]);
+  });
+
+  it("answers 404 when one of several links is outside the project", async () => {
+    const db = fakeSupabase({ tables: { links: LINKS, link_clicks: CLICKS } });
+    state.admin = db.client;
+    const { clicks } = await routes();
+
+    const response = await get(clicks, "demo", `?link_id=${LINK_A}&link_id=${LINK_ELSEWHERE}&limit=5`);
+    expect(response.status).toBe(404);
+    expect(db.tableCalls("link_clicks")).toEqual([]);
+  });
+
+  it("answers 400, not 500, when the database cannot read a value", async () => {
+    const db = fakeSupabase({ tables: { links: LINKS, link_clicks: CLICKS } });
+    state.admin = db.client;
+    const { clicks } = await routes();
+    // The link check passes; the click query then fails as Postgres would.
+    const from = db.client.from.bind(db.client);
+    (db.client as unknown as { from: (table: string) => unknown }).from = (table: string) =>
+      table === "link_clicks"
+        ? fakeSupabase({ tableError: { code: "22P02", message: "invalid input syntax for type uuid" } }).client.from(table)
+        : from(table);
+
+    const response = await get(clicks, "demo", `?link_id=${LINK_A}&limit=5`);
+    expect(response.status).toBe(400);
+    expect(console.error).not.toHaveBeenCalled();
   });
 
   it("answers 404 for a link outside the project, paged or not", async () => {
