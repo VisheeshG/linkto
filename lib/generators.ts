@@ -105,18 +105,10 @@ export async function isShortCodeUnique(
   shortCode: string,
   supabase: SupabaseClient
 ): Promise<boolean> {
-  try {
-    const { error } = await supabase
-      .from("links")
-      .select("id")
-      .eq("short_code", shortCode)
-      .single();
-
-    // If error means no record found, which means it's unique
-    return !!error;
-  } catch {
-    return true; // Assume unique if error occurs
-  }
+  // limit(1) instead of single(): "not found" is an answer, not an error response.
+  const { data, error } = await supabase.from("links").select("id").eq("short_code", shortCode).limit(1);
+  if (error) throw error;
+  return (data?.length ?? 0) === 0;
 }
 
 /**
