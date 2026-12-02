@@ -36,7 +36,27 @@ describe("loadAuthorizedProject rate limit", () => {
     expect((await loadAuthorizedProject(request("203.0.113.7"), "y")).response?.status).toBe(404);
   });
 
-  it("self-hosted without a trusted proxy, made-up forwarding headers do not open a new bucket", async () => {
+  it("self-hosted without a trusted proxy, each forwarding header is its own bucket", async () => {
+    const { loadAuthorizedProject, PUBLIC_REPORT_RATE_LIMIT } = await freshModule();
+    // nginx in front sets X-Real-IP: one heavy reader only uses up their own bucket.
+    const request = (ip: string) =>
+      new Request("http://localhost/api/public/projects/x", { headers: { "x-real-ip": ip } });
+
+    for (let i = 0; i < PUBLIC_REPORT_RATE_LIMIT; i += 1) {
+      expect((await loadAuthorizedProject(request("49.36.1.1"), "x")).response?.status).toBe(404);
+    }
+    // Over the limit, many more times: none of it reaches the shared ceiling.
+    for (let i = 0; i < 3000; i += 1) {
+      expect((await loadAuthorizedProject(request("49.36.1.1"), "x")).response?.status).toBe(429);
+    }
+    expect((await loadAuthorizedProject(request("49.36.1.2"), "x")).response?.status).toBe(404);
+    const forwarded = new Request("http://localhost/api/public/projects/x", {
+      headers: { "x-forwarded-for": "198.51.100.1, 49.36.1.3" },
+    });
+    expect((await loadAuthorizedProject(forwarded, "x")).response?.status).toBe(404);
+  });
+
+  it("self-hosted without a trusted proxy, made-up headers never get past the per-report ceiling", async () => {
     const { loadAuthorizedProject, PUBLIC_REPORT_SHARED_RATE_LIMIT } = await freshModule();
     // A different made-up address on every request.
     const request = (i: number) =>
@@ -53,8 +73,12 @@ describe("loadAuthorizedProject rate limit", () => {
     for (let i = 0; i < 5; i += 1) {
       const limited = await loadAuthorizedProject(request(100_000 + i), "x");
       expect(limited.response?.status).toBe(429);
+      expect(Number(limited.response?.headers.get("Retry-After"))).toBeGreaterThan(0);
     }
-    // The bucket is per report.
+    // Requests without any address share the same ceiling.
+    const bare = new Request("http://localhost/api/public/projects/x");
+    expect((await loadAuthorizedProject(bare, "x")).response?.status).toBe(429);
+    // The ceiling is per report.
     expect((await loadAuthorizedProject(request(1), "y")).response?.status).toBe(404);
   });
 
@@ -75,5 +99,19 @@ describe("loadAuthorizedProject rate limit", () => {
       headers: { "x-forwarded-for": "49.36.1.6" },
     });
     expect((await loadAuthorizedProject(otherVisitor, "x")).response?.status).toBe(404);
+  });
+
+  it("with a trusted proxy, visitors are not counted against the per-report ceiling", async () => {
+    vi.stubEnv("TRUSTED_PROXY_HOPS", "1");
+    const { loadAuthorizedProject, PUBLIC_REPORT_SHARED_RATE_LIMIT, PUBLIC_REPORT_RATE_LIMIT } = await freshModule();
+    const visitors = Math.ceil(PUBLIC_REPORT_SHARED_RATE_LIMIT / PUBLIC_REPORT_RATE_LIMIT) + 1;
+    for (let v = 0; v < visitors; v += 1) {
+      const request = new Request("http://localhost/api/public/projects/x", {
+        headers: { "x-forwarded-for": `49.36.2.${v}` },
+      });
+      for (let i = 0; i < PUBLIC_REPORT_RATE_LIMIT; i += 1) {
+        expect((await loadAuthorizedProject(request, "x")).response?.status).toBe(404);
+      }
+    }
   });
 });

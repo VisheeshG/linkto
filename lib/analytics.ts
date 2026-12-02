@@ -179,9 +179,10 @@ function forwardedForHop(headers: Headers, hops: number): string | null {
  *    the right, the right-most address the client did not write.
  * 4. Anything else (self-hosted without that setting, local `next start`):
  *    null. `x-real-ip` and `x-forwarded-for` are then whatever the client
- *    sent, so they are not read: a visitor could otherwise pick a new address
- *    for every request and slip past the per-visitor limits, the click burst
- *    rule and unique-visitor counts.
+ *    sent, so they are not believed here: a visitor could otherwise pick a
+ *    new address for every request and inflate unique-visitor counts, choose
+ *    their own location or slip past the click burst rule. Rate limits use
+ *    getRateLimitClientFromRequest, which still buckets by those headers.
  *
  * Values that are not IP addresses are skipped.
  */
@@ -213,4 +214,65 @@ export function getClientIpFromRequest(
   }
 
   return null;
+}
+
+/** True when the deployment names a source of the client IP it can trust. */
+export function hasTrustedIpSource(env: Env = process.env): boolean {
+  return env.TRUST_CLOUDFLARE_HEADERS === "1" || !!env.VERCEL || trustedProxyHops(env) > 0;
+}
+
+/**
+ * The address a self-hosted deployment without a trusted proxy setting most
+ * likely received from its reverse proxy, or null. `x-real-ip` first: it is a
+ * single value that proxies set rather than append to (nginx:
+ * `proxy_set_header X-Real-IP $remote_addr`). Then the RIGHT-most
+ * `x-forwarded-for` entry, the one the nearest proxy appended: with nginx's
+ * `$proxy_add_x_forwarded_for` it is the real address, while the left-most
+ * entry is always whatever the client wrote. Without a proxy both headers are
+ * client-written; that is why the result is only a bucketing key.
+ */
+function untrustedHeaderIp(headers: Headers): string | null {
+  const realIp = normalizeIp(headers.get("x-real-ip"));
+  if (realIp) return realIp;
+  const forwarded = (headers.get("x-forwarded-for") ?? "")
+    .split(",")
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== "");
+  return normalizeIp(forwarded[forwarded.length - 1]);
+}
+
+let warnedUntrustedClientIp = false;
+
+/**
+ * Who to count a request against for rate limits.
+ *
+ * - `trusted: true`: the address from getClientIpFromRequest. Configured
+ *   deployments (Vercel, TRUST_CLOUDFLARE_HEADERS, TRUSTED_PROXY_HOPS) never
+ *   look at any other header, so made-up headers still open no new bucket.
+ * - `trusted: false` with an `ip`: no trusted source is configured, so the
+ *   client-supplied `x-real-ip` / right-most `x-forwarded-for` is used as a
+ *   key anyway. Behind an nginx that sets those headers this is one bucket per
+ *   real visitor; a client that forges them can spread its requests over many
+ *   buckets, so every caller also enforces a per-report ceiling that ignores
+ *   the address entirely. Never store this address or geolocate it.
+ * - `ip: null`: no usable address at all (or a trusted source is configured
+ *   but its header is missing, e.g. the origin was reached directly).
+ */
+export function getRateLimitClientFromRequest(
+  request: Request,
+  env: Env = process.env
+): { ip: string | null; trusted: boolean } {
+  const trustedIp = getClientIpFromRequest(request, env);
+  if (trustedIp) return { ip: trustedIp, trusted: true };
+  if (hasTrustedIpSource(env)) return { ip: null, trusted: false };
+
+  if (!warnedUntrustedClientIp && env.NODE_ENV === "production") {
+    warnedUntrustedClientIp = true;
+    console.warn(
+      "No trusted client IP source is configured, so rate limits key on the X-Real-IP / X-Forwarded-For " +
+        "headers as sent, which a client can forge (per-report ceilings still apply), and clicks are stored " +
+        "without an IP. Behind a reverse proxy, set TRUSTED_PROXY_HOPS (see .env.example)."
+    );
+  }
+  return { ip: untrustedHeaderIp(request.headers), trusted: false };
 }

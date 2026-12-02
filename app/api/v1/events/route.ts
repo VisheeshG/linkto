@@ -8,7 +8,7 @@ import {
   type NormalizedEvent,
   type RecordStatus,
 } from "@/lib/conversion-events";
-import { getClientIpFromRequest } from "@/lib/analytics";
+import { getRateLimitClientFromRequest } from "@/lib/analytics";
 import { RateLimiter } from "@/lib/rate-limit";
 import {
   findSiteByPublicKey,
@@ -147,10 +147,12 @@ export async function POST(request: NextRequest) {
       const limit = serverLimiter.hit(site.id);
       if (!limit.allowed) return tooManyRequests(limit.retryAfterSeconds);
     } else {
-      // Per visitor IP; skipped when the platform does not tell us the IP.
-      const ip = getClientIpFromRequest(request);
-      if (ip) {
-        const limit = browserLimiter.hit(ip);
+      // Per visitor IP; skipped when no address is known. Without a trusted
+      // proxy setting the key is the forwarding header as sent: a forger can
+      // escape it (as when it is skipped), an honest visitor cannot.
+      const client = getRateLimitClientFromRequest(request);
+      if (client.ip) {
+        const limit = browserLimiter.hit(client.trusted ? client.ip : `untrusted:${client.ip}`);
         if (!limit.allowed) return tooManyRequests(limit.retryAfterSeconds);
       }
       const publicKey = (body as { site?: unknown } | null)?.site;

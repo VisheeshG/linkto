@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as bcrypt from "bcryptjs";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
-import { getClientIpFromRequest } from "@/lib/analytics";
+import { getRateLimitClientFromRequest } from "@/lib/analytics";
 import {
   ATTEMPT_WINDOW_MINUTES,
   hashClient,
@@ -38,8 +38,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Project not found" }, { status: 404 });
     }
 
-    const clientHash = hashClient(getClientIpFromRequest(request));
-    if (await isRateLimited(admin, project.id, clientHash)) {
+    // Per-client key: the trusted address, or without a trusted proxy setting
+    // the X-Real-IP / X-Forwarded-For as sent (forgeable, which is why
+    // isRateLimited also enforces a per-project ceiling).
+    const client = getRateLimitClientFromRequest(request);
+    const clientHash = hashClient(client.ip);
+    if (await isRateLimited(admin, project.id, client.ip ? clientHash : null)) {
       return NextResponse.json(
         {
           valid: false,
