@@ -51,6 +51,13 @@ export type LinkRowsProps = {
   brandSlug?: string | null;
   /** Rows shown before "Show more" (default 50). */
   pageSize?: number;
+  /**
+   * How many rows are shown, when the caller keeps it (so it survives the
+   * list being unmounted, e.g. a visit to a link and back). Leave out to let
+   * the list keep it.
+   */
+  limit?: number;
+  onLimitChange?: (limit: number) => void;
   /** Clock for relative times (lets the page tick). */
   now?: number;
   /** Show the 30-day sparkline column (needs `trend` in stats). Default true. */
@@ -136,21 +143,21 @@ export function LinkRows({
   projectSlug,
   brandSlug = null,
   pageSize = 50,
+  limit: controlledLimit,
+  onLimitChange,
   now,
   showTrend = true,
   className,
 }: LinkRowsProps) {
-  const [limit, setLimit] = useState(pageSize);
+  const [ownLimit, setOwnLimit] = useState(pageSize);
+  const limit = controlledLimit ?? ownLimit;
+  const setLimit = (next: number) => (onLimitChange ? onLimitChange(next) : setOwnLimit(next));
   const [pendingDelete, setPendingDelete] = useState<Link | null>(null);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const keepOpen = useRef(false);
   const listRef = useRef<HTMLUListElement>(null);
   const firstNewRef = useRef<number | null>(null);
 
-  // A shorter list (search, filter) starts again from the first page.
-  useEffect(() => {
-    if (links.length <= pageSize) setLimit(pageSize);
-  }, [links.length, pageSize]);
 
   // After "Show more", move focus to the first new row so keyboard users continue there.
   useEffect(() => {
@@ -286,7 +293,8 @@ export function LinkRows({
               )}
 
               {actions && (
-                <div className="relative z-10 col-start-2 row-start-2 flex shrink-0 items-center justify-end gap-1 max-sm:-mr-1.5">
+                // An open menu must sit above the next rows' actions (each row's actions are their own layer).
+                <div className="relative z-10 col-start-2 row-start-2 flex shrink-0 items-center justify-end gap-1 has-[[aria-expanded=true]]:z-30 max-sm:-mr-1.5">
                   {actions.onCreatorLinks && (
                     <>
                       <Button
@@ -366,7 +374,7 @@ export function LinkRows({
             size="sm"
             onClick={() => {
               firstNewRef.current = limit;
-              setLimit((current) => current + pageSize);
+              setLimit(limit + pageSize);
             }}
           >
             Show {formatNumber(Math.min(remaining, pageSize))} more

@@ -69,6 +69,7 @@ const SHARED: SWRConfiguration = {
 };
 
 const SORTS: LinkSort[] = ["clicks", "recent", "newest", "name"];
+const ROW_PAGE = 50;
 
 function errorMessage(error: unknown, fallback: string): string {
   if (error && typeof error === "object" && "message" in error) {
@@ -167,6 +168,9 @@ function ProjectDetailsContent({ project, onProjectUpdated }: ProjectDetailsProp
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<LinkSort>("clicks");
   const [platform, setPlatform] = useState<string | null>(null);
+  const [rowLimit, setRowLimit] = useState(ROW_PAGE);
+  // A new search or filter starts again from the first page.
+  useEffect(() => setRowLimit(ROW_PAGE), [query, platform]);
   const listScroll = useRef<number | null>(null);
   const wasSelected = useRef(false);
 
@@ -199,11 +203,12 @@ function ProjectDetailsContent({ project, onProjectUpdated }: ProjectDetailsProp
     const isSelected = Boolean(selectedLink);
     if (wasSelected.current && !isSelected && listScroll.current !== null) {
       const y = listScroll.current;
-      window.scrollTo(0, y);
+      // "instant": the page scrolls smoothly by default, which a restore must not do.
+      window.scrollTo({ top: y, behavior: "instant" });
       // Again after the browser's own scroll handling for history navigation.
-      window.requestAnimationFrame(() => window.scrollTo(0, y));
+      window.requestAnimationFrame(() => window.scrollTo({ top: y, behavior: "instant" }));
     }
-    if (isSelected && !wasSelected.current) window.scrollTo(0, 0);
+    if (isSelected && !wasSelected.current) window.scrollTo({ top: 0, behavior: "instant" });
     wasSelected.current = isSelected;
   }, [selectedLink]);
 
@@ -212,6 +217,11 @@ function ProjectDetailsContent({ project, onProjectUpdated }: ProjectDetailsProp
   const [showNewLink, setShowNewLink] = useState(false);
   const [editingLink, setEditingLink] = useState<Link | null>(null);
   const [creatorLinksFor, setCreatorLinksFor] = useState<Link | null>(null);
+  // The dialog stays mounted after closing so it can return focus to the button that opened it.
+  const [creatorLinksLink, setCreatorLinksLink] = useState<Link | null>(null);
+  useEffect(() => {
+    if (creatorLinksFor) setCreatorLinksLink(creatorLinksFor);
+  }, [creatorLinksFor]);
   const [showEditProject, setShowEditProject] = useState(false);
   const [showShare, setShowShare] = useState(false);
   const [origin, setOrigin] = useState("");
@@ -364,11 +374,11 @@ function ProjectDetailsContent({ project, onProjectUpdated }: ProjectDetailsProp
         onSubmit={(values) => (editingLink ? updateLink(editingLink, values) : Promise.resolve(true as const))}
         onOpenExisting={openLink}
       />
-      {creatorLinksFor && (
+      {(creatorLinksFor ?? creatorLinksLink) && (
         <CreatorLinksDialog
-          open
+          open={creatorLinksFor !== null}
           onClose={() => setCreatorLinksFor(null)}
-          link={creatorLinksFor}
+          link={(creatorLinksFor ?? creatorLinksLink)!}
           projectSlug={project.slug}
           brandSlug={brandSlug}
         />
@@ -591,6 +601,9 @@ function ProjectDetailsContent({ project, onProjectUpdated }: ProjectDetailsProp
               projectSlug={project.slug}
               brandSlug={brandSlug}
               now={now}
+              pageSize={ROW_PAGE}
+              limit={rowLimit}
+              onLimitChange={setRowLimit}
               actions={{
                 onCreatorLinks: setCreatorLinksFor,
                 onEdit: setEditingLink,
