@@ -1,5 +1,6 @@
 "use client";
 
+import { describeLoadFailure, describeSaveFailure } from "@/lib/describe-error";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import NextLink from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -74,13 +75,7 @@ const SHARED: SWRConfiguration = {
 const SORTS: LinkSort[] = ["clicks", "recent", "newest", "name"];
 const ROW_PAGE = 50;
 
-function errorMessage(error: unknown, fallback: string): string {
-  if (error && typeof error === "object" && "message" in error) {
-    const text = (error as { message?: unknown }).message;
-    if (typeof text === "string" && text) return text;
-  }
-  return fallback;
-}
+const errorMessage = describeSaveFailure;
 
 /** Re-renders every `ms` so relative times ("2m ago") stay true. */
 function useNow(ms: number): number {
@@ -441,12 +436,12 @@ function ProjectDetailsContent({ project, onProjectUpdated }: ProjectDetailsProp
         <AppPage crumbs={[...crumbs, { label: project.name, href: pathname }]}>
           <ErrorState
             title="Couldn't load this link"
-            message={errorMessage(linksQuery.error, "Check your connection and try again.")}
+            message={describeLoadFailure(linksQuery.error)}
             onRetry={() => void linksQuery.mutate()}
           />
         </AppPage>
       ) : (
-        <PageSkeleton label="Loading link" />
+        <PageSkeleton label="Loading link" variant="analytics" />
       );
     }
     return (
@@ -522,7 +517,7 @@ function ProjectDetailsContent({ project, onProjectUpdated }: ProjectDetailsProp
     body = (
       <ErrorState
         title="Couldn't load this project's links"
-        message={errorMessage(linksQuery.error, "Check your connection and try again.")}
+        message={describeLoadFailure(linksQuery.error)}
         onRetry={() => void linksQuery.mutate()}
       />
     );
@@ -635,6 +630,8 @@ function ProjectDetailsContent({ project, onProjectUpdated }: ProjectDetailsProp
               stats={rowStats && stats ? rowStats : undefined}
               statsUnavailable={statsFailed}
               clicksNoun={hideBots ? "genuine clicks" : "clicks"}
+              countPeriod="all time"
+              trendDays={PROJECT_TREND_DAYS}
               projectSlug={project.slug}
               brandSlug={brandSlug}
               now={now}
@@ -659,7 +656,7 @@ function ProjectDetailsContent({ project, onProjectUpdated }: ProjectDetailsProp
         {statsFailed ? (
           <ErrorState
             title="Click totals could not be loaded"
-            message={errorMessage(statsQuery.error, "Check your connection and try again.")}
+            message={describeLoadFailure(statsQuery.error)}
             onRetry={() => void statsQuery.mutate()}
             className="mb-4"
           />
@@ -785,7 +782,7 @@ function LinkRowsSkeleton() {
 
 export function ProjectDetails({ project, onProjectUpdated }: ProjectDetailsProps) {
   return (
-    <Suspense fallback={<PageSkeleton label="Loading project" />}>
+    <Suspense fallback={<PageSkeleton label="Loading project" variant="project" />}>
       <ProjectDetailsContent project={project} onProjectUpdated={onProjectUpdated} />
     </Suspense>
   );

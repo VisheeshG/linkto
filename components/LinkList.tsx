@@ -7,7 +7,7 @@ import type { Link } from "@/lib/supabase";
 import { buildTrackingUrlTemplate } from "@/lib/tracking-url";
 import { canOpenInNativeApp } from "@/lib/mobile-app-redirect";
 import { splitDestination } from "@/lib/link-platforms";
-import { formatCompact, formatNumber, formatRelative } from "@/lib/format";
+import { formatNumber, formatRelative } from "@/lib/format";
 import { expiryState, type LinkRowStats } from "@/components/project/project-data";
 import {
   Badge,
@@ -62,6 +62,13 @@ export type LinkRowsProps = {
   now?: number;
   /** Show the 30-day sparkline column (needs `trend` in stats). Default true. */
   showTrend?: boolean;
+  /**
+   * Adds a header row naming the columns; the period the counts cover goes
+   * under the count title ("all time"). Leave out for no header.
+   */
+  countPeriod?: string;
+  /** Days the sparkline covers, for its column title. */
+  trendDays?: number;
   className?: string;
 };
 
@@ -153,6 +160,8 @@ export function LinkRows({
   onLimitChange,
   now,
   showTrend = true,
+  countPeriod,
+  trendDays = 30,
   className,
 }: LinkRowsProps) {
   const [ownLimit, setOwnLimit] = useState(pageSize);
@@ -187,13 +196,37 @@ export function LinkRows({
 
   const select = (link: Link) => onSelectLink?.(link);
 
+  const countTitle = clicksNoun.charAt(0).toUpperCase() + clicksNoun.slice(1);
+  // The actions column has a fixed width so the header can line up with it.
+  const actionsWidth = actions ? (actions.onCreatorLinks ? "sm:w-[4.25rem] lg:w-[10.5rem]" : "sm:w-8") : "";
+
   return (
     <>
+      {countPeriod && (
+        <div
+          aria-hidden
+          className="flex items-end gap-3 border-b border-slate-100 bg-slate-50 px-4 py-1.5 text-xs font-medium leading-4 text-slate-500 sm:gap-4 sm:px-5"
+        >
+          <span className="hidden w-24 shrink-0 sm:block">Platform</span>
+          <span className="min-w-0 flex-1">Link</span>
+          <span className="shrink-0 text-right sm:w-28">
+            {countTitle}
+            <span className="block font-normal">
+              {countPeriod}
+              <span className="hidden sm:inline"> · last click</span>
+            </span>
+          </span>
+          {showTrend && <span className="hidden w-20 shrink-0 text-right md:block">Last {trendDays} days</span>}
+          {actions && <span className={cn("hidden shrink-0 sm:block", actionsWidth)} />}
+        </div>
+      )}
       <ul ref={listRef} className={cn("divide-y divide-slate-100", className)}>
         {visible.map((link) => {
           const row = stats?.[link.id];
           const count = row?.clicks ?? 0;
-          const countText = `${formatNumber(count)} ${count === 1 ? clicksNoun.replace(/s$/, "") : clicksNoun}`;
+          const countText = `${formatNumber(count)} ${count === 1 ? clicksNoun.replace(/s$/, "") : clicksNoun}${
+            countPeriod ? `, ${countPeriod}` : ""
+          }`;
           const href = hrefForLink?.(link);
           const titleClass =
             "block min-w-0 truncate text-left text-sm font-medium text-slate-900 outline-none after:absolute after:inset-0 after:content-[''] hover:text-primary-700 focus-visible:after:rounded-md focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-primary-500";
@@ -258,16 +291,12 @@ export function LinkRows({
                 />
               </div>
 
-              <div className="col-start-2 row-start-1 shrink-0 text-right sm:w-24">
+              <div className={cn("col-start-2 row-start-1 shrink-0 text-right", countPeriod ? "sm:w-28" : "sm:w-24")}>
                 {stats ? (
                   <>
+                    {/* The exact count at every width: rounding on phones only made the two views disagree. */}
                     <p className="text-sm font-semibold tabular-nums text-slate-900" title={countText}>
-                      <span aria-hidden className="sm:hidden">
-                        {formatCompact(count)}
-                      </span>
-                      <span aria-hidden className="hidden sm:inline">
-                        {formatNumber(count)}
-                      </span>
+                      <span aria-hidden>{formatNumber(count)}</span>
                       <span className="sr-only">{countText}</span>
                     </p>
                     <p className="hidden truncate text-xs leading-5 sm:block">
@@ -298,7 +327,12 @@ export function LinkRows({
 
               {actions && (
                 // An open menu must sit above the next rows' actions (each row's actions are their own layer).
-                <div className="relative z-10 col-start-2 row-start-2 flex shrink-0 items-center justify-end gap-1 has-[[aria-expanded=true]]:z-30 max-sm:-mr-1.5">
+                <div
+                  className={cn(
+                    "relative z-10 col-start-2 row-start-2 flex shrink-0 items-center justify-end gap-1 has-[[aria-expanded=true]]:z-30 max-sm:-mr-1.5",
+                    actionsWidth
+                  )}
+                >
                   {actions.onCreatorLinks && (
                     <>
                       <Button

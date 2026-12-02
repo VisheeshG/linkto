@@ -17,7 +17,7 @@ export default function IntegrationRoute() {
   }, [loading, user, router]);
 
   if (loading || !user) {
-    return <PageSkeleton label="Loading conversion tracking" />;
+    return <PageSkeleton label="Loading conversion tracking" variant="list" />;
   }
 
   return <IntegrationPage userId={user.id} />;

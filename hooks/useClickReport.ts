@@ -12,7 +12,7 @@ import {
 import { loadConversions } from "@/lib/conversion-source";
 import { buildFunnel, type ConversionData, type Funnel } from "@/lib/conversions";
 import { toAnalyticsDateKey } from "@/lib/analytics-time";
-import { describeError } from "@/lib/describe-error";
+import { OFFLINE_TEXT, describeError, isNetworkError } from "@/lib/describe-error";
 import { filtersKey } from "@/lib/click-filters";
 
 /** How often a view that includes today asks again, and the least time between two focus refreshes. */
@@ -33,10 +33,8 @@ export function describeLoadError(error: unknown): string {
   const status = (error as { status?: unknown } | null)?.status;
   if (status === 401 || status === 403) return "This report is locked. Reload the page and enter its password again.";
   if (status === 429) return "This report was opened too often in the last minute. Wait a minute and try again.";
+  if (isNetworkError(error)) return OFFLINE_TEXT;
   const text = describeError(error);
-  if (/failed to fetch|networkerror|load failed/i.test(text)) {
-    return "Linkto could not be reached. Check your connection and try again.";
-  }
   // "Failed to load report (500)" and the like say nothing a reader can act on.
   if (text === "unknown error" || /^Failed to load .* \(\d+\)$/.test(text)) {
     return "Something went wrong while loading. Try again.";

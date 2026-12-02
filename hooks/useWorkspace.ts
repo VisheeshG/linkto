@@ -5,6 +5,7 @@
 // brand → dashboard renders from memory, and creating, renaming, moving or
 // deleting something updates that copy instead of loading everything again.
 
+import { describeLoadFailure, describeSaveFailure } from "@/lib/describe-error";
 import { useCallback, useMemo } from "react";
 import useSWR, { useSWRConfig, type SWRConfiguration } from "swr";
 import { useAuth } from "@/contexts/AuthContext";
@@ -60,14 +61,7 @@ const SHARED: SWRConfiguration = {
   focusThrottleInterval: 60_000,
 };
 
-function message(error: unknown, fallback: string): string {
-  if (error instanceof Error && error.message) return error.message;
-  if (error && typeof error === "object" && "message" in error) {
-    const text = (error as { message?: unknown }).message;
-    if (typeof text === "string" && text) return text;
-  }
-  return fallback;
-}
+const message = describeSaveFailure;
 
 const isUniqueViolation = (error: unknown): error is { code: string; message: string; details?: string } =>
   Boolean(error && typeof error === "object" && (error as { code?: unknown }).code === "23505");
@@ -578,9 +572,9 @@ export function useWorkspace() {
     /** Link counts and click totals have not arrived yet (first visit only). */
     statsLoading: Boolean(userId) && (!links || !statsQuery.data) && !statsError && !structureError,
     /** Brands or projects could not be loaded and nothing is cached. */
-    error: structureError ? message(structureError, "Your brands and projects could not be loaded.") : null,
+    error: structureError ? describeLoadFailure(structureError) : null,
     /** Links or their click totals could not be loaded and nothing is cached. */
-    statsError: statsError ? message(statsError, "Click totals could not be loaded.") : null,
+    statsError: statsError ? describeLoadFailure(statsError) : null,
     /** When the click totals on screen were loaded (ms since epoch). */
     updatedAt: statsQuery.data?.loadedAt ?? null,
     isRefreshing:

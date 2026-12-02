@@ -16,6 +16,7 @@ import {
   useWorkspace,
 } from "@/hooks/useWorkspace";
 import { BarList, ClicksOverTimeCard } from "@/components/charts";
+import { getAnalyticsTimeZone } from "@/lib/analytics-time";
 import {
   Button,
   Delta,
@@ -131,7 +132,15 @@ export function Dashboard() {
 
   const firstName = firstNameOf(user?.user_metadata?.full_name);
   const today = useMemo(
-    () => new Date(now).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long", year: "numeric" }),
+    // In the report time zone, like the chart and "today" below it, not the browser's.
+    () =>
+      new Date(now).toLocaleDateString(undefined, {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: getAnalyticsTimeZone(),
+      }),
     // The date only changes at midnight; `now` ticks often enough to catch it.
     [now]
   );
@@ -141,7 +150,8 @@ export function Dashboard() {
     () => buildProjectRows(projects, brands, summary, hideBots),
     [projects, brands, summary, hideBots]
   );
-  const top = useMemo(() => topProjects(rows, 8), [rows]);
+  // Every project with clicks: the card shows the first eight, "View all" the rest.
+  const top = useMemo(() => topProjects(rows, rows.length), [rows]);
   const chartData = useMemo(
     () => summary.trendDates.map((date, i) => ({ date, value: metrics.trend[i] ?? 0 })),
     [summary.trendDates, metrics.trend]
@@ -330,7 +340,8 @@ export function Dashboard() {
                           href: `/dashboard/${row.project.id}`,
                         }))}
                         total={metrics.last30}
-                        limit={6}
+                        // Eight rows fill the card next to the 30-day chart.
+                        limit={8}
                         valueLabel={hideBots ? "genuine clicks" : "clicks"}
                         emptyText="No clicks in the last 30 days"
                       />
