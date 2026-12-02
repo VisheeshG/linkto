@@ -9,6 +9,7 @@ export type AuthMessageCode =
   | "invalid_credentials"
   | "email_taken"
   | "weak_password"
+  | "same_password"
   | "rate_limited"
   | "email_not_confirmed"
   | "invalid_email"
@@ -41,6 +42,15 @@ export function describeAuthError(error: ErrorLike, mode: "signin" | "signup"): 
       field: "email",
       code: "email_taken",
       message: "An account with this email already exists.",
+    };
+  }
+  // Checked before weak passwords: its message ("New password should be
+  // different from the old password.") also contains "password should".
+  if (code === "same_password" || message.includes("different from the old password")) {
+    return {
+      field: "password",
+      code: "same_password",
+      message: "That is your current password. Choose a new one.",
     };
   }
   if (code === "weak_password" || message.includes("password should")) {

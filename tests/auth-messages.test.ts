@@ -27,6 +27,14 @@ describe("describeAuthError", () => {
     expect(m.message).toMatch(/at least 6 characters/);
   });
 
+  it("says when the new password is the current one, not that it is too short", () => {
+    const sent = { code: "same_password", message: "New password should be different from the old password." };
+    expect(describeAuthError(sent, "signup")).toMatchObject({ field: "password", code: "same_password" });
+    expect(describeAuthError(sent, "signup").message).not.toMatch(/longer/);
+    // Older servers send only the message.
+    expect(describeAuthError({ message: sent.message }, "signup").code).toBe("same_password");
+  });
+
   it("recognises rate limits by status or code", () => {
     expect(describeAuthError({ status: 429, message: "Request rate limit reached" }, "signin").code).toBe("rate_limited");
     expect(describeAuthError({ code: "over_email_send_rate_limit", message: "x" }, "signup").code).toBe("rate_limited");
