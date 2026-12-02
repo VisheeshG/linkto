@@ -219,7 +219,7 @@ export function NewProjectDialog({
 
         <UrlPreview brandSlug={brandSlug} projectSlug={slug.trim().toLowerCase() || "…"} />
 
-        <Field label="Description" optional>
+        <Field label="Description" optional hint="A note for you and your team. Clients don't see it on the shared report.">
           <Textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} maxLength={300} />
         </Field>
       </form>

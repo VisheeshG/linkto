@@ -5,7 +5,8 @@ import { useParams } from "next/navigation";
 import useSWR from "swr";
 import { SearchX } from "lucide-react";
 import { Analytics } from "@/components/Analytics";
-import { EmptyState, ErrorState } from "@/components/ui";
+import Link from "next/link";
+import { EmptyState, ErrorState, buttonClasses } from "@/components/ui";
 import { PublicShell } from "@/components/public/PublicShell";
 import { ReportPasswordGate, type PasswordCheck } from "@/components/public/ReportPasswordGate";
 import { ReportSkeleton, SharedReport } from "@/components/public/SharedReport";
@@ -125,6 +126,16 @@ export default function SharedReportPage() {
           icon={SearchX}
           title="Report not found"
           description="The link may be mistyped or cut short, or the report is no longer shared. Ask the person who sent it for a fresh link."
+          action={
+            <div className="flex flex-wrap justify-center gap-2">
+              <Link href="/" className={buttonClasses({ variant: "secondary" })}>
+                What is Linkto?
+              </Link>
+              <Link href="/login" className={buttonClasses({ variant: "ghost" })}>
+                Sign in to your reports
+              </Link>
+            </div>
+          }
           className="mt-4 sm:mt-10"
         />
       </PublicShell>

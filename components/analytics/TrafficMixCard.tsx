@@ -1,7 +1,7 @@
 import { Card, CardHeader, cn } from "@/components/ui";
 import { SegmentedBar } from "@/components/charts";
 import type { ClickReport } from "@/lib/click-report";
-import { TRAFFIC_TYPE_LABELS, TRAFFIC_TYPES } from "@/lib/bot-detection";
+import { TRAFFIC_TYPE_LABELS, TRAFFIC_TYPES, groupBotReasons } from "@/lib/bot-detection";
 import { formatNumber, formatShare } from "@/lib/format";
 
 /**
@@ -20,6 +20,7 @@ export function TrafficMixCard({
   className?: string;
 }) {
   const flagged = traffic.total - traffic.human;
+  const reasons = groupBotReasons(traffic.reasons);
   return (
     <Card className={cn("print-avoid-break", className)}>
       <CardHeader
@@ -42,17 +43,15 @@ export function TrafficMixCard({
         />
         <div className={cn("mt-5 border-t border-slate-100 pt-4", wide && "lg:mt-0 lg:border-t-0 lg:pt-0")}>
           <h3 className="mb-2 text-xs font-medium text-slate-500">Why clicks were flagged</h3>
-          {traffic.reasons.length === 0 ? (
+          {reasons.length === 0 ? (
             <p className="text-13 text-slate-500">
               {flagged > 0 ? "No reason was recorded for the flagged clicks." : "No click was flagged in this range."}
             </p>
           ) : (
             <ul className="space-y-1.5">
-              {traffic.reasons.map((reason) => (
+              {reasons.map((reason) => (
                 <li key={reason.label} className="flex items-baseline justify-between gap-3 text-13">
-                  <span className="min-w-0 truncate text-slate-700" title={reason.label}>
-                    {reason.label}
-                  </span>
+                  <span className="min-w-0 text-slate-700">{reason.label}</span>
                   <span className="shrink-0 tabular-nums text-slate-900">{formatNumber(reason.clicks)}</span>
                 </li>
               ))}

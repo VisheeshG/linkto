@@ -39,7 +39,7 @@ import {
   cn,
 } from "@/components/ui";
 import { supabase, type TrackingSite } from "@/lib/supabase";
-import { describeError } from "@/lib/describe-error";
+import { describeError, describeLoadFailure } from "@/lib/describe-error";
 import { formatRelative } from "@/lib/format";
 import { PLACEHOLDER_SECRET_KEY, integrationPlatforms, testModeUrl } from "@/lib/integration-snippets";
 import { PlatformSteps } from "./PlatformSteps";
@@ -78,7 +78,7 @@ async function loadSites(): Promise<TrackingSite[]> {
     .from("tracking_sites")
     .select(SITE_COLUMNS)
     .order("created_at", { ascending: true });
-  if (error) throw new SitesLoadError(describeError(error), isMissingSchema(error));
+  if (error) throw new SitesLoadError(describeLoadFailure(error), isMissingSchema(error));
   return (data as TrackingSite[]) ?? [];
 }
 
@@ -127,7 +127,7 @@ export function IntegrationPage({ userId }: { userId: string }) {
     dedupingInterval: 2000,
     shouldRetryOnError: false,
   });
-  const loadError = error instanceof SitesLoadError ? error : error ? new SitesLoadError(describeError(error), false) : null;
+  const loadError = error instanceof SitesLoadError ? error : error ? new SitesLoadError(describeLoadFailure(error), false) : null;
   const notMigrated = !!loadError?.notMigrated;
 
   const [showNew, setShowNew] = useState(false);
@@ -556,7 +556,12 @@ function SetupStep({
   return (
     <li className="relative flex gap-3 py-2" aria-current={current ? "step" : undefined}>
       {/* The rail between step markers. */}
-      {!last && <span aria-hidden className="absolute bottom-0 left-3 top-10 w-px -translate-x-1/2 bg-slate-200" />}
+      {!last && (
+        <span
+          aria-hidden
+          className={cn("absolute bottom-0 left-3 top-10 w-px -translate-x-1/2 bg-slate-200", open && "max-sm:hidden")}
+        />
+      )}
       <span
         aria-hidden
         className={cn(
@@ -593,7 +598,8 @@ function SetupStep({
             />
           </button>
         </h3>
-        <div id={`${id}-panel`} hidden={!open} className="pb-3 pt-2">
+        {/* On phones an open step uses the card's full width; the marker column stays above it. */}
+        <div id={`${id}-panel`} hidden={!open} className="pb-3 pt-2 max-sm:-ml-9">
           {open && children}
         </div>
       </div>
@@ -638,7 +644,7 @@ function InstallStep({ site, origin, idBase }: { site: TrackingSite; origin: str
       <div>
         <p className="mb-3 text-13 font-medium text-slate-700">Doing it yourself? Pick the platform the website runs on.</p>
         {origin ? (
-          <PlatformSteps platforms={platforms} idPrefix={idBase} stepHeading="h4" />
+          <PlatformSteps platforms={platforms} idPrefix={idBase} stepHeading="h4" nested />
         ) : (
           <Skeleton className="h-40" />
         )}
@@ -870,15 +876,16 @@ function KeysSection({ site, onRotate }: { site: TrackingSite; onRotate: () => v
           <dt className="shrink-0 text-slate-500">Secret key</dt>
           <dd className="flex min-w-0 items-center gap-2">
             <code className="font-mono text-xs text-slate-800">lt_sec_••••{site.secret_key_hint}</code>
-            <Button variant="ghost" size="sm" onClick={onRotate} className="-my-1 px-2">
-              New secret key
+            <Button variant="secondary" size="sm" icon={RefreshCw} onClick={onRotate} className="-my-1">
+              Replace secret key
             </Button>
           </dd>
         </div>
       </dl>
       <p className="mt-1.5 text-xs text-slate-500">
         The site key is public and goes in the snippet. The secret key is shown once, when it is made; only the
-        website&apos;s server should have it.
+        website&apos;s server should have it. Replace it only if it leaked: the server must then switch to the new
+        key.
       </p>
     </section>
   );

@@ -32,6 +32,8 @@ export type ConversionsViewProps = {
   counts?: FunnelCounts;
   /** Location / device / post filters are active: they do not apply to conversions. */
   clickOnlyFiltersActive?: boolean;
+  /** Off where revenue is already a headline number above (the shared report). */
+  showRevenue?: boolean;
   loading?: boolean;
   refreshing?: boolean;
   error?: string | null;
@@ -89,6 +91,7 @@ export function ConversionsView({
   hideBots,
   counts,
   clickOnlyFiltersActive = false,
+  showRevenue = true,
   loading = false,
   refreshing = false,
   error,
@@ -120,7 +123,7 @@ export function ConversionsView({
         </p>
       )}
 
-      <StatGroup columns={4}>
+      <StatGroup columns={showRevenue ? 4 : 3}>
         <Stat label="Visits" value={totals.visits} hint={`${formatRate(totals.visits, totals.clicks)} of ${clicksNoun}`} />
         <Stat label="Signups" value={totals.signups} hint={`${formatRate(totals.signups, totals.clicks)} of ${clicksNoun}`} />
         <Stat
@@ -132,16 +135,18 @@ export function ConversionsView({
               : `${formatRate(totals.purchases, totals.clicks)} of ${clicksNoun}`
           }
         />
-        <Stat
-          label="Revenue"
-          value={formatRevenue(totals.revenue)}
-          title={formatRevenue(totals.revenue)}
-          hint={
-            totals.purchases
-              ? `${formatNumber(totals.purchases)} ${totals.purchases === 1 ? "purchase" : "purchases"}`
-              : "No purchases yet"
-          }
-        />
+        {showRevenue && (
+          <Stat
+            label="Revenue"
+            value={formatRevenue(totals.revenue)}
+            title={formatRevenue(totals.revenue)}
+            hint={
+              totals.purchases
+                ? `${formatNumber(totals.purchases)} ${totals.purchases === 1 ? "purchase" : "purchases"}`
+                : "No purchases yet"
+            }
+          />
+        )}
       </StatGroup>
 
       <Card className="print-avoid-break">

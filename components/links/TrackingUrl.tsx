@@ -1,5 +1,6 @@
 "use client";
 
+import { Fragment, type ReactNode } from "react";
 import { CopyButton, cn } from "@/components/ui";
 import { splitTrackingUrl } from "@/lib/creator-handles";
 
@@ -12,7 +13,28 @@ export type TrackingUrlProps = {
   copyable?: boolean;
   className?: string;
   size?: "sm" | "md";
+  /**
+   * Show the whole URL, wrapping after its slashes, instead of cutting the
+   * middle. For the one URL a panel is about (a preview, "Share this link");
+   * rows of many URLs keep the single-line form.
+   */
+  wrap?: boolean;
 };
+
+/** The text with a line-break opportunity after every "/". */
+function breakAfterSlashes(text: string): ReactNode {
+  const pieces = text.split("/");
+  return pieces.map((piece, i) => (
+    <Fragment key={i}>
+      {piece}
+      {i < pieces.length - 1 && (
+        <>
+          /<wbr />
+        </>
+      )}
+    </Fragment>
+  ));
+}
 
 /**
  * Compact tracking URL for rows and panels: host in gray, path in mono, and
@@ -21,9 +43,45 @@ export type TrackingUrlProps = {
  * the URL is cut first, so the creator and what follows stay readable; the
  * full URL is in the title.
  */
-export function TrackingUrl({ url, creator, copyable = false, className, size = "md" }: TrackingUrlProps) {
+export function TrackingUrl({ url, creator, copyable = false, className, size = "md", wrap = false }: TrackingUrlProps) {
   const parts = splitTrackingUrl(url, creator);
   const isReal = parts.creator !== null && !parts.placeholder;
+  const copy = copyable && (
+    <CopyButton
+      text={url}
+      iconOnly
+      variant="ghost"
+      label={isReal ? `Copy URL for ${parts.creator}` : "Copy tracking URL"}
+      className="shrink-0"
+    />
+  );
+
+  if (wrap) {
+    return (
+      <span className={cn("flex max-w-full min-w-0 items-center gap-1", className)}>
+        <span
+          translate="no"
+          className={cn(
+            "min-w-0 font-mono text-slate-700 [overflow-wrap:anywhere]",
+            size === "sm" ? "text-xs leading-5" : "text-13 leading-5"
+          )}
+        >
+          <span className="text-slate-500">{breakAfterSlashes(parts.host)}</span>
+          {breakAfterSlashes(parts.before)}
+          {parts.creator !== null &&
+            (parts.placeholder ? (
+              <span className="mx-px inline-block rounded border border-dashed border-slate-400 px-1 font-sans text-[0.92em] leading-[1.4] text-slate-600">
+                creator
+              </span>
+            ) : (
+              <span className="font-medium text-slate-900">{parts.creator}</span>
+            ))}
+          {parts.after && breakAfterSlashes(parts.after)}
+        </span>
+        {copy}
+      </span>
+    );
+  }
 
   return (
     <span className={cn("flex max-w-full min-w-0 items-center gap-1", className)}>
@@ -52,15 +110,7 @@ export function TrackingUrl({ url, creator, copyable = false, className, size = 
           ))}
         {parts.after && <span className="shrink-0">{parts.after}</span>}
       </span>
-      {copyable && (
-        <CopyButton
-          text={url}
-          iconOnly
-          variant="ghost"
-          label={isReal ? `Copy URL for ${parts.creator}` : "Copy tracking URL"}
-          className="shrink-0"
-        />
-      )}
+      {copy}
     </span>
   );
 }

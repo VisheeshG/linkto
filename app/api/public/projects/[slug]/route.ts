@@ -70,7 +70,7 @@ export async function GET(
         project: {
           id: project.id,
           name: project.name,
-          description: project.description,
+          // The description is the owner's own note; it is not part of the client report.
           slug: project.slug,
         },
         brandSlug: brandRes.data?.slug ?? null,

@@ -221,7 +221,7 @@ export function EditDetailsDialog({
             )}
           </div>
         )}
-        <Field label="Description" optional>
+        <Field label="Description" optional hint="A note for you and your team. Clients don't see it on the shared report.">
           <Textarea
             value={values.description}
             onChange={(e) => setValues((v) => ({ ...v, description: e.target.value }))}

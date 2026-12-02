@@ -17,12 +17,12 @@ export default function DashboardPage() {
   }, [loading, user, router]);
 
   if (loading || !user) {
-    return <PageSkeleton label="Loading dashboard" />;
+    return <PageSkeleton label="Loading dashboard" variant="dashboard" />;
   }
 
   // The dashboard reads ?new=project|brand (useSearchParams needs a boundary).
   return (
-    <Suspense fallback={<PageSkeleton label="Loading dashboard" />}>
+    <Suspense fallback={<PageSkeleton label="Loading dashboard" variant="dashboard" />}>
       <Dashboard />
     </Suspense>
   );

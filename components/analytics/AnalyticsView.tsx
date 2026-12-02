@@ -55,7 +55,7 @@ import { ConversionsView } from "./ConversionsPanel";
 import { ExportMenu } from "./ExportMenu";
 import { LinkSetupPanel } from "./LinkSetupPanel";
 import { TrafficMixCard } from "./TrafficMixCard";
-import { cityItems, countItems, countryItems, parsePlaceKey, selectedPlaceKeys, stateItems } from "./report-items";
+import { cityItems, countItems, countryItems, parsePlaceKey, referrerItems, selectedPlaceKeys, stateItems } from "./report-items";
 
 export type AnalyticsScope = "link" | "project" | "brand";
 
@@ -685,7 +685,7 @@ export function AnalyticsView({
         <BreakdownCard
           title="Sent from"
           description="The page a click came from, when the browser said"
-          tabs={[{ id: "referrers", label: "Referrers", items: countItems(report.referrers, (v) => v, "Direct or app"), total: totals.clicks }]}
+          tabs={[{ id: "referrers", label: "Referrers", items: referrerItems(report.referrers), total: totals.clicks }]}
           limit={6}
         />
         {showPosts && (

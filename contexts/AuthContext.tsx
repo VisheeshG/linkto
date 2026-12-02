@@ -44,9 +44,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       const nextUser = session?.user ?? null;
-      setUser((prev) => (prev?.id === nextUser?.id ? prev : nextUser));
+      // Keep the same object across token refreshes (fewer re-renders), but
+      // take the new one when the name or email changed.
+      setUser((prev) => (prev?.id === nextUser?.id && event !== "USER_UPDATED" ? prev : nextUser));
     });
 
     return () => subscription.unsubscribe();

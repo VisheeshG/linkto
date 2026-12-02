@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import type { BarListItem } from "@/components/charts";
 import type { ClickReport, CountRow, ReportFilters } from "@/lib/click-report";
+import { groupReferrers } from "@/lib/referrer-sources";
 
 const SEPARATOR = "\u001f";
 
@@ -81,4 +82,12 @@ export function countItems(
     value: row.clicks,
     leading: leading?.(row.label),
   }));
+}
+
+/**
+ * "Sent from" rows: referrer hosts merged into the source people know
+ * (Instagram, YouTube …), with clicks that named no page as "Direct or app".
+ */
+export function referrerItems(rows: CountRow[]): BarListItem[] {
+  return countItems(groupReferrers(rows), (value) => value, "Direct or app");
 }

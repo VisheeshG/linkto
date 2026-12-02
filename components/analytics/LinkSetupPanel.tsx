@@ -85,7 +85,7 @@ export function LinkSetupPanel({
         />
         {template ? (
           <div className="rounded-lg border border-slate-200 bg-slate-50 py-1 pl-3 pr-1">
-            <TrackingUrl url={template} copyable className="justify-between" />
+            <TrackingUrl url={template} copyable wrap className="justify-between" />
           </div>
         ) : (
           <div className="h-10 rounded-lg bg-slate-50" />

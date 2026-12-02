@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "./cn";
 import { formatNumber } from "@/lib/format";
@@ -12,7 +12,42 @@ export type TabItem<T extends string> = {
   count?: number;
 };
 
-/** Underline tabs with roving focus (arrow keys); scrolls sideways on phones. */
+/**
+ * Which ends of a sideways-scrolling row have more content past them, so the
+ * row can fade out there instead of cutting a tab in half without a hint.
+ */
+function useScrollEdges<T extends HTMLElement>() {
+  const ref = useRef<T | null>(null);
+  const [edges, setEdges] = useState({ start: false, end: false });
+  const update = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const start = el.scrollLeft > 1;
+    const end = el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+    setEdges((prev) => (prev.start === start && prev.end === end ? prev : { start, end }));
+  }, []);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    update();
+    el.addEventListener("scroll", update, { passive: true });
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(update);
+    observer?.observe(el);
+    return () => {
+      el.removeEventListener("scroll", update);
+      observer?.disconnect();
+    };
+  }, [update]);
+  return { ref, edges };
+}
+
+const FADE = "2.5rem";
+
+/**
+ * Underline tabs with roving focus (arrow keys). On phones the row scrolls
+ * sideways; an end with more tabs past it fades out, and the selected tab is
+ * scrolled into view.
+ */
 export function Tabs<T extends string>({
   tabs,
   value,
@@ -29,6 +64,24 @@ export function Tabs<T extends string>({
   className?: string;
 }) {
   const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const { ref: listRef, edges } = useScrollEdges<HTMLDivElement>();
+  const selectedIndex = tabs.findIndex((tab) => tab.id === value);
+  useEffect(() => {
+    const list = listRef.current;
+    const tab = refs.current[selectedIndex];
+    if (!list || !tab || list.scrollWidth <= list.clientWidth) return;
+    // Bring the selected tab fully into view without scrolling the page.
+    const left = tab.offsetLeft - list.offsetLeft;
+    if (left < list.scrollLeft) list.scrollLeft = Math.max(0, left - 24);
+    else if (left + tab.offsetWidth > list.scrollLeft + list.clientWidth)
+      list.scrollLeft = left + tab.offsetWidth - list.clientWidth + 24;
+  }, [selectedIndex, listRef]);
+  const mask =
+    edges.start || edges.end
+      ? `linear-gradient(to right, ${edges.start ? `transparent, black ${FADE}` : "black"}, ${
+          edges.end ? `black calc(100% - ${FADE}), transparent` : "black"
+        })`
+      : undefined;
   const move = (to: number) => {
     const next = (to + tabs.length) % tabs.length;
     refs.current[next]?.focus();
@@ -37,12 +90,14 @@ export function Tabs<T extends string>({
 
   return (
     <div
+      ref={listRef}
       role="tablist"
       aria-label={label}
       className={cn(
-        "flex gap-5 overflow-x-auto border-b border-slate-200 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden",
+        "flex gap-4 overflow-x-auto border-b border-slate-200 [scrollbar-width:none] sm:gap-5 [&::-webkit-scrollbar]:hidden",
         className
       )}
+      style={mask ? { maskImage: mask, WebkitMaskImage: mask } : undefined}
     >
       {tabs.map((tab, i) => {
         const selected = tab.id === value;

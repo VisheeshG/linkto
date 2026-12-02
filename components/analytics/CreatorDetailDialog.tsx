@@ -6,7 +6,7 @@ import { BreakdownCard, TimeSeriesChart, fillDailySeries } from "@/components/ch
 import type { ClickSource } from "@/lib/click-source";
 import type { LinkClick } from "@/lib/supabase";
 import { dayRangeToInstants, loadClickLog, type ReportQuery } from "@/lib/click-report";
-import { TRAFFIC_TYPE_LABELS } from "@/lib/bot-detection";
+import { TRAFFIC_TYPE_LABELS, describeBotReason } from "@/lib/bot-detection";
 import { formatRate, formatRevenue, type Funnel } from "@/lib/conversions";
 import { formatDayRange, formatNumber, formatRelative, formatShare } from "@/lib/format";
 import { NO_CREATOR_LABEL, activeFilterEntries, capitalize, filterValueLabel, FILTER_DIMENSIONS, postLabel } from "@/lib/click-filters";
@@ -362,7 +362,7 @@ function ClickLog({
                     <td className="max-w-40 truncate px-3 py-1.5">{click.country || "—"}</td>
                     <td className="px-3 py-1.5">{click.device_type ? capitalize(click.device_type) : "—"}</td>
                     <td className="px-3 py-1.5">{click.browser || "—"}</td>
-                    <td className="whitespace-nowrap px-3 py-1.5" title={click.bot_reason ?? undefined}>
+                    <td className="whitespace-nowrap px-3 py-1.5" title={click.bot_reason ? describeBotReason(click.bot_reason) : undefined}>
                       {traffic(click)}
                     </td>
                   </tr>

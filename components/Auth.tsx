@@ -147,9 +147,15 @@ export function Auth({ mode = "signin" }: { mode?: Mode }) {
             {formError.code === "invalid_credentials" && (
               <>
                 {" "}
-                New here?{" "}
+                <NextLink
+                  href={`/forgot-password${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ""}`}
+                  className="font-medium underline underline-offset-2"
+                >
+                  Reset your password
+                </NextLink>{" "}
+                or{" "}
                 <NextLink href="/signup" className="font-medium underline underline-offset-2">
-                  Create an account
+                  create an account
                 </NextLink>
                 .
               </>
@@ -224,6 +230,17 @@ export function Auth({ mode = "signin" }: { mode?: Mode }) {
             className="h-10"
           />
         </Field>
+
+        {!isSignUp && (
+          <p className="-mt-3 text-right text-13">
+            <NextLink
+              href={`/forgot-password${email.trim() ? `?email=${encodeURIComponent(email.trim())}` : ""}`}
+              className="inline-flex min-h-8 items-center font-medium text-primary-700 hover:text-primary-800 hover:underline"
+            >
+              Forgot password?
+            </NextLink>
+          </p>
+        )}
 
         <Button type="submit" size="lg" loading={loading} className="w-full">
           {isSignUp ? "Create account" : "Sign in"}

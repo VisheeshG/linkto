@@ -1,7 +1,8 @@
 "use client";
 
+import { describeLoadFailure } from "@/lib/describe-error";
 import { useCallback, useEffect } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
 import useSWR, { unstable_serialize, useSWRConfig } from "swr";
 import { useAuth } from "@/contexts/AuthContext";
 import { supabase, type Project } from "@/lib/supabase";
@@ -30,6 +31,9 @@ export default function ProjectPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const params = useParams();
+  const search = useSearchParams();
+  // A link or the Analytics tab opens on charts; the project itself on its links.
+  const analyticsFirst = Boolean(search.get("link_id")) || search.get("tab") === "analytics";
   const projectId = params.projectId as string;
   const { cache } = useSWRConfig();
   const userId = user?.id ?? null;
@@ -66,7 +70,7 @@ export default function ProjectPage() {
   );
 
   if (loading || (userId && !query.data && !query.error)) {
-    return <PageSkeleton label="Loading project" />;
+    return <PageSkeleton label="Loading project" variant={analyticsFirst ? "analytics" : "project"} />;
   }
   if (!user) return null;
 
@@ -84,9 +88,7 @@ export default function ProjectPage() {
       <AppPage crumbs={[{ label: "Dashboard", href: "/dashboard" }]}>
         <ErrorState
           title="Couldn't load this project"
-          message={
-            (query.error as { message?: string } | undefined)?.message || "Check your connection and try again."
-          }
+          message={describeLoadFailure(query.error)}
           onRetry={() => void query.mutate()}
         />
       </AppPage>

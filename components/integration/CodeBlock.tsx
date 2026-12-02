@@ -2,8 +2,9 @@ import { CopyButton } from "@/components/ui";
 
 /**
  * Copy-paste code sample: dark block with its label and a Copy button. Long
- * lines scroll sideways; the code area takes keyboard focus so it can be
- * scrolled with the arrow keys.
+ * lines wrap on phones (a comment cut at "// wh" helps nobody; Copy still
+ * copies the original lines) and scroll sideways on wider screens; the code
+ * area takes keyboard focus so it can be scrolled with the arrow keys.
  */
 export function CodeBlock({ code, label }: { code: string; label: string }) {
   return (
@@ -16,7 +17,7 @@ export function CodeBlock({ code, label }: { code: string; label: string }) {
         tabIndex={0}
         role="region"
         aria-label={`${label}, code`}
-        className="ui-scroll overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-6 text-slate-100 focus-visible:outline-offset-[-2px] focus-visible:outline-primary-400"
+        className="ui-scroll overflow-x-auto px-4 py-3.5 font-mono text-[13px] leading-6 max-sm:whitespace-pre-wrap max-sm:px-3 max-sm:text-xs max-sm:leading-5 max-sm:[overflow-wrap:anywhere] text-slate-100 focus-visible:outline-offset-[-2px] focus-visible:outline-primary-400"
       >
         <code>{code}</code>
       </pre>

@@ -1,12 +1,12 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { AlertTriangle, RotateCw, type LucideIcon } from "lucide-react";
 import { Button } from "./Button";
 import { cn } from "./cn";
 
-export function Skeleton({ className }: { className?: string }) {
-  return <div aria-hidden className={cn("ui-skeleton rounded-md", className)} />;
+export function Skeleton({ className, style }: { className?: string; style?: CSSProperties }) {
+  return <div aria-hidden className={cn("ui-skeleton rounded-md", className)} style={style} />;
 }
 
 /** Screen-reader announcement + visual skeleton block. */
