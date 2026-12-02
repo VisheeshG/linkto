@@ -41,6 +41,7 @@ spent on data and status, not decoration.
 | Surface | white, `border-slate-200`, `shadow-card`, `rounded-xl` | Every card (`Card` / `cardClasses`) |
 | Text | `slate-900` titles and values, `slate-700` body, `slate-600` secondary on tints, `slate-500` meta on white or `slate-50` | Never lighter than `slate-500` for text (4.5:1) |
 | Brand gradient | `.brand-gradient`, `.brand-gradient-text` | Logo and one marketing highlight per page. Never in the app UI |
+| Theme | Light only. Dark surfaces (marketing hero, footer, sign-in panel) are `slate-950` `#020617`, which is also the browser `theme-color` in dark mode and the manifest color | |
 | Font | Geist Sans, Geist Mono (`font-mono`) for URLs, codes and keys | |
 | Elevation | `shadow-xs` controls, `shadow-card` cards, `shadow-pop` menus and popovers, `shadow-dialog` dialogs | No other shadows |
 
@@ -75,32 +76,60 @@ dialogs `rounded-2xl`, badges `rounded-md`, avatars round.
 **Focus and motion.** `:focus-visible` draws a 2px primary outline on every
 interactive element. Motion is 150–250ms with `ease-out-quint`; menus and
 popovers use `animate-pop-in`. `prefers-reduced-motion` disables animation.
-Print styles hide `.print-hidden` and keep `.print-avoid-break` blocks together.
+Print styles hide `.print-hidden` (and every dialog, popover and tooltip) and
+keep `.print-avoid-break` blocks together. Controls that only make sense on
+screen (Chart / Table, "Fit to data", "View all", search) carry `print-hidden`.
 
 ## Components (`components/ui`)
 
 | Component | Notes |
 | --- | --- |
-| `Button` | Variants `primary` (ink) · `secondary` · `ghost` · `subtle` · `danger`; sizes `sm` (32px) · `md` (36px) · `lg` (44px). `loading` shows a spinner and disables. Icon-only buttons **must** pass `label`, which becomes `aria-label` and a tooltip. `buttonClasses()` styles a `<Link>` the same way. |
+| `Button` | Variants `primary` (ink) · `secondary` · `ghost` · `subtle` · `danger`; sizes `sm` (32px) · `md` (36px) · `lg` (44px). `loading` shows a spinner and disables. Icon-only buttons **must** pass `label`, which becomes `aria-label` and a tooltip. |
+| `buttonClasses()` | Styles a `<Link>` or `<a>` like a `Button` (`variant`, `size`, `iconOnly`, `className`). Lives in `button-classes.ts`, a plain module, so server components (marketing pages, `not-found`) call it too. `tone: "dark"` inverts `primary` / `secondary` / `ghost` for dark surfaces (the hero, the footer). |
 | `Card`, `CardHeader`, `cardClasses` | Standard surface. `CardHeader` takes `title`, `description`, `icon` (a quiet 16px glyph, not a colored tile) and `actions`. |
 | `PageHeader` | `eyebrow` (parent brand / project), `title`, `meta`, `description`, `icon`, right-aligned `actions` (stack under the title on phones). |
-| `Stat`, `StatGroup`, `Delta` | KPI row on one surface split by hairlines. `Stat` takes `label`, `value`, `delta`, `hint`, `trend`. `Delta` compares two counts and never relies on color alone. |
+| `Stat`, `StatGroup`, `Delta` | KPI row on one surface split by hairlines. `Stat` takes `label`, `value`, `delta`, `hint`, `trend`, and `href` to make the value a link to what it counts. `Delta` compares two counts and never relies on color alone. |
 | `Badge` | Tones `neutral` · `primary` · `success` · `warning` · `danger` · `info` · `violet`; `dot` for live status. Platforms are neutral; "Expired" danger; "Expires …" warning. |
-| `Field` + `Input` / `Select` / `Textarea` | `Field` renders the label, hint and error and wires `id`/`aria-describedby` into its single child. `CheckboxField` for checkboxes with a description. |
-| `Dialog` | Native `<dialog>` + `showModal()`: focus trap, Escape and focus return are built in. Centered on ≥640px, bottom sheet on phones. `footer` for actions (primary rightmost on desktop, on top on phones); `dismissible={false}` while saving; `flush` for edge-to-edge lists. |
-| `ConfirmDialog` | For every destructive action. Name the thing being deleted and its consequences in `description`. |
-| `DropdownMenu` | "…" and split-button menus. Items take `icon`, `description`, `tone: "danger"`, `checked` (single-choice menus such as sort), `shortcut`; `{ separator: true }` divides groups; `header` for a non-interactive block. Flips upward near the bottom of the screen. |
+| `Field` + `Input` / `PasswordInput` / `Select` / `Textarea` | `Field` renders the label, hint and error and wires `id`/`aria-describedby` into its single child (a description the child already points at, such as a notice, is kept). `PasswordInput` has the show / hide toggle and puts the id on the `<input>`, so it works inside `Field`. `CheckboxField` for checkboxes with a description. |
+| `Dialog` | Native `<dialog>` + `showModal()`: focus trap, Escape and focus return are built in. Centered on ≥640px, bottom sheet on phones. `footer` for actions (primary rightmost on desktop, on top on phones); `dismissible={false}` while saving; `flush` for edge-to-edge lists. `initialFocus` (a ref) or a `data-autofocus` element inside picks where focus starts (default: the Close button). A dialog opened inside another closes alone on Escape. Hidden in print. |
+| `ConfirmDialog` | For every destructive action. Name the thing being deleted and its consequences in `description`. Focus starts on Cancel. `onConfirm` may resolve with an error message (or throw): the dialog stays open, shows it and offers "Try again". `error` shows one set from outside. |
+| `DropdownMenu` | "…" and split-button menus. Items take `icon`, `description`, `tone: "danger"`, `checked` (single-choice menus such as sort), `shortcut`; `{ separator: true }` divides groups; `header` for a non-interactive block. Flips upward near the bottom of the screen. Enter, Space, ArrowDown or ArrowUp open it with focus on the first (last) item. |
+| `Popover` | A panel anchored to a button, for controls that need more than a menu (the date range picker, the filter form). Flips and shifts to stay on screen, follows scroll, focus moves in (to `data-autofocus`), Escape returns it. A bottom sheet (`Dialog`) below 640px. Hidden in print. |
 | `Tabs` / `TabPanel` | Page-level sections (underline, ARIA tablist, arrow keys). Use a unique `idPrefix` per page. |
-| `SegmentedControl` | Switch between views of the same content inside a card (Countries / States / Cities). A radio group. |
+| `SegmentedControl` | Switch between views of the same content inside a card (Countries / States / Cities). A radio group. `wrap` lets options flow onto a second line instead of truncating. |
 | `Tooltip` | Visual label for an element that already has an accessible name. Portal-based, works inside dialogs. |
 | `Skeleton`, `LoadingBlock` | Loading placeholders shaped like the content; `LoadingBlock` announces to screen readers. |
 | `EmptyState` | Icon, title, one sentence, and the next action as a button. `compact` inside cards. |
 | `ErrorState` | Inline load error with Retry; use instead of a toast for anything that leaves a page empty. |
-| `CopyButton`, `copyText` | Shows "Copied" in place for 2s; no toast. |
+| `CopyButton`, `copyText` | Shows "Copied" in place for 2s; no toast. When the browser refuses, it says "Couldn't copy" (with an X) for 3s instead of failing silently. |
 | `Switch` | Labelled on/off toggle (e.g. "Hide bots"). |
 | `Avatar` | Initial on a tint that is stable per name (creators, brands, the account). Decorative; always next to the name. |
 | `Sparkline` | Trend line for a stat or a list row. Decorative unless given a `label`. |
 | `Kbd` | Keyboard hint. |
+
+### Charts and filters (`components/charts`, `components/analytics`)
+
+Every chart has a text or table view, values on hover and focus, and
+`loading` (skeleton) / `refreshing` (old data kept, `ui-refreshing`) states.
+
+| Component | Notes |
+| --- | --- |
+| `TimeSeriesChart`, `ClicksOverTimeCard` | Daily line (or bars for short ranges) with a Chart / Table switch (`ChartViewToggle`). `fillDailySeries` fills missing days with 0. The card adds the total, a comparison hint and a subtitle that says which clicks ("Genuine clicks, bots hidden"). |
+| `BarList`, `BreakdownCard` | Ranked rows: label, value, share and a bar scaled to the largest. Modes: `onSelect` filters the page (rows are toggle buttons), `onOpen` opens a detail (rows with `href` stay real links; a plain click calls `onOpen`), `href` alone navigates. `sublabel` gives way before the label; `stackSublabel` moves it under the label in a narrow column. "View all" opens a searchable dialog. `BreakdownCard` puts tabs (Sources / Devices …) on one card. |
+| `SegmentedBar` | One stacked bar with a legend in text (the traffic mix: human / bot / datacenter / suspicious). |
+| `FunnelChart` | Clicks → visits → signups → purchases with step rates. |
+| `WorldMap`, `GeoBreakdown` | A choropleth in one hue (five steps of primary) with "Fit to data", and the card that pairs it with a Countries / States / Cities list. Choosing a country, state or city filters the page; choosing it again steps back one level. Clicks without a location are counted in a note, not hidden. |
+| `DateRangePicker` | Presets (Today, Yesterday, Last 7 / 30 / 90 days, This month, Last month, Year to date, All time) and a custom range, in a `Popover`. |
+| `FilterRow` | The one sticky filter row of an analytics view: range, filters as removable chips, Hide bots, "Updated 2m ago" with a refresh button. |
+| `CreatorLeaderboard` | Sortable, searchable creators table (a list on phones), 50 rows at a time. `compact` drops the inline bars and tightens columns for `max-w-5xl` pages; print always uses that layout and hides search, sort icons and per-row actions. |
+
+### Links kit (`components/links`)
+
+| Component | Notes |
+| --- | --- |
+| `CreatorLinksDialog` | Turns a list of creator handles into ready URLs for one link: paste or type handles, copy one, copy all (tab-separated), CSV, a QR code per creator. Remembered per link on this device. `knownCreators` (handles with clicks in the project) are offered as one-click additions. Draws 100 rows at a time. |
+| `TrackingUrl` | Compact URL display with the creator part highlighted; `copyable` adds a Copy button. |
+| `QrCodeImage`, `QrDownloadLink`, `useQrDataUrl` | QR code for a URL, and its PNG download. |
 
 ### App-level building blocks
 
@@ -111,6 +140,13 @@ Print styles hide `.print-hidden` and keep `.print-avoid-break` blocks together.
   `PageSkeleton`, `PageNotFound` and `pageContainer`.
 - `components/public/PublicShell`: shared-report frame (no account controls,
   optional Print / Save PDF, "Powered by" footer).
+- `components/public/ReportPasswordGate`: the password screen in front of a
+  protected shared report (`Field` + `PasswordInput`, inline errors).
+- `components/marketing/*`: the public pages' frame. `MarketingHeader` (light or
+  dark `tone`, `SkipLink`, `MobileMenu`), `MarketingFooter`, `MarketingShell`
+  (docs pages: `DocsHero`, `TableOfContents`, `Callout`, `proseClasses`) and
+  `AuthLayout` for sign in / sign up. `marketingContainer` (in `layout.ts`) is
+  the shared width and gutters (`max-w-6xl`).
 - `components/BrandLogo`: `LogoMark` (vector, `tile` or `plain`) and `Logo`.
 
 ## Patterns
@@ -149,13 +185,16 @@ everything below. Clicking a row in a breakdown filters the page by it.
 
 **Feedback.** Toasts only confirm completed actions ("Link created") and
 appear bottom-center. Validation errors appear inline under the field; load
-errors use `ErrorState`. Copy confirms on the button. Destructive actions go
-through `ConfirmDialog`.
+errors use `ErrorState`. Copy confirms (or says it failed) on the button.
+Destructive actions go through `ConfirmDialog`, which keeps a failure inside
+the dialog.
 
 **Loading and refreshing.** First load: skeletons with the final layout's
 shape. Changing a filter or date range: keep the old content and add
-`ui-refreshing` until the new data arrives. Data is cached per key (SWR) so
-going back to a page is instant.
+`ui-refreshing` until the new data arrives. It keeps text at full contrast
+(no opacity: dimmed text failed 4.5:1), turns data marks gray and sweeps a
+thin primary line along the top; pair it with `aria-busy`. Data is cached per
+key (SWR) so going back to a page is instant.
 
 **Copy.** Sentence case everywhere ("New link", "Copy tracking URL"). Say what
 a thing does in the user's words ("Who can see this report"), never internal

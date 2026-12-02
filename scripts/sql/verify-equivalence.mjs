@@ -659,7 +659,13 @@ for (const [days, effective] of [[null, 14], [14, 14], [1, 1], [7, 7], [30, 30],
     expected.push(out);
   });
   checks++;
-  const problems = differences(expected, res.rows.map(({ now_us: _now, ...r }) => r));
+  // now_us is the server clock, not part of the summary: compare everything else.
+  const rows = res.rows.map((row) => {
+    const rest = { ...row };
+    delete rest.now_us;
+    return rest;
+  });
+  const problems = differences(expected, rows);
   if (problems.length) fail(`link_click_stats_summary days=${days}`, problems);
 }
 
