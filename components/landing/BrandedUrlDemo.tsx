@@ -1,46 +1,70 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
+import { cn } from "@/components/ui/cn";
 import { URL_SEGMENTS } from "./landing-data";
 
+type SegmentKey = (typeof URL_SEGMENTS)[number]["key"];
+
+/**
+ * The anatomy of a creator's link. Each part is a button: hover, focus or tap
+ * it to read what it tracks. The creator part is explained from the start, so
+ * the demo says something useful on touch screens and before any input.
+ */
 export function BrandedUrlDemo() {
-  const [active, setActive] = useState<string | null>(null);
+  const [active, setActive] = useState<SegmentKey>("creator");
+  const hintId = useId();
+  const segment = URL_SEGMENTS.find((s) => s.key === active) ?? URL_SEGMENTS[3];
 
   return (
-    <div className="mt-10 max-w-3xl mx-auto">
-      <p className="text-center text-xs text-slate-500 mb-3 font-medium">
-        Hover each segment to see what it tracks
-      </p>
-      <div className="rounded-xl border border-white/10 bg-white/[0.04] backdrop-blur-md px-4 py-4 sm:px-6 sm:py-5 font-mono text-sm sm:text-base text-center flex flex-wrap items-center justify-center gap-0.5 sm:gap-1">
-        <span className="text-slate-500">linkto.in/</span>
-        {URL_SEGMENTS.map((seg, i) => (
-          <span key={seg.key} className="inline-flex items-center">
-            <button
-              type="button"
-              onMouseEnter={() => setActive(seg.key)}
-              onMouseLeave={() => setActive(null)}
-              onFocus={() => setActive(seg.key)}
-              onBlur={() => setActive(null)}
-              className={`rounded-md px-1.5 py-0.5 transition-all duration-200 ${
-                active === seg.key
-                  ? "bg-cyan-500/25 text-cyan-200 ring-1 ring-cyan-400/50 scale-105"
-                  : "text-white hover:bg-white/10"
-              }`}
-            >
-              {seg.value}
-            </button>
-            {i < URL_SEGMENTS.length - 1 && (
-              <span className="text-slate-600 mx-0.5">/</span>
-            )}
-          </span>
-        ))}
+    <div className="mx-auto max-w-3xl">
+      <div className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-4 sm:px-6 sm:py-5">
+        <p className="sr-only">A creator&apos;s link has four parts. Choose a part to see what it tracks.</p>
+        <div
+          translate="no"
+          className="flex items-start justify-center font-mono text-[13px] sm:text-base"
+        >
+          <span className="py-2.5 text-slate-400 sm:px-0.5 sm:py-1">linkto.in/</span>
+          {URL_SEGMENTS.map((seg, i) => {
+            const on = seg.key === active;
+            return (
+              <span key={seg.key} className="inline-flex items-start">
+                <button
+                  type="button"
+                  aria-label={`${seg.label}: ${seg.value}`}
+                  aria-pressed={on}
+                  aria-describedby={on ? hintId : undefined}
+                  onMouseEnter={() => setActive(seg.key)}
+                  onFocus={() => setActive(seg.key)}
+                  onClick={() => setActive(seg.key)}
+                  className={cn(
+                    "group flex min-h-10 flex-col items-center justify-center rounded-md px-1 py-1.5 transition-colors duration-150 sm:min-h-0 sm:px-1.5 sm:py-1",
+                    on ? "bg-primary-400/15 text-white ring-1 ring-primary-400/50" : "text-slate-200 hover:bg-white/10"
+                  )}
+                >
+                  <span>{seg.value}</span>
+                  <span
+                    className={cn(
+                      "mt-1 hidden font-sans text-11 font-medium uppercase tracking-wider sm:block",
+                      on ? "text-primary-300" : "text-slate-400"
+                    )}
+                  >
+                    {seg.label}
+                  </span>
+                </button>
+                {i < URL_SEGMENTS.length - 1 && (
+                  <span className="py-2.5 text-slate-500 sm:px-0.5 sm:py-1" aria-hidden>
+                    /
+                  </span>
+                )}
+              </span>
+            );
+          })}
+        </div>
       </div>
-      <p
-        className={`text-center text-sm mt-3 min-h-[1.25rem] transition-opacity duration-200 ${
-          active ? "text-cyan-300 opacity-100" : "text-slate-600 opacity-0"
-        }`}
-      >
-        {URL_SEGMENTS.find((s) => s.key === active)?.hint ?? "\u00a0"}
+      <p className="mt-3 text-center text-xs text-slate-400 sm:hidden">Tap a part of the link to see what it tracks.</p>
+      <p id={hintId} aria-live="polite" className="mx-auto mt-2 min-h-12 max-w-xl text-center text-sm leading-6 text-slate-300 sm:mt-3">
+        <span className="font-medium text-white">{segment.label}:</span> {segment.hint}
       </p>
     </div>
   );

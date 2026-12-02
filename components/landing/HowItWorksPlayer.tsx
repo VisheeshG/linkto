@@ -54,7 +54,7 @@ const FUNNEL = [
 
 function Recorded({ children }: { children: React.ReactNode }) {
   return (
-    <p className="hiw-pop inline-flex items-center gap-1.5 rounded-full bg-emerald-400/15 px-3 py-1 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-400/30">
+    <p className="hiw-pop inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200">
       <Check className="h-3.5 w-3.5" aria-hidden />
       {children}
     </p>
@@ -63,8 +63,8 @@ function Recorded({ children }: { children: React.ReactNode }) {
 
 function Browser({ url, children }: { url: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="w-full max-w-md overflow-hidden rounded-xl border border-white/10 bg-white text-slate-900 shadow-2xl">
-      <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-100 px-3 py-2">
+    <div className="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-raised">
+      <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2">
         <span className="flex gap-1" aria-hidden>
           <i className="h-2 w-2 rounded-full bg-slate-300" />
           <i className="h-2 w-2 rounded-full bg-slate-300" />
@@ -83,9 +83,9 @@ function Scene({ index }: { index: number }) {
   switch (index) {
     case 0:
       return (
-        <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-white p-4 text-slate-900 shadow-2xl">
+        <div className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-4 text-slate-900 shadow-raised">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 text-sm font-bold text-white">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-primary-100 text-sm font-semibold text-primary-800">
               A
             </span>
             <div>
@@ -93,10 +93,10 @@ function Scene({ index }: { index: number }) {
               <p className="text-xs text-slate-600">Sponsored by Acme</p>
             </div>
           </div>
-          <div className="mt-3 h-24 rounded-lg bg-gradient-to-br from-amber-100 via-rose-100 to-violet-100" aria-hidden />
-          <p className="mt-3 text-sm">My festive picks are live. Link below 👇</p>
-          <p className="hiw-pop mt-2 truncate rounded-lg bg-cyan-50 px-2.5 py-2 font-mono text-xs font-semibold text-cyan-800 ring-1 ring-cyan-200">
-            linkto.in/acme/diwali/abc123/<span className="text-blue-700">asha</span>
+          <div className="ui-dots mt-3 h-24 rounded-lg bg-slate-100" aria-hidden />
+          <p className="mt-3 text-sm">My festive picks are live. Link below.</p>
+          <p className="hiw-pop mt-2 truncate rounded-lg bg-primary-50 px-2.5 py-2 font-mono text-xs text-primary-800 ring-1 ring-primary-200">
+            linkto.in/acme/diwali/k3j9/<span className="font-semibold text-slate-900">asha</span>
           </p>
           <div className="mt-3 flex gap-4 text-slate-500" aria-hidden>
             <Heart className="h-4 w-4" />
@@ -108,19 +108,19 @@ function Scene({ index }: { index: number }) {
     case 1:
       return (
         <div className="flex w-full max-w-md flex-col items-center gap-4">
-          <p className="w-full truncate rounded-lg border border-white/10 bg-white/5 px-3 py-3 text-center font-mono text-sm text-slate-300">
-            linkto.in/acme/diwali/abc123/asha
+          <p className="w-full truncate rounded-lg border border-slate-200 bg-white px-3 py-3 text-center font-mono text-sm text-slate-700 shadow-xs">
+            linkto.in/acme/diwali/k3j9/asha
           </p>
-          <div className="hiw-pop flex items-center gap-2 text-xs font-semibold text-cyan-300">
+          <div className="hiw-pop flex items-center gap-2 text-xs font-medium text-primary-800">
             <MousePointerClick className="h-4 w-4" aria-hidden />
             Click recorded for asha
           </div>
-          <span className="h-6 w-px bg-white/20" aria-hidden />
-          <p className="hiw-pop-late w-full truncate rounded-lg border border-cyan-400/40 bg-cyan-400/10 px-3 py-3 text-center font-mono text-sm text-white">
+          <span className="h-6 w-px bg-slate-300" aria-hidden />
+          <p className="hiw-pop-late w-full truncate rounded-lg border border-primary-200 bg-white px-3 py-3 text-center font-mono text-sm text-slate-900 shadow-xs">
             acme.com/sale
-            <span className="rounded bg-cyan-400/25 px-1 text-cyan-200">?lt_id=k3J9xQ2m</span>
+            <span className="rounded bg-primary-50 px-1 text-primary-800">?lt_id=k3J9xQ2m</span>
           </p>
-          <p className="hiw-pop-late text-center text-xs text-slate-400">
+          <p className="hiw-pop-late text-center text-xs text-slate-500">
             The tag is unique to this one click.
           </p>
         </div>
@@ -129,7 +129,7 @@ function Scene({ index }: { index: number }) {
       return (
         <div className="flex w-full flex-col items-center gap-4">
           <Browser url="acme.com/sale">
-            <p className="text-sm font-bold">Acme · Diwali sale</p>
+            <p className="text-sm font-semibold">Acme · Diwali sale</p>
             <div className="mt-3 grid grid-cols-3 gap-2" aria-hidden>
               {[0, 1, 2].map((i) => (
                 <div key={i} className="h-14 rounded-lg bg-slate-100" />
@@ -143,13 +143,13 @@ function Scene({ index }: { index: number }) {
       return (
         <div className="flex w-full flex-col items-center gap-4">
           <Browser url="acme.com/welcome">
-            <p className="text-sm font-bold">Create your account</p>
+            <p className="text-sm font-semibold">Create your account</p>
             <div className="mt-3 space-y-2" aria-hidden>
               <div className="h-8 rounded-md bg-slate-100" />
               <div className="h-8 rounded-md bg-slate-100" />
             </div>
-            <p className="mt-3 rounded-md bg-slate-900 py-2 text-center text-xs font-semibold text-white">
-              Welcome aboard!
+            <p className="mt-3 rounded-md bg-slate-900 py-2 text-center text-xs font-medium text-white">
+              Account created
             </p>
           </Browser>
           <Recorded>Signup recorded · credited to asha</Recorded>
@@ -159,10 +159,10 @@ function Scene({ index }: { index: number }) {
       return (
         <div className="flex w-full flex-col items-center gap-4">
           <Browser url="acme.com/order-confirmed">
-            <p className="text-sm font-bold">Order confirmed</p>
+            <p className="text-sm font-semibold">Order confirmed</p>
             <div className="mt-3 flex items-center justify-between rounded-lg bg-slate-100 px-3 py-2.5 text-sm">
               <span className="text-slate-600">Order #1001</span>
-              <span className="font-bold tabular-nums">₹1,499</span>
+              <span className="font-semibold tabular-nums">₹1,499</span>
             </div>
           </Browser>
           <Recorded>Purchase recorded · ₹1,499 credited to asha</Recorded>
@@ -170,15 +170,15 @@ function Scene({ index }: { index: number }) {
       );
     default:
       return (
-        <div className="w-full max-w-md overflow-hidden rounded-xl border border-white/10 bg-white text-slate-900 shadow-2xl">
-          <p className="border-b border-slate-200 px-4 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-600">
+        <div className="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-raised">
+          <p className="border-b border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-900">
             Diwali sale · results by creator
           </p>
           <table className="w-full text-xs sm:text-sm">
             <thead>
-              <tr className="bg-slate-50 text-slate-600">
+              <tr className="bg-slate-50 text-xs text-slate-500">
                 {["Creator", "Clicks", "Signups", "Sales", "Revenue"].map((h, i) => (
-                  <th key={h} scope="col" className={`px-3 py-2 font-semibold ${i ? "text-right" : "text-left"}`}>
+                  <th key={h} scope="col" className={`px-3 py-2 font-medium ${i ? "text-right" : "text-left"}`}>
                     {h}
                   </th>
                 ))}
@@ -196,7 +196,7 @@ function Scene({ index }: { index: number }) {
                   style={{ animationDelay: `${0.25 + r * 0.35}s` }}
                 >
                   {row.map((cell, i) => (
-                    <td key={i} className={`px-3 py-2 ${i ? "text-right" : "font-semibold"} ${i === 4 ? "font-bold" : ""}`}>
+                    <td key={i} className={`px-3 py-2 ${i ? "text-right text-slate-700" : "font-medium"} ${i === 4 ? "font-medium text-slate-900" : ""}`}>
                       {cell}
                     </td>
                   ))}
@@ -204,7 +204,7 @@ function Scene({ index }: { index: number }) {
               ))}
             </tbody>
           </table>
-          <p className="border-t border-slate-200 px-4 py-2 text-[11px] text-slate-600">Example numbers</p>
+          <p className="border-t border-slate-200 px-4 py-2 text-xs text-amber-800">Example data</p>
         </div>
       );
   }
@@ -283,52 +283,52 @@ export function HowItWorksPlayer({ autoPlay = true }: { autoPlay?: boolean }) {
       ref={rootRef}
       role="region"
       aria-label="How Linkto tracks a click through to a purchase"
-      className="overflow-hidden rounded-2xl border border-white/10 bg-[#0a0a0f] text-white shadow-2xl"
+      className="overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-card"
     >
       <div className="grid gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center lg:gap-10">
         <div key={`text-${scene}`} className="hiw-in">
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-400">
+          <p className="text-11 font-medium uppercase tracking-wider text-primary-700">
             Step {scene + 1} of {SCENES.length}
           </p>
-          <h3 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">{current.title}</h3>
-          <p className="mt-3 text-base leading-relaxed text-slate-300">{current.body}</p>
+          <h3 className="mt-2 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">{current.title}</h3>
+          <p className="mt-3 text-base leading-7 text-slate-600">{current.body}</p>
         </div>
         <div
           key={`stage-${scene}`}
-          className="hiw-in landing-grid flex min-h-[300px] items-center justify-center rounded-xl bg-white/[0.03] p-4 sm:min-h-[380px] sm:p-6"
+          className="hiw-in ui-dots flex min-h-[320px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-4 sm:min-h-[380px] sm:p-6"
         >
           <Scene index={scene} />
         </div>
       </div>
 
-      <ol className="flex flex-wrap items-center justify-center gap-x-2 gap-y-2 border-t border-white/10 px-4 py-4">
+      <ol aria-label="What has been tracked so far" className="flex flex-wrap items-center justify-center gap-x-2 gap-y-2 border-t border-slate-200 px-4 py-4">
         {FUNNEL.map((step, i) => {
           const done = scene >= step.from;
           return (
             <li key={step.label} className="flex items-center gap-2">
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ring-1 transition-colors duration-500 ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 transition-colors duration-500 ${
                   done
-                    ? "bg-cyan-400/15 text-cyan-200 ring-cyan-400/40"
-                    : "bg-white/5 text-slate-400 ring-white/10"
+                    ? "bg-primary-50 text-primary-800 ring-primary-200"
+                    : "bg-white text-slate-500 ring-slate-200"
                 }`}
               >
                 <step.icon className="h-3.5 w-3.5" aria-hidden />
                 {step.label}
                 {done && <span className="sr-only"> (tracked)</span>}
               </span>
-              {i < FUNNEL.length - 1 && <span className="text-slate-600" aria-hidden>→</span>}
+              {i < FUNNEL.length - 1 && <span className="text-slate-400" aria-hidden>→</span>}
             </li>
           );
         })}
       </ol>
 
-      <div className="flex items-center gap-3 border-t border-white/10 bg-white/[0.03] px-4 py-3">
+      <div className="flex items-center gap-3 border-t border-slate-200 bg-slate-50 px-4 py-3">
         <button
           type="button"
           onClick={toggle}
           aria-label={controlLabel}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-slate-900 hover:bg-slate-200"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-900 text-white hover:bg-slate-800"
         >
           <ControlIcon className="h-4 w-4" aria-hidden />
         </button>
@@ -342,10 +342,10 @@ export function HowItWorksPlayer({ autoPlay = true }: { autoPlay?: boolean }) {
               aria-current={i === scene ? "step" : undefined}
               className="group flex h-10 flex-1 items-center"
             >
-              <span className="relative h-1.5 w-full overflow-hidden rounded-full bg-white/15 group-hover:bg-white/25">
+              <span className="relative h-1.5 w-full overflow-hidden rounded-full bg-slate-200 group-hover:bg-slate-300">
                 <span
                   key={`${i}-${scene}-${playing}`}
-                  className={`absolute inset-y-0 left-0 rounded-full bg-cyan-400 ${
+                  className={`absolute inset-y-0 left-0 rounded-full bg-primary-600 ${
                     i < scene || (i === scene && finished)
                       ? "w-full"
                       : i === scene
@@ -360,7 +360,7 @@ export function HowItWorksPlayer({ autoPlay = true }: { autoPlay?: boolean }) {
             </button>
           ))}
         </div>
-        <span className="hidden shrink-0 text-xs tabular-nums text-slate-400 sm:inline">
+        <span className="hidden shrink-0 text-xs tabular-nums text-slate-500 sm:inline">
           {scene + 1} / {SCENES.length}
         </span>
       </div>

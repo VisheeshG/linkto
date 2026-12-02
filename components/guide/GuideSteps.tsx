@@ -60,7 +60,7 @@ export function GuideSteps({ origin }: { origin: string }) {
           />
         </Field>
       </div>
-      <PlatformSteps platforms={platforms} idPrefix="guide" />
+      <PlatformSteps platforms={platforms} idPrefix="guide" stepHeading="h3" />
     </div>
   );
 }
