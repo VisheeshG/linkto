@@ -189,6 +189,21 @@ describe("workbook sheets", () => {
     expect(sheets.find((s) => s.name === "Referrers")?.rows[0][1]).toBe("Direct or app");
   });
 
+  it("groups referrers by source, as the Sent from card does", () => {
+    const report = buildReportFromClicks(CLICKS, QUERY, { now: new Date("2026-11-12T12:00:00Z") });
+    report.referrers = [
+      { label: "", clicks: 26 },
+      { label: "l.instagram.com", clicks: 22 },
+      { label: "instagram.com", clicks: 14 },
+      { label: "com.instagram.android", clicks: 4 },
+    ];
+    const sheet = buildSummarySheets(input({ report })).find((s) => s.name === "Referrers");
+    expect(sheet?.rows.map((r) => [r[1], r[2]])).toEqual([
+      ["Instagram", 40],
+      ["Direct or app", 26],
+    ]);
+  });
+
   it("adds a Links sheet for several links and a Link column to the clicks", () => {
     const titles = { "link-1": "YouTube", "link-2": "Instagram" };
     expect(buildSummarySheets(input({ linkTitles: titles })).some((s) => s.name === "Links")).toBe(true);

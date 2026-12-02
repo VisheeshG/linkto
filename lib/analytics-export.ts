@@ -23,6 +23,7 @@ import {
 } from "@/lib/conversions";
 import { TRAFFIC_TYPE_LABELS, groupBotReasons } from "@/lib/bot-detection";
 import { fillDailySeries } from "@/lib/chart-scale";
+import { groupReferrers } from "@/lib/referrer-sources";
 import { formatDay, formatDayRange, formatShare } from "@/lib/format";
 import {
   FILTER_DIMENSIONS,
@@ -400,7 +401,8 @@ export function buildSummarySheets(input: ExportInput, detail?: ClickDetailNote)
     countSheet("Devices", "Device", report.devices, total, (v) => capitalize(unknownIfBlank(v))),
     countSheet("Browsers", "Browser", report.browsers, total, unknownIfBlank),
     countSheet("Operating systems", "Operating system", report.operatingSystems, total, unknownIfBlank),
-    countSheet("Referrers", "Referrer", report.referrers, total, (v) => (v.trim() ? v : "Direct or app")),
+    // Grouped by source, as on the "Sent from" card; the clicks sheet keeps each raw referrer.
+    countSheet("Referrers", "Referrer", groupReferrers(report.referrers), total, (v) => (v.trim() ? v : "Direct or app")),
     countSheet("Posts", "Post", report.submissions, total, postLabel),
     {
       name: "Traffic quality",
