@@ -10,7 +10,13 @@ import {
   type GeoFetch,
 } from "@/lib/geo";
 import { regionCodesFor, regionNameFromCode, countryNameFromCode } from "@/lib/geo-regions";
-import { getClientIpFromRequest, isPublicIp, normalizeIp, trustedProxyHops } from "@/lib/analytics";
+import {
+  getClientIpFromRequest,
+  getRateLimitClientFromRequest,
+  isPublicIp,
+  normalizeIp,
+  trustedProxyHops,
+} from "@/lib/analytics";
 import { classifyClick } from "@/lib/bot-detection";
 
 type Env = Record<string, string | undefined>;
@@ -779,6 +785,46 @@ describe("client IP", () => {
       getClientIpFromRequest(request({ "x-forwarded-for": "'; drop table--" }), { TRUSTED_PROXY_HOPS: "1" })
     ).toBeNull();
     expect(getClientIpFromRequest(request({}), vercel)).toBeNull();
+  });
+
+  it("rate-limit key: a configured trusted source still ignores made-up headers", () => {
+    const forged = { "x-real-ip": "198.51.100.77", "x-forwarded-for": "198.51.100.1, 49.36.1.5" };
+    expect(getRateLimitClientFromRequest(request(forged), { TRUSTED_PROXY_HOPS: "1" })).toEqual({
+      ip: "49.36.1.5",
+      trusted: true,
+    });
+    // The trusted header is missing (origin reached directly): no key, never a client-written one.
+    expect(getRateLimitClientFromRequest(request({ "x-real-ip": "198.51.100.77" }), { TRUSTED_PROXY_HOPS: "1" })).toEqual(
+      { ip: null, trusted: false }
+    );
+    expect(
+      getRateLimitClientFromRequest(request({ "x-real-ip": "198.51.100.77" }), { TRUST_CLOUDFLARE_HEADERS: "1" })
+    ).toEqual({ ip: null, trusted: false });
+    expect(
+      getRateLimitClientFromRequest(request({ "cf-connecting-ip": "49.36.7.7", "x-real-ip": "198.51.100.77" }), {
+        TRUST_CLOUDFLARE_HEADERS: "1",
+      })
+    ).toEqual({ ip: "49.36.7.7", trusted: true });
+    expect(getRateLimitClientFromRequest(request({ "x-real-ip": "49.36.1.1" }), { VERCEL: "1" })).toEqual({
+      ip: "49.36.1.1",
+      trusted: true,
+    });
+  });
+
+  it("rate-limit key: without a trusted source, one untrusted key per forwarding header", () => {
+    const key = (headers: Record<string, string>) => getRateLimitClientFromRequest(request(headers), {});
+    // nginx: proxy_set_header X-Real-IP $remote_addr.
+    expect(key({ "x-real-ip": "49.36.1.1", "x-forwarded-for": "198.51.100.1, 49.36.1.1" })).toEqual({
+      ip: "49.36.1.1",
+      trusted: false,
+    });
+    // Only X-Forwarded-For: the right-most entry, the one the nearest proxy appended.
+    expect(key({ "x-forwarded-for": "198.51.100.1, 49.36.1.2" })).toEqual({ ip: "49.36.1.2", trusted: false });
+    expect(key({ "x-real-ip": "unknown", "x-forwarded-for": "49.36.1.3" })).toEqual({ ip: "49.36.1.3", trusted: false });
+    expect(key({ "x-forwarded-for": "49.36.1.4, garbage" })).toEqual({ ip: null, trusted: false });
+    expect(key({})).toEqual({ ip: null, trusted: false });
+    // The stored / geolocated address stays trusted-only.
+    expect(getClientIpFromRequest(request({ "x-real-ip": "49.36.1.1" }), {})).toBeNull();
   });
 
   it("normalizes brackets, ports, zones and case", () => {

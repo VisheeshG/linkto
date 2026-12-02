@@ -2,7 +2,7 @@
 
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
-import { getClientIpFromRequest } from "@/lib/analytics";
+import { getRateLimitClientFromRequest } from "@/lib/analytics";
 import { RateLimiter } from "@/lib/rate-limit";
 import {
   checkProjectAccess,
@@ -27,29 +27,34 @@ export type PublicProject = {
  */
 export const PUBLIC_REPORT_RATE_LIMIT = 240;
 /**
- * Requests per shared report per minute from visitors whose address is not
- * known: when the app cannot trust any forwarding header (self-hosted without
- * TRUSTED_PROXY_HOPS, see getClientIpFromRequest). They all share one bucket,
- * which a client cannot leave by sending made-up X-Forwarded-For or X-Real-IP
- * headers. It is larger because it is shared; configure TRUSTED_PROXY_HOPS
- * (or rate-limit at the proxy) for a per-visitor limit.
+ * Requests per shared report per minute, all together, from visitors whose
+ * address is not trusted: self-hosted without TRUSTED_PROXY_HOPS (or one of
+ * the other trusted sources, see getClientIpFromRequest). Those visitors still
+ * get the per-visitor limit above, keyed on the X-Real-IP / X-Forwarded-For
+ * they arrive with, so behind an nginx that sets those headers one heavy
+ * reader only uses up their own bucket. A client that forges the headers can
+ * spread over many per-visitor buckets, but never past this ceiling, which
+ * does not look at the address at all. Visitors with a trusted address are
+ * not counted here: their per-visitor limit cannot be escaped.
  */
 export const PUBLIC_REPORT_SHARED_RATE_LIMIT = 2400;
 const limiter = new RateLimiter(PUBLIC_REPORT_RATE_LIMIT, 60_000);
 const sharedLimiter = new RateLimiter(PUBLIC_REPORT_SHARED_RATE_LIMIT, 60_000);
-let warnedNoClientIp = false;
 
-/** Counts one request against the visitor's bucket, or the shared one when the visitor is unknown. */
+/**
+ * Counts one request against the visitor's bucket and, for visitors whose
+ * address is not trusted, the report's shared ceiling.
+ */
 function hitRateLimit(request: Request, slug: string) {
   const report = slug.toLowerCase();
-  const ip = getClientIpFromRequest(request);
-  if (ip) return limiter.hit(`${ip}|${report}`);
-  if (!warnedNoClientIp && process.env.NODE_ENV === "production") {
-    warnedNoClientIp = true;
-    console.warn(
-      "Shared reports: no trusted client IP, so every visitor shares one rate-limit bucket per report. " +
-        "Behind a reverse proxy, set TRUSTED_PROXY_HOPS (see .env.example)."
-    );
+  const client = getRateLimitClientFromRequest(request);
+  if (client.trusted) return limiter.hit(`${client.ip}|${report}`);
+
+  // A visitor over their own limit is turned away before touching the
+  // ceiling, so one heavy reader cannot use it up for everyone else.
+  if (client.ip) {
+    const own = limiter.hit(`untrusted:${client.ip}|${report}`);
+    if (!own.allowed) return own;
   }
   return sharedLimiter.hit(report);
 }
