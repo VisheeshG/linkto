@@ -11,6 +11,11 @@ import type { CreatorRow } from "@/lib/analytics-export";
 
 /** Rows shown before "Show more", and how many each press adds. */
 const PAGE = 50;
+/**
+ * Above this many rows the table gets a viewport-tall scroll box so its
+ * sticky header and sort buttons stay in view. Shorter tables show in full.
+ */
+const TALL_TABLE_ROWS = 20;
 
 type SortKey = "creator" | "clicks" | "visits" | "signups" | "purchases" | "revenue" | "rate" | "lastClick";
 type SortDirection = "asc" | "desc";
@@ -294,7 +299,12 @@ export function CreatorLeaderboard({
 
             {/* Tablet and desktop: the table. */}
             <div
-              className="hidden overflow-x-auto border-t border-slate-100 sm:block print:block print:overflow-visible"
+              className={cn(
+                "hidden overflow-x-auto border-t border-slate-100 sm:block print:block print:max-h-none print:overflow-visible",
+                // overflow-x makes this box the header's scroll container, so
+                // the header only pins while the box itself scrolls.
+                page.length > TALL_TABLE_ROWS && "max-h-[calc(100vh-5rem)] overflow-y-auto"
+              )}
               tabIndex={0}
               role="region"
               aria-label="Creators table"

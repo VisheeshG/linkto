@@ -55,7 +55,7 @@ describe("stored report token", () => {
 describe("fetchSharedProject", () => {
   it("sends the token and returns the project", async () => {
     const fetchMock = vi.fn(async () =>
-      json(200, { project: { id: "p", name: "Serum", description: null, slug: "s" }, links: [], linkStats: null })
+      json(200, { project: { id: "p", name: "Serum", slug: "s" }, links: [], linkStats: null })
     );
     vi.stubGlobal("fetch", fetchMock);
     const data = await fetchSharedProject("s", "tok");
