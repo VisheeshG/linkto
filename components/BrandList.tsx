@@ -44,12 +44,18 @@ export function BrandList({
   const clicksNoun = hideBots ? "genuine clicks" : "clicks incl. bots";
 
   if (brands.length === 0) return null;
+  // Busiest first; ties (and brands without clicks) by name.
+  const ordered = [...brands].sort(
+    (a, b) =>
+      pickMetrics(summary.byBrand[b.id], hideBots).last30 - pickMetrics(summary.byBrand[a.id], hideBots).last30 ||
+      a.name.localeCompare(b.name, "en", { sensitivity: "base" })
+  );
   const deletingTotals = deleting ? summary.byBrand[deleting.id] : undefined;
 
   return (
     <>
       <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
-        {brands.map((brand) => {
+        {ordered.map((brand) => {
           const totals = summary.byBrand[brand.id];
           const metrics = pickMetrics(totals, hideBots);
           const projects = totals?.projects ?? 0;
@@ -134,7 +140,7 @@ export function BrandList({
                       <p className="text-lg font-semibold leading-6 tracking-tight text-slate-900">
                         {formatNumber(metrics.last30)}
                       </p>
-                      <p className="truncate text-xs text-slate-500">
+                      <p className="text-xs text-slate-500">
                         {clicksNoun}, 30 days
                         {" · "}
                         {metrics.lastClickAt ? (

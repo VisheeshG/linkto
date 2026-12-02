@@ -505,7 +505,7 @@ export function ProjectList({
                   </span>
                   {!scoped && <> · {row.brand ? row.brand.name : "No brand"}</>}
                 </p>
-                <p className="mt-1 flex flex-wrap items-center gap-x-1.5 text-13 text-slate-500">
+                <div className="mt-1 flex flex-wrap items-center gap-x-1.5 text-13 text-slate-500">
                   {statsLoading ? (
                     <Skeleton className="h-4 w-40" />
                   ) : (
@@ -524,7 +524,7 @@ export function ProjectList({
                       <LastClick at={row.lastClickAt} />
                     </>
                   )}
-                </p>
+                </div>
               </div>
               <div className="relative z-10 -mr-1.5 shrink-0">{rowMenu(row)}</div>
             </li>
@@ -602,10 +602,13 @@ export function ProjectList({
               </p>
               <ul className="mt-2 list-disc space-y-1 pl-5">
                 <li>
-                  its {formatCount(deleting.links, "links")}
-                  {deletingTotals && deletingTotals.all.clicks > 0
-                    ? ` and the ${formatCount(deletingTotals.all.clicks, "clicks")} recorded on them`
-                    : ""}
+                  {deleting.links === 0
+                    ? "its links (it has none yet)"
+                    : `its ${formatCount(deleting.links, "links")}${
+                        deletingTotals && deletingTotals.all.clicks > 0
+                          ? ` and the ${formatCount(deletingTotals.all.clicks, "clicks")} recorded on them`
+                          : ""
+                      }`}
                 </li>
                 <li>any signups and sales tracked for those links</li>
                 <li>its shared client report</li>

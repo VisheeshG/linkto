@@ -214,129 +214,131 @@ export function Dashboard() {
           <ChecklistCard userId={user.id} state={onboarding} targets={targets} onNewProject={openNewProject} />
         )}
 
-        <section aria-labelledby="overview-title" className="space-y-3 sm:space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-            <h2 id="overview-title" className="text-base font-semibold tracking-tight text-slate-900">
-              Last 30 days
-            </h2>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              {updatedAt && !statsError && (
-                <span className="flex items-center gap-1 text-13 text-slate-500">
-                  <span aria-live="polite">
-                    {workspace.isRefreshing ? "Updating…" : `Updated ${formatRelative(new Date(updatedAt).toISOString(), now)}`}
-                  </span>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    icon={RotateCw}
-                    label="Refresh numbers"
-                    onClick={() => void workspace.refresh()}
-                    disabled={workspace.isRefreshing}
-                  />
-                </span>
-              )}
-              <Switch checked={hideBots} onChange={setHideBots} label="Hide bots" />
-            </div>
-          </div>
-
-          {statsError ? (
-            <ErrorState
-              title="Click totals could not be loaded"
-              message={statsError}
-              onRetry={() => void workspace.refresh()}
-            />
-          ) : (
-            <>
-              <StatGroup columns={4}>
-                <Stat
-                  label={label}
-                  loading={!statsReady}
-                  value={metrics.last30}
-                  delta={<Delta current={metrics.last30} previous={metrics.prev30} />}
-                  hint={`vs ${formatNumber(metrics.prev30)} the 30 days before`}
-                  trend={metrics.trend}
-                />
-                <Stat
-                  label={hideBots ? "Genuine clicks today" : "Clicks today"}
-                  loading={!statsReady}
-                  value={metrics.today}
-                  hint={`yesterday ${formatNumber(metrics.yesterday)}`}
-                />
-                <Stat
-                  label="Active links"
-                  loading={!statsReady}
-                  value={metrics.activeLinks}
-                  hint={`of ${formatCount(summary.account.links, "links")}, clicked in 30 days`}
-                />
-                <Stat
-                  label="Top project"
-                  loading={!statsReady}
-                  title={topProject?.project.name}
-                  value={
-                    topProject ? (
-                      <Link
-                        href={`/dashboard/${topProject.project.id}`}
-                        className="text-lg hover:text-primary-700 sm:text-2xl"
-                      >
-                        {topProject.project.name}
-                      </Link>
-                    ) : (
-                      <span className="text-slate-500">—</span>
-                    )
-                  }
-                  hint={
-                    topProject
-                      ? `${formatNumber(topProject.clicks30)} ${hideBots ? "genuine clicks" : "clicks"}`
-                      : "No clicks in 30 days"
-                  }
-                />
-              </StatGroup>
-
-              <div className="grid gap-3 sm:gap-4 lg:grid-cols-3">
-                <ClicksOverTimeCard
-                  className="min-w-0 lg:col-span-2"
-                  title="Clicks, last 30 days"
-                  subtitle={hideBots ? "Genuine clicks, bots hidden" : "All clicks, incl. bots"}
-                  data={chartData}
-                  loading={!statsReady}
-                  refreshing={workspace.isRefreshing && statsReady}
-                  height={220}
-                  emptyText="No clicks in the last 30 days"
-                />
-                <section aria-labelledby="top-projects-title" className={cn(cardClasses, "min-w-0 p-4 sm:p-5")}>
-                  <h3 id="top-projects-title" className="text-sm font-semibold text-slate-900">
-                    Top projects
-                  </h3>
-                  <p className="mb-3 text-13 text-slate-500">
-                    {hideBots ? "Genuine clicks" : "All clicks"}, last 30 days
-                  </p>
-                  {!statsReady ? (
-                    <div aria-hidden className="space-y-2">
-                      {[0, 1, 2, 3, 4].map((i) => (
-                        <Skeleton key={i} className="h-7 w-full" />
-                      ))}
-                    </div>
-                  ) : (
-                    <BarList
-                      title="Top projects"
-                      items={top.map((row) => ({
-                        key: row.project.id,
-                        label: row.project.name,
-                        sublabel: row.brand?.name,
-                        value: row.clicks30,
-                        href: `/dashboard/${row.project.id}`,
-                      }))}
-                      total={metrics.last30}
-                      limit={6}
-                      valueLabel={hideBots ? "genuine clicks" : "clicks"}
-                      emptyText="No clicks in the last 30 days"
+        {/* Nothing to count before the first link: the steps above say what to do. */}
+        {(statsLoading || statsError || summary.account.links > 0) && (
+          <section aria-labelledby="overview-title" className="space-y-3 sm:space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <h2 id="overview-title" className="text-base font-semibold tracking-tight text-slate-900">
+                Last 30 days
+              </h2>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                {updatedAt && !statsError && (
+                  <span className="flex items-center gap-1 text-13 text-slate-500">
+                    <span aria-live="polite">
+                      {workspace.isRefreshing ? "Updating…" : `Updated ${formatRelative(new Date(updatedAt).toISOString(), now)}`}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={RotateCw}
+                      label="Refresh numbers"
+                      onClick={() => void workspace.refresh()}
+                      disabled={workspace.isRefreshing}
                     />
-                  )}
-                </section>
+                  </span>
+                )}
+                <Switch checked={hideBots} onChange={setHideBots} label="Hide bots" />
               </div>
-            </>
-          )}
-        </section>
+            </div>
+
+            {statsError ? (
+              <ErrorState
+                title="Click totals could not be loaded"
+                message={statsError}
+                onRetry={() => void workspace.refresh()}
+              />
+            ) : (
+              <>
+                <StatGroup columns={4}>
+                  <Stat
+                    label={label}
+                    loading={!statsReady}
+                    value={metrics.last30}
+                    delta={<Delta current={metrics.last30} previous={metrics.prev30} />}
+                    hint={`vs ${formatNumber(metrics.prev30)} before`}
+                    trend={metrics.trend}
+                  />
+                  <Stat
+                    label={hideBots ? "Genuine clicks today" : "Clicks today"}
+                    loading={!statsReady}
+                    value={metrics.today}
+                    hint={`yesterday ${formatNumber(metrics.yesterday)}`}
+                  />
+                  <Stat
+                    label="Active links"
+                    loading={!statsReady}
+                    value={metrics.activeLinks}
+                    hint={`of ${formatCount(summary.account.links, "links")}`}
+                  />
+                  <Stat
+                    label="Top project"
+                    loading={!statsReady}
+                    title={topProject?.project.name}
+                    value={
+                      topProject ? (
+                        <Link
+                          href={`/dashboard/${topProject.project.id}`}
+                          className="text-lg hover:text-primary-700 sm:text-2xl"
+                        >
+                          {topProject.project.name}
+                        </Link>
+                      ) : (
+                        <span className="text-slate-500">—</span>
+                      )
+                    }
+                    hint={
+                      topProject
+                        ? `${formatNumber(topProject.clicks30)} ${hideBots ? "genuine clicks" : "clicks"}`
+                        : "No clicks in 30 days"
+                    }
+                  />
+                </StatGroup>
+
+                <div className="grid gap-3 sm:gap-4 lg:grid-cols-3">
+                  <ClicksOverTimeCard
+                    className="min-w-0 lg:col-span-2"
+                    title="Clicks, last 30 days"
+                    subtitle={hideBots ? "Genuine clicks, bots hidden" : "All clicks, incl. bots"}
+                    data={chartData}
+                    loading={!statsReady}
+                    refreshing={workspace.isRefreshing && statsReady}
+                    height={220}
+                    emptyText="No clicks in the last 30 days"
+                  />
+                  <section aria-labelledby="top-projects-title" className={cn(cardClasses, "min-w-0 p-4 sm:p-5")}>
+                    <h3 id="top-projects-title" className="text-sm font-semibold text-slate-900">
+                      Top projects
+                    </h3>
+                    <p className="mb-3 text-13 text-slate-500">
+                      {hideBots ? "Genuine clicks" : "All clicks"}, last 30 days
+                    </p>
+                    {!statsReady ? (
+                      <div aria-hidden className="space-y-2">
+                        {[0, 1, 2, 3, 4].map((i) => (
+                          <Skeleton key={i} className="h-7 w-full" />
+                        ))}
+                      </div>
+                    ) : (
+                      <BarList
+                        title="Top projects"
+                        items={top.map((row) => ({
+                          key: row.project.id,
+                          label: row.project.name,
+                          value: row.clicks30,
+                          href: `/dashboard/${row.project.id}`,
+                        }))}
+                        total={metrics.last30}
+                        limit={6}
+                        valueLabel={hideBots ? "genuine clicks" : "clicks"}
+                        emptyText="No clicks in the last 30 days"
+                      />
+                    )}
+                  </section>
+                </div>
+              </>
+            )}
+          </section>
+        )}
 
         {isLoading ? (
           <section aria-label="Brands">

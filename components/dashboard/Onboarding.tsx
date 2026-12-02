@@ -132,7 +132,7 @@ export function FirstRunPanel({
   const current = state.current ?? "project";
   return (
     <section aria-labelledby="first-run-title" className={cn(cardClasses, "overflow-hidden")}>
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
         <div className="p-5 sm:p-8">
           <h2 id="first-run-title" className="text-xl font-semibold tracking-tight text-slate-900">
             Get your first creator link live in two minutes
@@ -155,19 +155,19 @@ export function FirstRunPanel({
           </div>
           <dl className="mt-4 space-y-2.5 text-13 text-slate-600">
             <div className="flex gap-2">
-              <dt className="w-24 shrink-0 font-mono text-xs leading-5 text-slate-700">yourbrand</dt>
+              <dt className="w-28 shrink-0 font-mono text-xs leading-5 text-slate-700">yourbrand</dt>
               <dd>The brand (optional), so the URL looks like theirs.</dd>
             </div>
             <div className="flex gap-2">
-              <dt className="w-24 shrink-0 font-mono text-xs leading-5 text-slate-700">diwali-launch</dt>
+              <dt className="w-28 shrink-0 font-mono text-xs leading-5 text-slate-700">diwali-launch</dt>
               <dd>The project: one campaign.</dd>
             </div>
             <div className="flex gap-2">
-              <dt className="w-24 shrink-0 font-mono text-xs leading-5 text-slate-700">insta</dt>
+              <dt className="w-28 shrink-0 font-mono text-xs leading-5 text-slate-700">insta</dt>
               <dd>The link: where people land.</dd>
             </div>
             <div className="flex gap-2">
-              <dt className="w-24 shrink-0 font-mono text-xs leading-5 text-slate-700">creator</dt>
+              <dt className="w-28 shrink-0 font-mono text-xs leading-5 text-slate-700">creator</dt>
               <dd>Each creator&apos;s handle, so every click is credited.</dd>
             </div>
           </dl>
