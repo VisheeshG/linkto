@@ -4,11 +4,11 @@
 import { NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { REPORT_FILTER_KEYS, type ReportFilters } from "@/lib/click-report";
+import { isSupportedTimeZone } from "@/lib/analytics-time";
 
 export const MAX_LINK_IDS = 200;
 export const MAX_FILTER_VALUE_LENGTH = 200;
 const MAX_FILTERS_PARAM_LENGTH = 2000;
-const MAX_TIME_ZONE_LENGTH = 64;
 export const MAX_CURSOR_LENGTH = 8000;
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -44,15 +44,13 @@ export function parseDay(value: string | null): string | null | Invalid {
   return date.toISOString().slice(0, 10) === value ? value : INVALID;
 }
 
-/** An IANA zone Intl knows; anything else is "UTC". */
+/**
+ * An IANA zone name (or "UTC"); anything else is "UTC". UTC offsets such as
+ * "+05:30" count as anything else: Postgres would read them with the sign
+ * inverted (see isSupportedTimeZone).
+ */
 export function parseTimeZone(value: string | null): string {
-  if (!value || value.length > MAX_TIME_ZONE_LENGTH) return "UTC";
-  try {
-    new Intl.DateTimeFormat("en-US", { timeZone: value });
-    return value;
-  } catch {
-    return "UTC";
-  }
+  return isSupportedTimeZone(value) ? value : "UTC";
 }
 
 export function parseFlag(value: string | null): boolean {

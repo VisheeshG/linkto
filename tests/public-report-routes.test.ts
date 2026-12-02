@@ -246,6 +246,27 @@ describe("GET /api/public/projects/{slug}/report", () => {
     expect(db.rpcCalls("click_report")[0].args).toMatchObject({ p_tz: "UTC" });
   });
 
+  it.each([
+    ["Asia/Kolkata", "Asia/Kolkata"],
+    ["asia/kolkata", "asia/kolkata"],
+    ["Asia/Calcutta", "Asia/Calcutta"],
+    ["America/Argentina/Buenos_Aires", "America/Argentina/Buenos_Aires"],
+    ["Etc/GMT-5", "Etc/GMT-5"],
+    ["UTC", "UTC"],
+    ["+05:30", "UTC"],
+    ["-08:00", "UTC"],
+    ["+0530", "UTC"],
+    ["+05", "UTC"],
+  ])("passes the zone %s to the database as %s", async (zone, expected) => {
+    const db = fakeSupabase({ tables: { links: LINKS }, rpc: { click_report: () => ({ data: {} }) } });
+    state.admin = db.client;
+    const { report } = await routes();
+
+    const response = await get(report, "demo", `?start=2026-11-01&end=2026-11-30&tz=${encodeURIComponent(zone)}`);
+    expect(response.status).toBe(200);
+    expect(db.rpcCalls("click_report")[0].args).toMatchObject({ p_tz: expected });
+  });
+
   it("without the SQL function builds the report from rows, never exposing IPs or user agents", async () => {
     const db = fakeSupabase({ tables: { links: LINKS, link_clicks: CLICKS } });
     state.admin = db.client;

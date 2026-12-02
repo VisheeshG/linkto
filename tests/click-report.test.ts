@@ -384,6 +384,15 @@ describe("buildReportFromClicks", () => {
       expect(report.previous).toEqual({ clicks: 1 });
     });
 
+    it("a UTC offset is UTC, and says so", () => {
+      const report = buildReportFromClicks(
+        clicks,
+        query({ startDate: "2026-03-08", endDate: "2026-03-08", timeZone: "+05:30" })
+      );
+      expect(report.range.timeZone).toBe("UTC");
+      expect(report.totals.clicks).toBe(3);
+    });
+
     it("an unknown zone is UTC", () => {
       const report = buildReportFromClicks(
         clicks,
@@ -712,6 +721,16 @@ describe("dayRangeToInstants", () => {
     expect(dayRangeToInstants("2026-10-20", "2026-10-20", "Mars/Olympus")).toEqual(
       dayRangeToInstants("2026-10-20", "2026-10-20", "UTC")
     );
+  });
+
+  it("a UTC offset is UTC, as the database would otherwise read it with the sign inverted", () => {
+    const utc = dayRangeToInstants("2026-10-20", "2026-10-20", "UTC");
+    for (const offset of ["+05:30", "-08:00", "+0530", "+05"]) {
+      expect(dayRangeToInstants("2026-10-20", "2026-10-20", offset)).toEqual(utc);
+    }
+    // The IANA name for the same offset is honoured.
+    expect(dayRangeToInstants("2026-10-20", "2026-10-20", "Asia/Kolkata").from).toBe("2026-10-19T18:30:00.000Z");
+    expect(dayRangeToInstants("2026-10-20", "2026-10-20", "Etc/GMT-5").from).toBe("2026-10-19T19:00:00.000Z");
   });
 
   it("rejects anything that is not a calendar day", () => {

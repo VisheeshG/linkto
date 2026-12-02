@@ -138,6 +138,16 @@ describe("loadClickReport (owner, click_report function)", () => {
     expect(db.tableCalls("link_clicks")).toEqual([]);
   });
 
+  it("sends UTC for a UTC offset, which Postgres would read with the sign inverted", async () => {
+    const { loadClickReport } = await freshModule();
+    const db = fakeSupabase({ rpc: { click_report: () => ({ data: emptyReport() }) } });
+    owner.client = db.client;
+
+    await loadClickReport(OWNER, reportQuery({ timeZone: "+05:30" }));
+    await loadClickReport(OWNER, reportQuery({ timeZone: "Asia/Kolkata" }));
+    expect(db.rpcCalls("click_report").map((call) => call.args!.p_tz)).toEqual(["UTC", "Asia/Kolkata"]);
+  });
+
   it("sends nulls for all time, {} for no filters and UTC for an unknown zone", async () => {
     const { loadClickReport } = await freshModule();
     const db = fakeSupabase({ rpc: { click_report: () => ({ data: emptyReport() }) } });

@@ -7,7 +7,7 @@ import type { ClickSource } from "@/lib/click-source";
 import type { LinkClick } from "@/lib/supabase";
 import { supabase } from "@/lib/supabase";
 import { CLICK_ANALYTICS_COLUMNS } from "@/lib/click-columns";
-import { getAnalyticsTimeZone, toAnalyticsDateKey } from "@/lib/analytics-time";
+import { getAnalyticsTimeZone, isSupportedTimeZone, toAnalyticsDateKey } from "@/lib/analytics-time";
 import {
   SUPABASE_PAGE_SIZE,
   countClicksPerLink,
@@ -254,10 +254,15 @@ function addDays(key: string, days: number): string {
 
 const wallClockFormatters = new Map<string, Intl.DateTimeFormat>();
 
-/** The zone itself when Intl knows it, otherwise "UTC" (as the SQL function does). */
+/**
+ * The zone itself when it is an IANA name or "UTC", otherwise "UTC" (as the
+ * SQL function does for names it does not know). UTC offsets ("+05:30") are
+ * refused: Postgres would read them with the sign inverted.
+ */
 function resolveTimeZone(timeZone: string | null | undefined): string {
   if (!timeZone) return "UTC";
   if (wallClockFormatters.has(timeZone)) return timeZone;
+  if (!isSupportedTimeZone(timeZone)) return "UTC";
   try {
     wallClockFormatters.set(
       timeZone,
