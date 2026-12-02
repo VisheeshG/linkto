@@ -48,7 +48,7 @@ export function DocsHero({
           {eyebrow && (
             <p className="text-11 font-medium uppercase tracking-wider text-primary-700">{eyebrow}</p>
           )}
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">{title}</h1>
+          <h1 className="mt-2 text-balance text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">{title}</h1>
           {description && <p className="mt-3 text-base leading-7 text-slate-600 sm:text-lg">{description}</p>}
           {meta && <p className="mt-3 text-sm text-slate-500">{meta}</p>}
         </div>
@@ -70,7 +70,7 @@ export const proseClasses = cn(
   "[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:pl-1 [&_ol>li]:marker:font-medium [&_ol>li]:marker:text-slate-900 [&_ul>li]:marker:text-slate-400",
   "[&_strong]:font-semibold [&_strong]:text-slate-900",
   "[&_a]:font-medium [&_a]:text-primary-700 [&_a]:underline [&_a]:decoration-primary-700/30 [&_a]:underline-offset-2 hover:[&_a]:decoration-primary-700",
-  "[&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-slate-100 [&_:not(pre)>code]:px-1.5 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[13px] [&_:not(pre)>code]:text-slate-800 [&_:not(pre)>code]:break-words"
+  "[&_:not(pre)>code]:rounded [&_:not(pre)>code]:bg-slate-100 [&_:not(pre)>code]:px-1.5 [&_:not(pre)>code]:py-0.5 [&_:not(pre)>code]:font-mono [&_:not(pre)>code]:text-[13px] [&_:not(pre)>code]:text-slate-800 [&_:not(pre)>code]:whitespace-nowrap"
 );
 
 const CALLOUT: Record<"info" | "success" | "warning", { icon: LucideIcon; box: string; icon_: string }> = {
@@ -96,8 +96,8 @@ export function Callout({
   return (
     <div className={cn("mt-5 flex gap-3 rounded-xl border px-4 py-3.5 text-sm leading-6", style.box, className)}>
       <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", style.icon_)} aria-hidden />
-      <div className="min-w-0 [&_p]:mt-1 first:[&_p]:mt-0">
-        {title && <p className="font-semibold">{title}</p>}
+      <div className="min-w-0 [&_p]:m-0! [&_p+p]:mt-2!">
+        {title && <strong className="mb-1 block font-semibold">{title}</strong>}
         {children}
       </div>
     </div>
