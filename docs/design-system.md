@@ -145,12 +145,17 @@ Every chart has a text or table view, values on hover and focus, and
 - `components/public/ReportPasswordGate`: the password screen in front of a
   protected shared report (`Field` + `PasswordInput`, inline errors).
 - `components/marketing/*`: the public pages' frame. `MarketingHeader` (with
-  `SkipLink` and the full-screen `MobileMenu`), `MarketingFooter`, `MarketingShell`
-  (docs pages: `DocsHero`, `TableOfContents`, `Callout`, `proseClasses`),
-  `ArrowLink` (the secondary action) and `AuthLayout` for sign in / sign up
-  (the form on white, a light `slate-50` panel beside it on wide screens).
-  `marketingContainer` (in `layout.ts`) is the shared width and gutters
-  (`max-w-6xl`).
+  `SkipLink` and the full-screen `MobileMenu`; while the menu is open, `#main`
+  and the footer are `inert`, so focus stays on the sheet and the header),
+  `MarketingFooter`, `MarketingShell` (docs pages: `DocsHero`,
+  `TableOfContents`, `Callout`, `proseClasses`), `ArrowLink` (the secondary
+  action), `MarketingLink` (paths go through `Link`; links to a section such as
+  `/#faq`, and `mailto:`, stay plain links so the browser moves the Tab start
+  to the section) and `AuthLayout` for sign in / sign up (the form on white, a
+  light `slate-50` panel beside it on wide screens). `marketingContainer` (in
+  `layout.ts`) is the shared width and gutters (`max-w-6xl`). Public pages pad
+  scrolling by the sticky header (`scroll-padding-top` on
+  `html:has([data-marketing-header])`), so sections need no `scroll-mt`.
 - `components/BrandLogo`: `LogoMark` (vector, `tile` or `plain`) and `Logo`.
 
 ## Marketing pages
@@ -160,10 +165,14 @@ the app's tokens and components, so the page and the product look like one thing
 
 - **One light canvas.** `slate-50` from header to footer, white surfaces with
   `slate-200` hairlines. No dark bands, grid textures, glows or gradient text.
-- **One left axis.** The hero, every section title, the tables and the lists
-  start at the container's left edge; nothing is centred, and the hero picture
-  lines up with the headline above it. A section title sits left with its
-  one-sentence lead in the right column (`SectionHeader`).
+- **One left axis, one split.** The hero, every section title, the tables and
+  the lists start at the container's left edge; nothing is centred, and the
+  hero picture lines up with the headline above it. A section title sits left
+  with its one-sentence lead in the right half (`SectionHeader`), starting on
+  the title's first baseline. Every two-column block (section leads, the FAQ,
+  the closing call to action, the footer) splits at the same line:
+  `lg:grid-cols-2 gap-x-16`. Three-column rows in one section share their
+  columns and gutter.
 - **The product is the picture.** Visuals are drawn with the app's own pieces
   (`LogoMark`, `Avatar`, `Sparkline`, `FunnelChart`, the KPI row, the chart's
   hover state and tooltip, toggles), never a fake browser window. The hero's
@@ -171,6 +180,10 @@ the app's tokens and components, so the page and the product look like one thing
   phone layout. Visuals are `aria-hidden`; a caption or the text beside them
   says what they show. Draw controls only as the app draws them, and none of
   them work: a live control among pictures of controls invites dead clicks.
+- **The link is the signature.** The readable creator link in mono, with a
+  2px `primary-600` rule under the handle that gets the credit
+  (`linkto.in/acme/diwali/k3j9/asha`), appears under the hero's subhead, in
+  step 01, on the social card and on the sign-in panel.
 - **Example data, said once.** Every illustrative number lives in
   `landing-data.ts`, and all the pictures show the same campaign, so the totals
   agree wherever they appear (`tests/landing-data.test.ts` checks the sums, the
@@ -181,23 +194,36 @@ the app's tokens and components, so the page and the product look like one thing
   Platforms are plain text ("Works with Any website, Shopify, …"). Code samples
   must be ones the product accepts (the server example carries a `click_id`).
   The example QR code opens the home page, not the example link, which anyone
-  could claim.
+  could claim, so its caption says "Example QR code". Claims about other tools
+  hold for all of them: the comparison is against a "Basic link shortener" and
+  says "usually" or "rarely" where some tools do more.
 - **Type.** H1 `text-[2.5rem]` → `lg:text-[4.5rem]`, semibold,
   `tracking-[-0.04em]`, two lines on desktop. Section titles `text-[1.875rem]` →
-  `sm:text-[2.5rem]`. Body 15–18px at `leading-6`/`leading-7`, measure under
-  about 70 characters. No overlines or eyebrows; step numbers are quiet mono
+  `sm:text-[2.5rem]`, all at `tracking-[-0.025em]`. Card and step titles 18px.
+  Text is never double-spaced: the hero lead 18/28, section leads 16/26, body
+  and answers 15/24; measure under about 70 characters. No overlines or
+  uppercase eyebrows (a docs page's `DocsHero` may name its kind in quiet
+  sentence case, `text-sm text-slate-500`); step numbers are quiet mono
   (`01`). URLs, code and what Linkto records (`click → asha`) are Geist Mono.
-- **Layout.** `marketingContainer` widths; sections `py-16 sm:py-20`. Feature
-  cards are `rounded-2xl border-slate-200 bg-white` with no shadow and no boxes
-  inside them: rows sit on hairlines, and code sits on the card behind a 2px
-  `slate-200` rule instead of in a grey box. Panels that hold steps side by side
-  share rows (`grid-rows-subgrid`) so their pictures start on one line. The
+  Marks that carry meaning (arrows, Partly / No icons) are at least
+  `slate-500`.
+- **Layout.** `marketingContainer` widths; sections `py-16 sm:py-20`. Frame
+  only what matters most: the two features everything rests on are cards
+  (`rounded-2xl border-slate-200 bg-white`, 32px padding, no shadow, no boxes
+  inside them); the others sit straight on the canvas as ruled columns under a
+  `slate-200` hairline, not as a bento of identical boxes. Rows sit on
+  hairlines, and code sits behind a 2px `slate-200` rule instead of in a grey
+  box. Columns side by side share rows (`grid-rows-subgrid`) so their pictures
+  start on one line. Cards and framed pictures have 16px corners (the hero
+  picture 12px on phones). The
   comparison is a ruled table on the canvas with Linkto's column on white. The
   closing call to action has no panel: its report rises from the footer's top
   line, which crops it. The hero picture and that report alone get
   `shadow-showcase`.
 - **Actions.** One ink `Start free` button per view; the second action is an
-  `ArrowLink` (ink text and an arrow, 44px tall), not a second button.
+  `ArrowLink` (ink text and an arrow, 44px tall), not a second button. The
+  header's `Sign in` is a text link like the nav links, and the phone menu adds
+  only `Sign in`, since the header's `Start free` stays in view above it.
 - **Motion.** None on the home page beyond hover states. The animated explainer
   (`HowItWorksPlayer`) lives on `/how-it-works`: text on white beside a
   `slate-50` stage, no window chrome or dotted panels, events shown in the
