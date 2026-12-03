@@ -106,9 +106,10 @@ export function Comparison() {
           {COMPARISON_ROWS.map((row) => (
             <li key={row.feature} className="border-t border-slate-200 py-5">
               <h3 className="text-[15px] font-semibold text-slate-900">{row.feature}</h3>
-              <dl className="mt-3 space-y-1.5 text-sm">
+              {/* The names take the width of the longest one, so "Basic link shortener" keeps to one line. */}
+              <dl className="mt-3 grid grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
                 {row.values.map((v, i) => (
-                  <div key={i} className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-3">
+                  <div key={i} className="col-span-2 grid grid-cols-subgrid">
                     <dt className={i === 0 ? "font-medium text-slate-900" : "text-slate-500"}>{COMPARISON_COLUMNS[i]}</dt>
                     <dd>
                       <Value value={v} ours={i === 0} />

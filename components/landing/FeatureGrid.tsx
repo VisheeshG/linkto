@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import QRCode from "qrcode";
 import { Copy, Download, Link2, Lock, Send, ShieldCheck } from "lucide-react";
 import { FunnelChart } from "@/components/charts/FunnelChart";
@@ -19,42 +19,62 @@ import {
 
 const rupees = (value: number) => `₹${formatNumber(value)}`;
 
-/** One feature: a title, a sentence or two, then its picture (hidden from assistive tech; the text says it). */
+/**
+ * A picture's ruled list. Beside its text on tablets the feature's own
+ * hairline sits 24px above it, so the list drops its top rule there instead
+ * of doubling that line.
+ */
+const ruledList = "divide-y divide-slate-200 border-y border-slate-200 md:max-lg:border-t-0";
+
+/** A framed feature: a title, a sentence or two, then its picture (hidden from assistive tech; the text says it). */
 function Card({
   title,
   body,
   visual,
   className,
-  wide = false,
 }: {
   title: string;
   body: ReactNode;
   visual: ReactNode;
   className?: string;
-  /** Text and visual side by side on wide screens. */
-  wide?: boolean;
 }) {
   return (
-    <article
-      className={cn(
-        "flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white",
-        wide && "md:grid md:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]",
-        className
-      )}
-    >
-      <div className={cn("p-6 sm:p-7", wide && "md:pr-4")}>
-        <h3 className="text-base font-semibold tracking-tight text-slate-900">{title}</h3>
-        <p className="mt-2 text-[15px] leading-6 text-slate-600">{body}</p>
+    <article className={cn("flex min-w-0 flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white", className)}>
+      <div className="p-6 sm:p-8">
+        <h3 className="text-lg font-semibold tracking-tight text-slate-900">{title}</h3>
+        <p className="mt-2 max-w-xl text-pretty text-[15px] leading-6 text-slate-600">{body}</p>
       </div>
-      {/* Straight after the text, so pictures in a row start on one line (the bodies run the same length). */}
-      <div aria-hidden className={cn("min-w-0 px-6 pb-6 pt-2 sm:px-7 sm:pb-7", wide && "md:pt-7")}>
+      <div aria-hidden className="min-w-0 px-6 pb-6 pt-2 sm:px-8 sm:pb-8">
         {visual}
       </div>
     </article>
   );
 }
 
-/** One creator's funnel, from genuine clicks to revenue, drawn by the app's own chart. */
+/**
+ * A feature set straight on the page, under a hairline: the text, then its
+ * picture. Side by side on tablets; in three columns on wide screens, where
+ * the columns share rows so the pictures start on one line.
+ */
+function Feature({ title, body, visual }: { title: string; body: ReactNode; visual: ReactNode }) {
+  return (
+    <article className="grid min-w-0 gap-y-6 border-t border-slate-200 pt-6 md:grid-cols-2 md:gap-x-10 lg:row-span-2 lg:grid-cols-1 lg:grid-rows-subgrid">
+      <div>
+        <h3 className="text-lg font-semibold tracking-tight text-slate-900">{title}</h3>
+        <p className="mt-2 text-pretty text-[15px] leading-6 text-slate-600">{body}</p>
+      </div>
+      <div aria-hidden className="min-w-0">
+        {visual}
+      </div>
+    </article>
+  );
+}
+
+/**
+ * One creator's results: who, their link, what they sold, then the funnel
+ * from genuine clicks to purchases, drawn by the app's own chart. The first
+ * bar takes the cyan that genuine clicks have in the traffic card beside it.
+ */
 function CreatorFunnel() {
   const c = EXAMPLE_CREATORS[0];
   return (
@@ -78,15 +98,17 @@ function CreatorFunnel() {
           <p className="text-lg font-semibold tracking-tight text-slate-900">{rupees(c.revenue)}</p>
         </div>
       </div>
-      <FunnelChart
-        className="mt-4"
-        steps={[
-          { key: "clicks", label: "Genuine clicks", value: c.clicks },
-          { key: "visits", label: "Visits", value: c.visits },
-          { key: "signups", label: "Signups", value: c.signups },
-          { key: "purchases", label: "Purchases", value: c.purchases },
-        ]}
-      />
+      <div style={{ "--funnel-1": "var(--traffic-human)" } as CSSProperties}>
+        <FunnelChart
+          className="mt-4"
+          steps={[
+            { key: "clicks", label: "Genuine clicks", value: c.clicks },
+            { key: "visits", label: "Visits", value: c.visits },
+            { key: "signups", label: "Signups", value: c.signups },
+            { key: "purchases", label: "Purchases", value: c.purchases },
+          ]}
+        />
+      </div>
     </div>
   );
 }
@@ -150,7 +172,7 @@ function Chips({ items }: { items: string[] }) {
   return (
     <span className="flex shrink-0 gap-1.5">
       {items.map((item) => (
-        <span key={item} className="rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700">
+        <span key={item} className="rounded-md bg-white px-2 py-1 text-xs font-medium text-slate-700 ring-1 ring-slate-200">
           {item}
         </span>
       ))}
@@ -160,11 +182,12 @@ function Chips({ items }: { items: string[] }) {
 
 /**
  * The client's side, as the app's Share report dialog offers it: the live
- * report link, a password, exports and sending it on. Rows on hairlines.
+ * report link, a password, exports and sending it on. Rows on hairlines,
+ * straight on the page.
  */
 function ReportShare() {
   return (
-    <ul className="divide-y divide-slate-100 border-y border-slate-100 text-13">
+    <ul className={cn(ruledList, "text-13")}>
       <li className="flex items-center gap-3 py-3">
         <Link2 className="h-4 w-4 shrink-0 text-slate-500" />
         <span className="min-w-0 flex-1">
@@ -200,13 +223,16 @@ function ReportShare() {
   );
 }
 
-/** A purchase reported by the brand's server with its secret key, and the setting that trusts only those. */
+/**
+ * A purchase reported by the brand's server with its secret key, and the
+ * setting that trusts only those. Phones get the setting alone.
+ */
 function ServerPurchase() {
   return (
     <div>
       <pre
         translate="no"
-        className="overflow-hidden border-l-2 border-slate-200 pl-4 font-mono text-[12px] leading-5 text-slate-700"
+        className="mb-5 hidden overflow-hidden border-l-2 border-slate-200 pl-4 font-mono text-[12px] leading-5 text-slate-700 sm:block"
       >
         <code>
           <span className="font-medium text-slate-900">POST</span>
@@ -229,9 +255,9 @@ function ServerPurchase() {
           {" }"}
         </code>
       </pre>
-      <p className="mt-5 flex items-center gap-3 border-t border-slate-100 pt-4 text-13">
+      <p className="flex items-center gap-3 border-y border-slate-200 py-3 text-13">
         <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700" />
-        <span className="min-w-0 flex-1 font-medium leading-tight text-slate-900">
+        <span className="min-w-0 flex-1 text-pretty font-medium leading-tight text-slate-900">
           Only count purchases sent from the server
         </span>
         <SwitchOn />
@@ -240,7 +266,7 @@ function ServerPurchase() {
   );
 }
 
-/** A real, scannable QR code for the example link, drawn as one SVG path at render time. */
+/** A real, scannable QR code, drawn as one SVG path at render time. */
 function QrMark({ value, className }: { value: string; className?: string }) {
   const { modules } = QRCode.create(value, { errorCorrectionLevel: "M" });
   const size = modules.size;
@@ -267,7 +293,7 @@ function QrMark({ value, className }: { value: string; className?: string }) {
 function BulkLinks() {
   return (
     <div className="flex items-end gap-5">
-      <ul className="min-w-0 flex-1 divide-y divide-slate-100 border-y border-slate-100">
+      <ul className={cn(ruledList, "min-w-0 flex-1")}>
         {EXAMPLE_CREATORS.map((c) => (
           <li key={c.handle} className="flex min-w-0 items-center gap-2 py-2">
             <Avatar name={c.handle} size="xs" />
@@ -279,7 +305,8 @@ function BulkLinks() {
       </ul>
       <div className="shrink-0 text-center">
         <QrMark value={EXAMPLE_QR_TARGET} className="h-24 w-24 rounded-md ring-1 ring-slate-200" />
-        <p className="mt-1.5 text-xs text-slate-500">QR for asha</p>
+        {/* It opens Linkto's home page, not a creator's link (EXAMPLE_QR_TARGET), so it says example. */}
+        <p className="mt-1.5 text-xs text-slate-500">Example QR code</p>
       </div>
     </div>
   );
@@ -287,40 +314,43 @@ function BulkLinks() {
 
 export function FeatureGrid() {
   return (
-    <section id="features" aria-labelledby="features-title" className="scroll-mt-16 py-16 sm:py-20">
+    <section id="features" aria-labelledby="features-title" className="py-16 sm:py-20">
       <div className={marketingContainer}>
-        <SectionHeader id="features-title" title="The numbers clients ask for">
-          Results per creator, click counts without bots, and a report the client can open themselves.
+        <SectionHeader id="features-title" title="The numbers a creator campaign is judged on">
+          Revenue per creator, clicks without bots, purchases the brand can verify, and a live report to share.
         </SectionHeader>
 
-        <div className="mt-10 grid gap-4 sm:mt-14 md:grid-cols-2 lg:grid-cols-6">
+        {/*
+          The two numbers everything rests on, framed. Both rows share three columns and one gutter, so the
+          traffic card starts where the third column below it does.
+        */}
+        <div className="mt-10 grid gap-4 sm:mt-14 lg:grid-cols-3 lg:gap-x-8 xl:gap-x-10">
           <Card
-            wide
-            className="md:col-span-2 lg:col-span-4"
+            className="lg:col-span-2"
             title="Revenue per creator"
             body="Every visit, signup and purchase lands next to the creator whose link was clicked, with the order value. Rank a campaign's creators by what they sold, not by clicks."
             visual={<CreatorFunnel />}
           />
           <Card
-            className="lg:col-span-2"
             title="Genuine clicks only"
             body="WhatsApp and Meta link previews, crawlers, headless browsers and cloud traffic are hidden, each with the reason. One switch shows them."
             visual={<TrafficSplit />}
           />
-          <Card
-            className="lg:col-span-2"
+        </div>
+
+        {/* What surrounds them, set on the page under hairlines. */}
+        <div className="mt-12 grid gap-y-10 lg:grid-cols-3 lg:grid-rows-[auto_auto] lg:gap-x-8 xl:gap-x-10">
+          <Feature
             title="A live report for the client"
             body="Each campaign has a live report link that updates as sales come in. Add a password, export it, or send it on WhatsApp."
             visual={<ReportShare />}
           />
-          <Card
-            className="lg:col-span-2"
+          <Feature
             title="Verified purchases"
             body="Paying creators on sales? The brand's server reports each order with a secret key, and only those are counted."
             visual={<ServerPurchase />}
           />
-          <Card
-            className="lg:col-span-2"
+          <Feature
             title="Every creator's link at once"
             body="Paste a list of handles and get a link and a QR code for each. YouTube, Instagram and Spotify links open in the app on phones."
             visual={<BulkLinks />}
