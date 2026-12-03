@@ -1,25 +1,33 @@
 /**
  * Example data and copy for the landing page. Every number here is
- * illustrative and is shown with an "Example data" label.
+ * illustrative, and the page says so once, quietly, under the hero picture.
+ * The visuals all show the same campaign, so every total adds up
+ * (tests/landing-data.test.ts checks it).
  */
 
-export const EXAMPLE_CREATORS = [
-  { handle: "asha", clicks: 2410, signups: 318, purchases: 96, revenue: 143904 },
-  { handle: "vish", clicks: 1872, signups: 204, purchases: 51, revenue: 76449 },
-  { handle: "rohan", clicks: 1105, signups: 87, purchases: 19, revenue: 28481 },
-] as const;
+import { EXAMPLE_CREATORS } from "./example-creators";
 
-const sum = (key: "clicks" | "signups" | "purchases" | "revenue") =>
-  EXAMPLE_CREATORS.reduce((total, c) => total + c[key], 0);
+export { EXAMPLE_CREATORS };
+
+type CreatorKey = "clicks" | "visits" | "signups" | "purchases" | "revenue";
+const sum = (key: CreatorKey) => EXAMPLE_CREATORS.reduce((total, c) => total + c[key], 0);
+
+/** Traffic Linkto recorded but left out of the numbers, by type. */
+export const EXAMPLE_HIDDEN = { bot: 498, datacenter: 171, suspicious: 46 } as const;
 
 export const EXAMPLE_TOTALS = {
   clicks: sum("clicks"),
+  visits: sum("visits"),
   signups: sum("signups"),
   purchases: sum("purchases"),
   revenue: sum("revenue"),
-  visitors: 4219,
-  allClicks: 6102,
+  visitors: 5802,
+  hidden: EXAMPLE_HIDDEN.bot + EXAMPLE_HIDDEN.datacenter + EXAMPLE_HIDDEN.suspicious,
+  allClicks: sum("clicks") + EXAMPLE_HIDDEN.bot + EXAMPLE_HIDDEN.datacenter + EXAMPLE_HIDDEN.suspicious,
 };
+
+/** The 30 days the example covers ("Last 30 days" up to yesterday). */
+export const EXAMPLE_FIRST_DAY = "2026-11-03";
 
 /** 30 days of genuine clicks (shape only), scaled so they add up to the total. */
 const SHAPE = [
@@ -32,52 +40,56 @@ export const EXAMPLE_DAILY_CLICKS: number[] = (() => {
   return scaled;
 })();
 
-/** Hidden traffic, with reasons worded exactly as lib/bot-detection.ts records them. */
+/** Traffic types in the order they are stacked; colors are the app's traffic tokens. */
 export const EXAMPLE_TRAFFIC = [
   { key: "human", label: "Genuine", value: EXAMPLE_TOTALS.clicks, color: "var(--traffic-human)" },
-  { key: "bot", label: "Bots & link previews", value: 498, color: "var(--traffic-bot)" },
-  { key: "datacenter", label: "Cloud / datacenter", value: 171, color: "var(--traffic-datacenter)" },
-  { key: "suspicious", label: "Suspicious", value: 46, color: "var(--traffic-suspicious)" },
+  { key: "bot", label: "Bots & link previews", value: EXAMPLE_HIDDEN.bot, color: "var(--traffic-bot)" },
+  { key: "datacenter", label: "Cloud / datacenter", value: EXAMPLE_HIDDEN.datacenter, color: "var(--traffic-datacenter)" },
+  { key: "suspicious", label: "Suspicious", value: EXAMPLE_HIDDEN.suspicious, color: "var(--traffic-suspicious)" },
 ] as const;
 
+/**
+ * Why clicks were hidden, worded exactly as lib/bot-detection.ts records them.
+ * They add up to the hidden total, type by type.
+ */
 export const EXAMPLE_HIDDEN_REASONS = [
-  { reason: "WhatsApp link preview", type: "Bot", count: 212 },
-  { reason: "Meta link preview", type: "Bot", count: 141 },
-  { reason: "Amazon AWS network (AS16509)", type: "Datacenter", count: 104 },
-  { reason: "Headless browser", type: "Bot", count: 82 },
-  { reason: "Google Cloud network (AS396982)", type: "Datacenter", count: 67 },
-  { reason: "Google crawler", type: "Bot", count: 63 },
-  { reason: "Missing Accept-Language header", type: "Suspicious", count: 46 },
+  { reason: "WhatsApp link preview", type: "bot", count: 212 },
+  { reason: "Meta link preview", type: "bot", count: 141 },
+  { reason: "Amazon AWS network (AS16509)", type: "datacenter", count: 104 },
+  { reason: "Headless browser", type: "bot", count: 82 },
+  { reason: "Google Cloud network (AS396982)", type: "datacenter", count: 67 },
+  { reason: "Google crawler", type: "bot", count: 63 },
+  { reason: "Missing Accept-Language header", type: "suspicious", count: 46 },
 ] as const;
 
+/** The parts of a creator's link, left to right. */
 export const URL_SEGMENTS = [
-  {
-    key: "brand",
-    label: "Brand",
-    value: "acme",
-    hint: "The brand the campaign is for. Agencies keep each client under its own brand.",
-  },
-  {
-    key: "campaign",
-    label: "Campaign",
-    value: "diwali",
-    hint: "The campaign or launch. Every creator in it is reported side by side.",
-  },
-  {
-    key: "code",
-    label: "Link code",
-    value: "k3j9",
-    hint: "The link's own short code. One link serves every creator in the campaign.",
-  },
-  {
-    key: "creator",
-    label: "Creator",
-    value: "asha",
-    hint: "The creator's handle. Every click, signup and purchase is credited to it.",
-  },
+  { key: "brand", label: "Brand", value: "acme" },
+  { key: "campaign", label: "Campaign", value: "diwali" },
+  { key: "code", label: "Code", value: "k3j9" },
+  { key: "creator", label: "Creator", value: "asha" },
 ] as const;
 
-export const COMPARISON_COLUMNS = ["Linkto", "Link shortener", "UTM spreadsheet"] as const;
+export const EXAMPLE_LINK = `linkto.in/${URL_SEGMENTS.map((s) => s.value).join("/")}`;
+
+/** The campaign's live report lives at the project's slug (the campaign part of the link). */
+export const EXAMPLE_REPORT_LINK = "linkto.in/diwali";
+
+/**
+ * What the example QR code opens. Not the example link itself: anyone could
+ * create that brand and campaign, so a scan goes to Linkto's own home page.
+ */
+export const EXAMPLE_QR_TARGET = "https://linkto.in/";
+
+/** Where the brand can install tracking (plain names, no logos). */
+export const PLATFORMS = ["Any website", "Shopify", "WooCommerce", "Google Tag Manager", "Server API"] as const;
+
+/**
+ * Linkto against the two usual workarounds. Some shorteners and analytics
+ * setups do track conversions, so the cells say "usually" and "rarely"
+ * where a flat no would not hold for every tool.
+ */
+export const COMPARISON_COLUMNS = ["Linkto", "Basic link shortener", "UTM spreadsheet"] as const;
 
 export type ComparisonValue = { level: "yes" | "partly" | "no"; text: string };
 
@@ -85,8 +97,8 @@ export const COMPARISON_ROWS: { feature: string; values: [ComparisonValue, Compa
   {
     feature: "A link for each creator",
     values: [
-      { level: "yes", text: "Made for the whole list at once" },
-      { level: "partly", text: "One by one, by hand" },
+      { level: "yes", text: "The whole list at once" },
+      { level: "partly", text: "Usually one at a time" },
       { level: "partly", text: "Tagged by hand" },
     ],
   },
@@ -95,22 +107,22 @@ export const COMPARISON_ROWS: { feature: string; values: [ComparisonValue, Compa
     values: [
       { level: "yes", text: "Hidden, with the reason" },
       { level: "partly", text: "Varies by tool" },
-      { level: "partly", text: "Depends on your analytics" },
+      { level: "partly", text: "Depends on analytics" },
     ],
   },
   {
     feature: "Signups and purchases per creator",
     values: [
       { level: "yes", text: "One snippet" },
-      { level: "no", text: "Stops at the click" },
-      { level: "partly", text: "With goals set up in analytics" },
+      { level: "no", text: "Usually stops at the click" },
+      { level: "partly", text: "With analytics goals" },
     ],
   },
   {
     feature: "Revenue per creator",
     values: [
       { level: "yes", text: "In rupees, per order" },
-      { level: "no", text: "No" },
+      { level: "no", text: "Rarely" },
       { level: "partly", text: "With e-commerce tracking" },
     ],
   },
@@ -118,15 +130,15 @@ export const COMPARISON_ROWS: { feature: string; values: [ComparisonValue, Compa
     feature: "Purchases verified by the brand's server",
     values: [
       { level: "yes", text: "Optional, per website" },
-      { level: "no", text: "No" },
-      { level: "no", text: "No" },
+      { level: "no", text: "Rarely" },
+      { level: "no", text: "Rarely" },
     ],
   },
   {
     feature: "Live report for the client",
     values: [
       { level: "yes", text: "Password optional" },
-      { level: "no", text: "No" },
+      { level: "partly", text: "Click stats only" },
       { level: "partly", text: "Copied into slides" },
     ],
   },
