@@ -65,7 +65,8 @@ function AppBar() {
             Ctrl K
           </span>
         </span>
-        <Avatar name="Asha" size="md" />
+        {/* The brand's own account: not one of the example creators. */}
+        <Avatar name="Neha" size="md" />
       </div>
     </div>
   );
@@ -125,22 +126,36 @@ function ClicksCard() {
   const days = EXAMPLE_DAILY_CLICKS.length;
   const top = Math.ceil(Math.max(...EXAMPLE_DAILY_CLICKS) / 300) * 300;
   const ticks = [top, top / 2, 0];
+  /**
+   * Where a value sits, from the top of the plot: the same box for gridlines,
+   * bars and labels. Lines hang from that point (no half-pixel shift, so they
+   * stay crisp; the baseline runs just under the bars), labels centre on it.
+   */
+  const y = (value: number) => `${(1 - value / top) * 100}%`;
   return (
     <div className="hidden min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-4 @xl:flex @3xl:p-5">
       <p className="text-sm font-semibold text-slate-900">Clicks over time</p>
       <p className="text-13 text-slate-500">Genuine clicks, bots hidden</p>
-      <div className="mt-5 flex flex-1 gap-2">
-        <div className="flex flex-col justify-between pb-5 text-right text-11 tabular-nums text-slate-500">
-          {ticks.map((t) => (
-            <span key={t} className="-translate-y-1/2 first:translate-y-0 last:translate-y-1/2">
-              {formatNumber(t)}
-            </span>
-          ))}
+      <div className="mt-5 flex flex-1 gap-2 pt-2">
+        {/* Each label centred on its gridline. The hidden copy of the widest one sizes the column. */}
+        <div className="relative shrink-0 text-right text-11 tabular-nums text-slate-500">
+          <span className="invisible block">{formatNumber(top)}</span>
+          <div className="absolute inset-x-0 bottom-5 top-0">
+            {ticks.map((t) => (
+              <span key={t} className="absolute right-0 -translate-y-1/2" style={{ top: y(t) }}>
+                {formatNumber(t)}
+              </span>
+            ))}
+          </div>
         </div>
         <div className="relative min-h-36 flex-1">
-          <div className="absolute inset-x-0 bottom-5 top-0 flex flex-col justify-between">
+          <div className="absolute inset-x-0 bottom-5 top-0">
             {ticks.map((t) => (
-              <span key={t} className={cn("h-px", t === 0 ? "bg-slate-300" : "bg-slate-200/80")} />
+              <span
+                key={t}
+                className={cn("absolute inset-x-0 h-px", t === 0 ? "bg-slate-300" : "bg-slate-200/80")}
+                style={{ top: y(t) }}
+              />
             ))}
           </div>
           <div className="absolute inset-x-0 bottom-5 top-0 flex items-end">
@@ -168,7 +183,7 @@ function ClicksCard() {
               {formatNumber(EXAMPLE_DAILY_CLICKS[PEAK])} <span className="text-xs font-normal text-slate-500">clicks</span>
             </p>
             <p className="whitespace-nowrap text-xs leading-4 text-slate-500">
-              {formatDay(dayKey(PEAK), { weekday: true })}
+              {formatDay(dayKey(PEAK), { weekday: true, year: false })}
             </p>
           </div>
           <div className="absolute inset-x-0 bottom-0 flex justify-between text-11 tabular-nums text-slate-500">
@@ -206,8 +221,9 @@ function CreatorsCard() {
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
-          {EXAMPLE_CREATORS.map((c) => (
-            <tr key={c.handle}>
+          {EXAMPLE_CREATORS.map((c, i) => (
+            // Narrow cards (phones) keep the top three, as a ranked list cut to fit.
+            <tr key={c.handle} className={i > 2 ? "hidden @lg:table-row" : undefined}>
               <td className="py-2.5 pl-4 pr-2 @lg:pl-5">
                 <span className="flex min-w-0 items-center gap-2 font-medium text-slate-900">
                   <Avatar name={c.handle} size="xs" />
@@ -237,13 +253,14 @@ export function HeroDashboard() {
     <figure className="m-0">
       <div
         aria-hidden
-        className="@container select-none overflow-hidden rounded-xl bg-slate-50 text-left shadow-showcase ring-1 ring-slate-900/[0.08] @3xl:rounded-2xl"
+        className="@container select-none overflow-hidden rounded-xl bg-slate-50 text-left shadow-showcase ring-1 ring-slate-900/[0.08] sm:rounded-2xl"
       >
         <AppBar />
         <div className="px-3.5 pb-4 pt-4 @3xl:px-8 @3xl:pb-8 @3xl:pt-7">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-13 font-medium text-primary-700">Acme</p>
+              {/* Narrow cards already name the brand in the back link above. */}
+              <p className="hidden text-13 font-medium text-primary-700 @xl:block">Acme</p>
               <p className="mt-0.5 text-xl font-semibold tracking-tight text-slate-900 @3xl:text-2xl">Diwali sale</p>
               <p className="mt-1 hidden text-sm text-slate-600 @2xl:block">Festive launch with five creators.</p>
             </div>
