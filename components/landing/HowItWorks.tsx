@@ -3,6 +3,7 @@ import { Eye, MousePointerClick, ShoppingBag, UserPlus } from "lucide-react";
 import { cn } from "@/components/ui/cn";
 import { ArrowLink } from "@/components/marketing/ArrowLink";
 import { marketingContainer } from "@/components/marketing/layout";
+import { ATTRIBUTION_WINDOW_DAYS } from "@/lib/conversion-events";
 import { SectionHeader } from "./SectionHeader";
 import { URL_SEGMENTS } from "./landing-data";
 
@@ -56,7 +57,7 @@ function SnippetVisual() {
   return (
     <pre
       translate="no"
-      className="w-full overflow-hidden border-l-2 border-slate-200 pl-4 font-mono text-[12px] leading-5 text-slate-700"
+      className="w-full overflow-hidden border-l-2 border-slate-200 pl-4 font-mono text-[11px] leading-5 text-slate-700 min-[360px]:text-[12px]"
     >
       <code>
         <span className="text-slate-500">{"<!-- Every page -->"}</span>
@@ -110,7 +111,7 @@ function Record({ event, children }: { event: string; children?: ReactNode }) {
     <p translate="no" className="font-mono text-[12.5px] leading-5 text-slate-500">
       {event}
       {children}
-      <span aria-hidden className="mx-1.5 text-slate-400">
+      <span aria-hidden className="mx-1.5 text-slate-500">
         →
       </span>
       <span className="sr-only"> credited to </span>
@@ -122,19 +123,19 @@ function Record({ event, children }: { event: string; children?: ReactNode }) {
 const STEPS = [
   {
     title: "Give each creator their own link",
-    body: "Paste a list of handles and get every creator's link at once. The name at the end is who gets the credit.",
+    body: "Brand, campaign and code come first. The handle at the end is who gets the credit.",
     visual: <LinkSpecimen />,
     record: <Record event="click" />,
   },
   {
     title: "The brand adds one snippet",
-    body: "On any website, or through Shopify, WooCommerce, Google Tag Manager or a server call. Test mode shows each event arrive.",
+    body: "Paste it on every page and add one line where the order is confirmed. Test mode shows each event arrive.",
     visual: <SnippetVisual />,
     record: <Record event="visit" />,
   },
   {
     title: "Each click is followed to the sale",
-    body: "The visit, the signup and the purchase land next to the creator, with the order value. Each order counts once.",
+    body: `The snippet keeps the click for ${ATTRIBUTION_WINDOW_DAYS} days, so a purchase days later still counts for asha. Each order counts once.`,
     visual: <TrailVisual />,
     record: (
       <Record event="purchase">
@@ -151,7 +152,7 @@ const STEPS = [
  */
 export function HowItWorks() {
   return (
-    <section id="how-it-works" aria-labelledby="how-title" className="scroll-mt-16 py-16 sm:py-20">
+    <section id="how-it-works" aria-labelledby="how-title" className="py-16 sm:py-20">
       <div className={marketingContainer}>
         <SectionHeader id="how-title" title="From a creator's post to a paid order">
           One link per creator and one snippet on the brand&apos;s site. No referral codes, coupons or affiliate
@@ -170,7 +171,7 @@ export function HowItWorks() {
               <div>
                 <p className="font-mono text-13 text-slate-500">{String(i + 1).padStart(2, "0")}</p>
                 <h3 className="mt-3 text-balance text-lg font-semibold tracking-tight text-slate-900">{step.title}</h3>
-                <p className="mt-2 text-[15px] leading-6 text-slate-600">{step.body}</p>
+                <p className="mt-2 text-pretty text-[15px] leading-6 text-slate-600">{step.body}</p>
               </div>
               <div aria-hidden className="flex min-w-0 items-start md:row-span-2 lg:row-span-1">
                 {step.visual}
@@ -183,12 +184,8 @@ export function HowItWorks() {
         </ol>
 
         <div className="mt-6 flex flex-col gap-x-8 sm:flex-row">
-          <ArrowLink href="/how-it-works" className="text-sm">
-            Watch the 30-second walkthrough
-          </ArrowLink>
-          <ArrowLink href="/guide" className="text-sm">
-            Read the integration guide
-          </ArrowLink>
+          <ArrowLink href="/how-it-works">Watch the 30-second walkthrough</ArrowLink>
+          <ArrowLink href="/guide">Read the integration guide</ArrowLink>
         </div>
       </div>
     </section>
