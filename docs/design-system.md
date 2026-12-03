@@ -40,10 +40,10 @@ spent on data and status, not decoration.
 | Canvas | `slate-50` | Page background |
 | Surface | white, `border-slate-200`, `shadow-card`, `rounded-xl` | Every card (`Card` / `cardClasses`) |
 | Text | `slate-900` titles and values, `slate-700` body, `slate-600` secondary on tints, `slate-500` meta on white or `slate-50` | Never lighter than `slate-500` for text (4.5:1) |
-| Brand gradient | `.brand-gradient`, `.brand-gradient-text` | Logo and one marketing highlight per page. Never in the app UI |
-| Theme | Light only. Dark surfaces (marketing hero, footer, sign-in panel) are `slate-950` `#020617`, which is also the browser `theme-color` in dark mode and the manifest color | |
+| Brand gradient | `.brand-gradient`, `.brand-gradient-text` | The logo, and one highlight on the sign-in panel. Not on the home page, never in the app UI |
+| Theme | Light only. The one dark surface is the sign-in panel, `slate-950` `#020617`, which is also the browser `theme-color` in dark mode and the manifest color | |
 | Font | Geist Sans, Geist Mono (`font-mono`) for URLs, codes and keys | |
-| Elevation | `shadow-xs` controls, `shadow-card` cards, `shadow-pop` menus and popovers, `shadow-dialog` dialogs | No other shadows |
+| Elevation | `shadow-xs` controls, `shadow-card` cards, `shadow-pop` menus and popovers, `shadow-dialog` dialogs; marketing only: `shadow-showcase` under the home page's product picture | No other shadows |
 
 Chart colors were checked with the dataviz palette validator (color-blind
 separation, lightness band, contrast). Do not add hues; if a chart needs a
@@ -85,7 +85,7 @@ screen (Chart / Table, "Fit to data", "View all", search) carry `print-hidden`.
 | Component | Notes |
 | --- | --- |
 | `Button` | Variants `primary` (ink) · `secondary` · `ghost` · `subtle` · `danger`; sizes `sm` (32px) · `md` (36px) · `lg` (44px). `loading` shows a spinner and disables. Icon-only buttons **must** pass `label`, which becomes `aria-label` and a tooltip. |
-| `buttonClasses()` | Styles a `<Link>` or `<a>` like a `Button` (`variant`, `size`, `iconOnly`, `className`). Lives in `button-classes.ts`, a plain module, so server components (marketing pages, `not-found`) call it too. `tone: "dark"` inverts `primary` / `secondary` / `ghost` for dark surfaces (the hero, the footer). |
+| `buttonClasses()` | Styles a `<Link>` or `<a>` like a `Button` (`variant`, `size`, `iconOnly`, `className`). Lives in `button-classes.ts`, a plain module, so server components (marketing pages, `not-found`) call it too. |
 | `Card`, `CardHeader`, `cardClasses` | Standard surface. `CardHeader` takes `title`, `description`, `icon` (a quiet 16px glyph, not a colored tile) and `actions`. |
 | `PageHeader` | `eyebrow` (parent brand / project), `title`, `meta`, `description`, `icon`, right-aligned `actions` (stack under the title on phones). |
 | `Stat`, `StatGroup`, `Delta` | KPI row on one surface split by hairlines. `Stat` takes `label`, `value`, `delta`, `hint`, `trend`, and `href` to make the value a link to what it counts. `Delta` compares two counts and never relies on color alone. |
@@ -144,12 +144,41 @@ Every chart has a text or table view, values on hover and focus, and
   optional Print / Save PDF, "Powered by" footer).
 - `components/public/ReportPasswordGate`: the password screen in front of a
   protected shared report (`Field` + `PasswordInput`, inline errors).
-- `components/marketing/*`: the public pages' frame. `MarketingHeader` (light or
-  dark `tone`, `SkipLink`, `MobileMenu`), `MarketingFooter`, `MarketingShell`
+- `components/marketing/*`: the public pages' frame. `MarketingHeader` (with
+  `SkipLink` and the full-screen `MobileMenu`), `MarketingFooter`, `MarketingShell`
   (docs pages: `DocsHero`, `TableOfContents`, `Callout`, `proseClasses`) and
   `AuthLayout` for sign in / sign up. `marketingContainer` (in `layout.ts`) is
   the shared width and gutters (`max-w-6xl`).
 - `components/BrandLogo`: `LogoMark` (vector, `tile` or `plain`) and `Logo`.
+
+## Marketing pages
+
+The home page (`components/landing`) sells the product by showing it. It shares
+the app's tokens and components, so the page and the product look like one thing.
+
+- **One light canvas.** `slate-50` from header to footer, white surfaces with
+  `slate-200` hairlines. No dark bands, grid textures, glows or gradient text.
+- **The product is the picture.** Visuals are drawn with the app's own pieces
+  (`LogoMark`, `Avatar`, `Sparkline`, `FunnelChart`, the KPI row, toggles), never
+  a fake browser window. The hero's campaign page lays itself out with container
+  queries, so phones see the app's phone layout. Visuals are `aria-hidden`; a
+  caption or the text beside them says what they show.
+- **Example data, said once.** Every illustrative number lives in
+  `landing-data.ts`. Each visual (or group of visuals) says it is an example in
+  one quiet line of `text-xs text-slate-500`, never a colored pill.
+- **Honest claims.** No customer logos, testimonials, counts, ratings or prices.
+  Platforms are plain text ("Works with Any website, Shopify, …").
+- **Type.** H1 `text-[2.5rem]` → `xl:text-[4.5rem]`, semibold, `tracking-[-0.035em]`,
+  one line on desktop. Section titles through `SectionHeader` (title left, a
+  one-sentence lead in the right column), `text-[1.875rem]` → `sm:text-[2.5rem]`.
+  Body 15–18px at `leading-6`/`leading-7`, measure under about 70 characters.
+  No overlines or eyebrows above section titles.
+- **Layout.** `marketingContainer` widths; sections `py-14 sm:py-20`. Feature
+  cards are `rounded-2xl border-slate-200 bg-white` with no shadow and no boxes
+  inside them: rows sit on hairlines. The hero picture alone gets
+  `shadow-showcase`.
+- **Motion.** None on the home page. The animated explainer
+  (`HowItWorksPlayer`) lives on `/how-it-works` and respects reduced motion.
 
 ## Patterns
 

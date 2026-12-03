@@ -1,15 +1,26 @@
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { logoMarkDataUrl } from "@/lib/favicon-image";
 import { siteConfig } from "@/lib/site-config";
 
-export const alt = "Linkto: see which creators drive clicks, signups and sales";
+export const alt = "Linkto: see which creators drive sales";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-const STEPS = ["Click", "Visit", "Signup", "Purchase"];
+const FONTS = join(process.cwd(), "node_modules/geist/dist/fonts");
 
-/** Social sharing card (WhatsApp, LinkedIn, X, Slack link previews). */
-export default function OpenGraphImage() {
+/** The parts of a creator's link; the creator's handle is the one that is credited. */
+const LINK = ["linkto.in/", "acme/", "diwali/", "k3j9/"];
+const LINK_PART = { display: "flex", borderBottom: "4px solid transparent", paddingBottom: 2 } as const;
+
+/** Social sharing card (WhatsApp, LinkedIn, X, Slack link previews), in the home page's light style. */
+export default async function OpenGraphImage() {
+  const [regular, semibold, mono] = await Promise.all([
+    readFile(join(FONTS, "geist-sans/Geist-Regular.ttf")),
+    readFile(join(FONTS, "geist-sans/Geist-SemiBold.ttf")),
+    readFile(join(FONTS, "geist-mono/GeistMono-Regular.ttf")),
+  ]);
   const logo = logoMarkDataUrl({ radius: 7 });
   return new ImageResponse(
     (
@@ -20,15 +31,15 @@ export default function OpenGraphImage() {
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: 72,
-          background: "linear-gradient(135deg, #020617 0%, #0b1220 60%, #0c2233 100%)",
-          color: "#ffffff",
-          fontFamily: "sans-serif",
+          padding: "64px 72px",
+          background: "#f8fafc",
+          color: "#0f172a",
+          fontFamily: "Geist",
         }}
       >
         <div style={{ display: "flex", alignItems: "center" }}>
-          <img src={logo} width={72} height={72} alt="" style={{ borderRadius: 16 }} />
-          <div style={{ display: "flex", marginLeft: 20, fontSize: 40, fontWeight: 700 }}>
+          <img src={logo} width={56} height={56} alt="" style={{ borderRadius: 12 }} />
+          <div style={{ display: "flex", marginLeft: 16, fontSize: 34, fontWeight: 600, letterSpacing: -0.5 }}>
             {siteConfig.name}
           </div>
         </div>
@@ -37,47 +48,38 @@ export default function OpenGraphImage() {
           <div
             style={{
               display: "flex",
-              fontSize: 68,
-              fontWeight: 700,
-              lineHeight: 1.1,
-              letterSpacing: -2,
-              maxWidth: 980,
+              maxWidth: 900,
+              fontSize: 88,
+              fontWeight: 600,
+              lineHeight: 1.04,
+              letterSpacing: -3.5,
             }}
           >
-            See which creators drive clicks, signups and sales.
+            See which creators drive sales
           </div>
-          <div style={{ display: "flex", marginTop: 24, fontSize: 30, color: "#94a3b8" }}>
-            No referral codes. No coupon tracking. One snippet.
+          <div style={{ display: "flex", marginTop: 28, fontSize: 32, color: "#475569" }}>
+            Branded creator links, tracked from the click to the purchase.
           </div>
         </div>
 
-        <div style={{ display: "flex", alignItems: "center" }}>
-          {STEPS.map((step, i) => (
-            <div key={step} style={{ display: "flex", alignItems: "center" }}>
-              <div
-                style={{
-                  display: "flex",
-                  padding: "12px 28px",
-                  borderRadius: 999,
-                  fontSize: 28,
-                  fontWeight: 600,
-                  color: "#a5f3fc",
-                  background: "rgba(34, 211, 238, 0.14)",
-                  border: "2px solid rgba(34, 211, 238, 0.45)",
-                }}
-              >
-                {step}
-              </div>
-              {i < STEPS.length - 1 && (
-                <div style={{ display: "flex", margin: "0 16px", fontSize: 30, color: "#475569" }}>
-                  →
-                </div>
-              )}
+        {/* Every part carries the same 4px underline box, so the baselines line up. */}
+        <div style={{ display: "flex", fontFamily: "Geist Mono", fontSize: 30 }}>
+          {LINK.map((part) => (
+            <div key={part} style={{ ...LINK_PART, color: "#64748b" }}>
+              {part}
             </div>
           ))}
+          <div style={{ ...LINK_PART, color: "#0f172a", borderBottomColor: "#0a8298" }}>asha</div>
         </div>
       </div>
     ),
-    size
+    {
+      ...size,
+      fonts: [
+        { name: "Geist", data: regular, weight: 400, style: "normal" },
+        { name: "Geist", data: semibold, weight: 600, style: "normal" },
+        { name: "Geist Mono", data: mono, weight: 400, style: "normal" },
+      ],
+    }
   );
 }
