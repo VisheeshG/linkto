@@ -6,7 +6,7 @@ import { LANDING_FAQ } from "./landing-data";
 
 export function Faq() {
   return (
-    <section id="faq" aria-labelledby="faq-title" className="scroll-mt-16 py-14 sm:py-20">
+    <section id="faq" aria-labelledby="faq-title" className="scroll-mt-16 py-16 sm:py-20">
       <div className={cn(marketingContainer, "grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16")}>
         <div>
           <h2

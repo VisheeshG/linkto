@@ -13,11 +13,10 @@ import { LogoMark } from "@/components/BrandLogo";
 import { Avatar } from "@/components/ui/Avatar";
 import { Sparkline } from "@/components/ui/Sparkline";
 import { cn } from "@/components/ui/cn";
-import { formatNumber } from "@/lib/format";
-import { EXAMPLE_CREATORS, EXAMPLE_DAILY_CLICKS, EXAMPLE_HIDDEN, EXAMPLE_TOTALS } from "./landing-data";
+import { formatDay, formatNumber } from "@/lib/format";
+import { EXAMPLE_CREATORS, EXAMPLE_DAILY_CLICKS, EXAMPLE_FIRST_DAY, EXAMPLE_TOTALS } from "./landing-data";
 
 const rupees = (value: number) => `₹${formatNumber(value)}`;
-const hiddenClicks = EXAMPLE_HIDDEN.bot + EXAMPLE_HIDDEN.datacenter + EXAMPLE_HIDDEN.suspicious;
 
 /** A control drawn as it looks in the app (not interactive: the whole visual is a picture). */
 function Control({ className, children }: { className?: string; children: React.ReactNode }) {
@@ -110,10 +109,21 @@ function Kpis() {
   );
 }
 
-/** Genuine clicks per day as thin bars on a hairline grid, like the app's chart. */
+/** The busiest day, shown as the app shows a column under the pointer. */
+const PEAK = EXAMPLE_DAILY_CLICKS.indexOf(Math.max(...EXAMPLE_DAILY_CLICKS));
+const dayKey = (offset: number) => {
+  const [y, m, d] = EXAMPLE_FIRST_DAY.split("-").map(Number);
+  return new Date(Date.UTC(y, m - 1, d + offset)).toISOString().slice(0, 10);
+};
+
+/**
+ * Genuine clicks per day as columns on a hairline grid, frozen the way the
+ * app's chart looks while the pointer rests on the busiest day: that column
+ * full strength over a light band, the others lighter, and its tooltip.
+ */
 function ClicksCard() {
-  const max = Math.max(...EXAMPLE_DAILY_CLICKS);
-  const top = Math.ceil(max / 300) * 300;
+  const days = EXAMPLE_DAILY_CLICKS.length;
+  const top = Math.ceil(Math.max(...EXAMPLE_DAILY_CLICKS) / 300) * 300;
   const ticks = [top, top / 2, 0];
   return (
     <div className="hidden min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-4 @xl:flex @3xl:p-5">
@@ -130,23 +140,41 @@ function ClicksCard() {
         <div className="relative min-h-36 flex-1">
           <div className="absolute inset-x-0 bottom-5 top-0 flex flex-col justify-between">
             {ticks.map((t) => (
-              <span key={t} className="h-px bg-slate-200/80" />
+              <span key={t} className={cn("h-px", t === 0 ? "bg-slate-300" : "bg-slate-200/80")} />
             ))}
           </div>
-          <div className="absolute inset-x-0 bottom-5 top-0 flex items-end gap-[3px] @2xl:gap-1">
+          <div className="absolute inset-x-0 bottom-5 top-0 flex items-end">
             {EXAMPLE_DAILY_CLICKS.map((v, i) => (
-              <span key={i} className="flex h-full flex-1 items-end justify-center">
+              <span
+                key={i}
+                className={cn("flex h-full flex-1 items-end justify-center px-px @2xl:px-0.5", i === PEAK && "bg-slate-100")}
+              >
                 <span
                   className="w-full max-w-[12px] rounded-t-[3px]"
-                  style={{ height: `${(v / top) * 100}%`, background: "var(--chart-1)" }}
+                  style={{
+                    height: `${(v / top) * 100}%`,
+                    background: "var(--chart-1)",
+                    opacity: i === PEAK ? 1 : 0.45,
+                  }}
                 />
               </span>
             ))}
           </div>
-          <div className="absolute inset-x-0 bottom-0 flex justify-between text-11 text-slate-500">
-            <span>3 Nov</span>
-            <span>17 Nov</span>
-            <span>2 Dec</span>
+          <div
+            className="absolute top-1 rounded-lg bg-white px-2.5 py-2 shadow-pop"
+            style={{ left: `calc(${((PEAK + 1) / days) * 100}% + 6px)` }}
+          >
+            <p className="whitespace-nowrap text-sm font-semibold leading-5 tabular-nums text-slate-900">
+              {formatNumber(EXAMPLE_DAILY_CLICKS[PEAK])} <span className="text-xs font-normal text-slate-500">clicks</span>
+            </p>
+            <p className="whitespace-nowrap text-xs leading-4 text-slate-500">
+              {formatDay(dayKey(PEAK), { weekday: true })}
+            </p>
+          </div>
+          <div className="absolute inset-x-0 bottom-0 flex justify-between text-11 tabular-nums text-slate-500">
+            <span>{formatDay(dayKey(0), { year: false })}</span>
+            <span>{formatDay(dayKey(Math.floor(days / 2)), { year: false })}</span>
+            <span>{formatDay(dayKey(days - 1), { year: false })}</span>
           </div>
         </div>
       </div>
@@ -154,12 +182,8 @@ function ClicksCard() {
   );
 }
 
-/**
- * Creators ranked by revenue. The bar behind each name is scaled to the top
- * earner, as in the app's ranked lists; narrow cards keep purchases and revenue.
- */
+/** Creators ranked by revenue, as in the app's tables; narrow cards keep purchases and revenue. */
 function CreatorsCard() {
-  const best = EXAMPLE_CREATORS[0].revenue;
   return (
     <div className="@container min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white">
       <div className="px-4 pb-3 pt-4 @lg:px-5">
@@ -169,7 +193,7 @@ function CreatorsCard() {
       <table className="w-full table-fixed text-13 tabular-nums">
         <thead>
           <tr className="border-y border-slate-100 bg-slate-50 text-xs text-slate-500">
-            <th className="w-[42%] py-2 pl-4 text-left font-medium @lg:w-[34%] @lg:pl-5">Creator</th>
+            <th className="w-[40%] py-2 pl-4 text-left font-medium @lg:w-[30%] @lg:pl-5">Creator</th>
             <th className="hidden px-2 py-2 text-right font-medium @lg:table-cell">Clicks</th>
             <th className="hidden px-2 py-2 text-right font-medium @lg:table-cell">Signups</th>
             <th className="px-2 py-2 text-right font-medium">Purchases</th>
@@ -181,25 +205,19 @@ function CreatorsCard() {
             </th>
           </tr>
         </thead>
-        <tbody>
+        <tbody className="divide-y divide-slate-100">
           {EXAMPLE_CREATORS.map((c) => (
             <tr key={c.handle}>
-              <td className="py-1 pl-2.5 pr-2 @lg:pl-3.5">
-                <span className="relative flex h-8 items-center">
-                  <span
-                    className="absolute inset-y-0 left-0 rounded-md bg-primary-100/60"
-                    style={{ width: `${Math.max(18, (c.revenue / best) * 100)}%` }}
-                  />
-                  <span className="relative flex min-w-0 items-center gap-2 px-1.5 font-medium text-slate-900">
-                    <Avatar name={c.handle} size="xs" />
-                    <span className="truncate">{c.handle}</span>
-                  </span>
+              <td className="py-2.5 pl-4 pr-2 @lg:pl-5">
+                <span className="flex min-w-0 items-center gap-2 font-medium text-slate-900">
+                  <Avatar name={c.handle} size="xs" />
+                  <span className="truncate">{c.handle}</span>
                 </span>
               </td>
-              <td className="hidden px-2 py-1 text-right text-slate-700 @lg:table-cell">{formatNumber(c.clicks)}</td>
-              <td className="hidden px-2 py-1 text-right text-slate-700 @lg:table-cell">{formatNumber(c.signups)}</td>
-              <td className="px-2 py-1 text-right text-slate-700">{formatNumber(c.purchases)}</td>
-              <td className="py-1 pl-2 pr-4 text-right font-medium text-slate-900 @lg:pr-5">{rupees(c.revenue)}</td>
+              <td className="hidden px-2 py-2.5 text-right text-slate-700 @lg:table-cell">{formatNumber(c.clicks)}</td>
+              <td className="hidden px-2 py-2.5 text-right text-slate-700 @lg:table-cell">{formatNumber(c.signups)}</td>
+              <td className="px-2 py-2.5 text-right text-slate-700">{formatNumber(c.purchases)}</td>
+              <td className="py-2.5 pl-2 pr-4 text-right font-medium text-slate-900 @lg:pr-5">{rupees(c.revenue)}</td>
             </tr>
           ))}
         </tbody>
@@ -261,7 +279,7 @@ export function HeroDashboard() {
               </span>
               <span className="leading-4">
                 <span className="block text-13 font-medium text-slate-900">Hide bots</span>
-                <span className="block text-11 text-slate-500">{formatNumber(hiddenClicks)} hidden</span>
+                <span className="block text-11 text-slate-500">{formatNumber(EXAMPLE_TOTALS.hidden)} hidden</span>
               </span>
             </span>
           </div>
@@ -274,12 +292,12 @@ export function HeroDashboard() {
           </div>
         </div>
       </div>
-      <figcaption className="mt-4 text-center text-xs text-slate-500">
+      <figcaption className="mt-4 text-xs text-slate-500">
         <span className="sr-only">
           A campaign page in Linkto: genuine clicks, unique visitors, purchases and revenue, clicks per day, and
           five creators ranked by revenue.{" "}
         </span>
-        Example campaign. The numbers are illustrative.
+        An example campaign. All numbers on this page are illustrative.
       </figcaption>
     </figure>
   );

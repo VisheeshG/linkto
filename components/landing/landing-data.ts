@@ -1,6 +1,8 @@
 /**
  * Example data and copy for the landing page. Every number here is
- * illustrative; each product visual says so once, quietly.
+ * illustrative, and the page says so once, quietly, under the hero picture.
+ * The visuals all show the same campaign, so every total adds up
+ * (tests/landing-data.test.ts checks it).
  */
 
 /** One campaign's creators, ranked by revenue. */
@@ -25,8 +27,12 @@ export const EXAMPLE_TOTALS = {
   purchases: sum("purchases"),
   revenue: sum("revenue"),
   visitors: 5802,
+  hidden: EXAMPLE_HIDDEN.bot + EXAMPLE_HIDDEN.datacenter + EXAMPLE_HIDDEN.suspicious,
   allClicks: sum("clicks") + EXAMPLE_HIDDEN.bot + EXAMPLE_HIDDEN.datacenter + EXAMPLE_HIDDEN.suspicious,
 };
+
+/** The 30 days the example covers ("Last 30 days" up to yesterday). */
+export const EXAMPLE_FIRST_DAY = "2026-11-03";
 
 /** 30 days of genuine clicks (shape only), scaled so they add up to the total. */
 const SHAPE = [
@@ -47,23 +53,38 @@ export const EXAMPLE_TRAFFIC = [
   { key: "suspicious", label: "Suspicious", value: EXAMPLE_HIDDEN.suspicious, color: "var(--traffic-suspicious)" },
 ] as const;
 
-/** Why clicks were hidden, worded exactly as lib/bot-detection.ts records them. */
+/**
+ * Why clicks were hidden, worded exactly as lib/bot-detection.ts records them.
+ * They add up to the hidden total, type by type.
+ */
 export const EXAMPLE_HIDDEN_REASONS = [
-  { reason: "WhatsApp link preview", count: 212 },
-  { reason: "Meta link preview", count: 141 },
-  { reason: "Amazon AWS network (AS16509)", count: 104 },
-  { reason: "Headless browser", count: 82 },
+  { reason: "WhatsApp link preview", type: "bot", count: 212 },
+  { reason: "Meta link preview", type: "bot", count: 141 },
+  { reason: "Amazon AWS network (AS16509)", type: "datacenter", count: 104 },
+  { reason: "Headless browser", type: "bot", count: 82 },
+  { reason: "Google Cloud network (AS396982)", type: "datacenter", count: 67 },
+  { reason: "Google crawler", type: "bot", count: 63 },
+  { reason: "Missing Accept-Language header", type: "suspicious", count: 46 },
 ] as const;
 
 /** The parts of a creator's link, left to right. */
 export const URL_SEGMENTS = [
   { key: "brand", label: "Brand", value: "acme" },
   { key: "campaign", label: "Campaign", value: "diwali" },
-  { key: "code", label: "Link code", value: "k3j9" },
+  { key: "code", label: "Code", value: "k3j9" },
   { key: "creator", label: "Creator", value: "asha" },
 ] as const;
 
 export const EXAMPLE_LINK = `linkto.in/${URL_SEGMENTS.map((s) => s.value).join("/")}`;
+
+/** The campaign's live report lives at the project's slug (the campaign part of the link). */
+export const EXAMPLE_REPORT_LINK = "linkto.in/diwali";
+
+/**
+ * What the example QR code opens. Not the example link itself: anyone could
+ * create that brand and campaign, so a scan goes to Linkto's own home page.
+ */
+export const EXAMPLE_QR_TARGET = "https://linkto.in/";
 
 /** Where the brand can install tracking (plain names, no logos). */
 export const PLATFORMS = ["Any website", "Shopify", "WooCommerce", "Google Tag Manager", "Server API"] as const;
@@ -76,7 +97,7 @@ export const COMPARISON_ROWS: { feature: string; values: [ComparisonValue, Compa
   {
     feature: "A link for each creator",
     values: [
-      { level: "yes", text: "Made for the whole list at once" },
+      { level: "yes", text: "The whole list at once" },
       { level: "partly", text: "One by one, by hand" },
       { level: "partly", text: "Tagged by hand" },
     ],
@@ -86,7 +107,7 @@ export const COMPARISON_ROWS: { feature: string; values: [ComparisonValue, Compa
     values: [
       { level: "yes", text: "Hidden, with the reason" },
       { level: "partly", text: "Varies by tool" },
-      { level: "partly", text: "Depends on your analytics" },
+      { level: "partly", text: "Depends on analytics" },
     ],
   },
   {
@@ -94,7 +115,7 @@ export const COMPARISON_ROWS: { feature: string; values: [ComparisonValue, Compa
     values: [
       { level: "yes", text: "One snippet" },
       { level: "no", text: "Stops at the click" },
-      { level: "partly", text: "With goals set up in analytics" },
+      { level: "partly", text: "With analytics goals" },
     ],
   },
   {

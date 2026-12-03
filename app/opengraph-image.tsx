@@ -4,11 +4,15 @@ import { ImageResponse } from "next/og";
 import { logoMarkDataUrl } from "@/lib/favicon-image";
 import { siteConfig } from "@/lib/site-config";
 
-export const alt = "Linkto: see which creators drive sales";
+export const alt = "Linkto: see which creators drive signups and sales";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
 const FONTS = join(process.cwd(), "node_modules/geist/dist/fonts");
+
+/** The home page's headline, one entry per line. */
+const HEADLINE = ["See which creators drive", "signups and sales"];
+const keepTogether = (text: string) => text.replace(/ /g, "\u00a0");
 
 /** The parts of a creator's link; the creator's handle is the one that is credited. */
 const LINK = ["linkto.in/", "acme/", "diwali/", "k3j9/"];
@@ -45,20 +49,25 @@ export default async function OpenGraphImage() {
         </div>
 
         <div style={{ display: "flex", flexDirection: "column" }}>
+          {/* Lines set by hand, words joined by no-break spaces: the renderer otherwise spaces words unevenly. */}
           <div
             style={{
               display: "flex",
-              maxWidth: 900,
-              fontSize: 88,
+              flexDirection: "column",
+              fontSize: 80,
               fontWeight: 600,
               lineHeight: 1.04,
-              letterSpacing: -3.5,
+              letterSpacing: -3.2,
             }}
           >
-            See which creators drive sales
+            {HEADLINE.map((line) => (
+              <div key={line} style={{ display: "flex" }}>
+                {keepTogether(line)}
+              </div>
+            ))}
           </div>
           <div style={{ display: "flex", marginTop: 28, fontSize: 32, color: "#475569" }}>
-            Branded creator links, tracked from the click to the purchase.
+            {keepTogether("Branded creator links, tracked from the click to the purchase.")}
           </div>
         </div>
 

@@ -25,74 +25,88 @@ function Value({ value, ours = false }: { value: ComparisonValue; ours?: boolean
   );
 }
 
-function ColumnName({ index }: { index: number }) {
-  if (index > 0) return <>{COMPARISON_COLUMNS[index]}</>;
-  return (
-    <span className="inline-flex items-center gap-2">
-      <LogoMark size={20} />
-      {COMPARISON_COLUMNS[0]}
-    </span>
-  );
-}
+const LAST = COMPARISON_ROWS.length - 1;
 
+/**
+ * Linkto against the two usual workarounds. On wide screens a ruled table
+ * straight on the page, with Linkto's column lifted onto white; below that,
+ * one ruled block per feature.
+ */
 export function Comparison() {
   return (
-    <section id="compare" aria-labelledby="compare-title" className="scroll-mt-16 py-14 sm:py-20">
+    <section id="compare" aria-labelledby="compare-title" className="scroll-mt-16 py-16 sm:py-20">
       <div className={marketingContainer}>
         <SectionHeader id="compare-title" title="Why not a link shortener and a spreadsheet?">
           A shortener counts clicks. A spreadsheet holds what you typed into it. Linkto follows the click to the
           sale.
         </SectionHeader>
 
-        {/* Tablets and up: a table. */}
-        <div className="mt-10 hidden overflow-hidden rounded-2xl border border-slate-200 bg-white sm:mt-14 md:block">
-          <table className="w-full table-fixed text-sm">
-            <caption className="sr-only">Linkto compared with a link shortener and a UTM spreadsheet</caption>
-            <colgroup>
-              <col className="w-[31%]" />
-              <col className="w-[23%] bg-slate-50/80" />
-              <col />
-              <col />
-            </colgroup>
-            <thead>
-              <tr className="border-b border-slate-200 text-left">
-                <th scope="col" className="px-6 py-4 font-medium">
-                  <span className="sr-only">Feature</span>
+        {/* Wide screens. Separate borders so Linkto's column can have rounded ends. */}
+        <table className="mt-14 hidden w-full table-fixed border-separate border-spacing-0 text-sm lg:table">
+          <caption className="sr-only">Linkto compared with a link shortener and a UTM spreadsheet</caption>
+          <colgroup>
+            <col className="w-[30%]" />
+            <col className="w-[25%]" />
+            <col />
+            <col />
+          </colgroup>
+          <thead>
+            <tr>
+              <th scope="col" className="py-4 pr-6 text-left font-medium">
+                <span className="sr-only">Feature</span>
+              </th>
+              {COMPARISON_COLUMNS.map((col, i) => (
+                <th
+                  key={col}
+                  scope="col"
+                  className={cn(
+                    "px-6 py-4 text-left",
+                    i === 0
+                      ? "rounded-t-xl border-x border-t border-slate-200 bg-white font-semibold text-slate-900"
+                      : "font-medium text-slate-500"
+                  )}
+                >
+                  {/* One fixed line box in every header cell, so the logo cannot lift Linkto's label. */}
+                  <span className="flex h-6 items-center gap-2">
+                    {i === 0 && <LogoMark size={20} />}
+                    {col}
+                  </span>
                 </th>
-                {COMPARISON_COLUMNS.map((col, i) => (
-                  <th
-                    key={col}
-                    scope="col"
-                    className={cn("px-6 py-4", i === 0 ? "font-semibold text-slate-900" : "font-medium text-slate-500")}
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {COMPARISON_ROWS.map((row, r) => (
+              <tr key={row.feature}>
+                <th
+                  scope="row"
+                  className="border-t border-slate-200 py-4 pr-6 text-left align-top font-medium text-slate-900"
+                >
+                  {row.feature}
+                </th>
+                {row.values.map((v, i) => (
+                  <td
+                    key={i}
+                    className={cn(
+                      "border-t border-slate-200 px-6 py-4 align-top",
+                      i === 0 && "border-x bg-white",
+                      i === 0 && r === LAST && "rounded-b-xl border-b"
+                    )}
                   >
-                    <ColumnName index={i} />
-                  </th>
+                    <Value value={v} ours={i === 0} />
+                  </td>
                 ))}
               </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {COMPARISON_ROWS.map((row) => (
-                <tr key={row.feature}>
-                  <th scope="row" className="px-6 py-4 text-left align-top font-medium text-slate-900">
-                    {row.feature}
-                  </th>
-                  {row.values.map((v, i) => (
-                    <td key={i} className="px-6 py-4 align-top">
-                      <Value value={v} ours={i === 0} />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </table>
 
-        {/* Phones: one row per feature, on one surface. */}
-        <ul className="mt-10 divide-y divide-slate-200 overflow-hidden rounded-2xl border border-slate-200 bg-white md:hidden">
+        {/* Phones and tablets: one block per feature, on hairlines; two columns on tablets. */}
+        <ul className="mt-10 grid border-b border-slate-200 sm:mt-14 md:grid-cols-2 md:gap-x-10 lg:hidden">
           {COMPARISON_ROWS.map((row) => (
-            <li key={row.feature} className="p-5">
+            <li key={row.feature} className="border-t border-slate-200 py-5">
               <h3 className="text-[15px] font-semibold text-slate-900">{row.feature}</h3>
-              <dl className="mt-3 space-y-2 text-sm">
+              <dl className="mt-3 space-y-1.5 text-sm">
                 {row.values.map((v, i) => (
                   <div key={i} className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-3">
                     <dt className={i === 0 ? "font-medium text-slate-900" : "text-slate-500"}>{COMPARISON_COLUMNS[i]}</dt>

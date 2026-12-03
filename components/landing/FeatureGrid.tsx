@@ -1,6 +1,6 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import QRCode from "qrcode";
-import { Copy, Download, Link2, Lock, ShieldCheck } from "lucide-react";
+import { Copy, Download, Link2, Lock, Send, ShieldCheck } from "lucide-react";
 import { FunnelChart } from "@/components/charts/FunnelChart";
 import { Avatar } from "@/components/ui/Avatar";
 import { cn } from "@/components/ui/cn";
@@ -11,6 +11,8 @@ import {
   EXAMPLE_CREATORS,
   EXAMPLE_HIDDEN_REASONS,
   EXAMPLE_LINK,
+  EXAMPLE_QR_TARGET,
+  EXAMPLE_REPORT_LINK,
   EXAMPLE_TOTALS,
   EXAMPLE_TRAFFIC,
 } from "./landing-data";
@@ -44,7 +46,8 @@ function Card({
         <h3 className="text-base font-semibold tracking-tight text-slate-900">{title}</h3>
         <p className="mt-2 text-[15px] leading-6 text-slate-600">{body}</p>
       </div>
-      <div aria-hidden className={cn("mt-auto min-w-0 px-6 pb-6 sm:px-7 sm:pb-7", wide && "md:mt-0 md:pt-7")}>
+      {/* Straight after the text, so pictures in a row start on one line (the bodies run the same length). */}
+      <div aria-hidden className={cn("min-w-0 px-6 pb-6 pt-2 sm:px-7 sm:pb-7", wide && "md:pt-7")}>
         {visual}
       </div>
     </article>
@@ -60,8 +63,14 @@ function CreatorFunnel() {
         <Avatar name={c.handle} size="md" />
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold text-slate-900">{c.handle}</p>
-          <p className="truncate font-mono text-xs text-slate-500" translate="no">
-            {EXAMPLE_LINK}
+          {/* May wrap after a slash on phones; the handle at the end must stay visible. */}
+          <p className="font-mono text-xs text-slate-500" translate="no">
+            {EXAMPLE_LINK.split("/").map((part, i, parts) => (
+              <Fragment key={i}>
+                {i === parts.length - 1 ? <span className="text-slate-900">{part}</span> : `${part}/`}
+                {i < parts.length - 1 && <wbr />}
+              </Fragment>
+            ))}
           </p>
         </div>
         <div className="shrink-0 text-right">
@@ -85,6 +94,9 @@ function CreatorFunnel() {
 /** Every click recorded, the genuine ones counted, the rest kept with a reason. */
 function TrafficSplit() {
   const total = EXAMPLE_TRAFFIC.reduce((sum, t) => sum + t.value, 0);
+  const shown = EXAMPLE_HIDDEN_REASONS.slice(0, 3);
+  const rest = EXAMPLE_HIDDEN_REASONS.slice(3);
+  const restCount = rest.reduce((sum, r) => sum + r.count, 0);
   return (
     <div>
       <p className="flex items-baseline justify-between gap-3 text-13 text-slate-500">
@@ -101,21 +113,25 @@ function TrafficSplit() {
           <span key={t.key} style={{ width: `${(t.value / total) * 100}%`, background: t.color }} />
         ))}
       </div>
-      <ul className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-600">
+      <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600">
         {EXAMPLE_TRAFFIC.map((t) => (
-          <li key={t.key} className="flex min-w-0 items-center gap-1.5">
+          <li key={t.key} className="flex items-center gap-1.5 whitespace-nowrap">
             <span className="h-2 w-2 shrink-0 rounded-sm" style={{ background: t.color }} />
-            <span className="truncate">{t.label}</span>
+            {t.label}
           </li>
         ))}
       </ul>
-      <ul className="mt-4 divide-y divide-slate-100 border-t border-slate-100 text-13">
-        {EXAMPLE_HIDDEN_REASONS.slice(0, 3).map((r) => (
+      <ul className="mt-4 divide-y divide-slate-100 border-y border-slate-100 text-13">
+        {shown.map((r) => (
           <li key={r.reason} className="flex items-center justify-between gap-3 py-2">
             <span className="truncate text-slate-700">{r.reason}</span>
-            <span className="tabular-nums text-slate-500">{r.count}</span>
+            <span className="tabular-nums text-slate-500">{formatNumber(r.count)}</span>
           </li>
         ))}
+        <li className="flex items-center justify-between gap-3 py-2">
+          <span className="text-slate-500">{rest.length} more reasons</span>
+          <span className="tabular-nums text-slate-500">{formatNumber(restCount)}</span>
+        </li>
       </ul>
     </div>
   );
@@ -130,7 +146,22 @@ function SwitchOn() {
   );
 }
 
-/** The client's side: a live report link, a password, exports. Rows on hairlines, like a settings list. */
+function Chips({ items }: { items: string[] }) {
+  return (
+    <span className="flex shrink-0 gap-1.5">
+      {items.map((item) => (
+        <span key={item} className="rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700">
+          {item}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * The client's side, as the app's Share report dialog offers it: the live
+ * report link, a password, exports and sending it on. Rows on hairlines.
+ */
 function ReportShare() {
   return (
     <ul className="divide-y divide-slate-100 border-y border-slate-100 text-13">
@@ -139,7 +170,7 @@ function ReportShare() {
         <span className="min-w-0 flex-1">
           <span className="block text-xs text-slate-500">Report link</span>
           <span className="block truncate font-mono text-slate-900" translate="no">
-            linkto.in/acme-diwali
+            {EXAMPLE_REPORT_LINK}
           </span>
         </span>
         <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-slate-900 px-2.5 text-xs font-medium text-white">
@@ -158,13 +189,12 @@ function ReportShare() {
       <li className="flex items-center gap-3 py-3">
         <Download className="h-4 w-4 shrink-0 text-slate-500" />
         <span className="min-w-0 flex-1 font-medium text-slate-900">Export</span>
-        <span className="flex shrink-0 gap-1.5">
-          {["PDF", "Excel"].map((format) => (
-            <span key={format} className="rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700">
-              {format}
-            </span>
-          ))}
-        </span>
+        <Chips items={["PDF", "Excel"]} />
+      </li>
+      <li className="flex items-center gap-3 py-3">
+        <Send className="h-4 w-4 shrink-0 text-slate-500" />
+        <span className="min-w-0 flex-1 font-medium text-slate-900">Send by</span>
+        <Chips items={["WhatsApp", "Email"]} />
       </li>
     </ul>
   );
@@ -176,16 +206,20 @@ function ServerPurchase() {
     <div>
       <pre
         translate="no"
-        className="overflow-hidden rounded-lg bg-slate-50 px-3.5 py-3 font-mono text-[11.5px] leading-[1.15rem] text-slate-700"
+        className="overflow-hidden border-l-2 border-slate-200 pl-4 font-mono text-[12px] leading-5 text-slate-700"
       >
         <code>
           <span className="font-medium text-slate-900">POST</span>
           {" /api/v1/events\n"}
-          <span className="text-slate-500">{"Authorization: Bearer lt_sec_••••\n\n"}</span>
+          <span className="text-slate-500">{"Authorization: Bearer lt_sec_…\n\n"}</span>
           {"{ "}
           <span className="text-primary-700">{'"event"'}</span>
           {": "}
           <span className="text-primary-700">{'"purchase"'}</span>
+          {",\n  "}
+          <span className="text-primary-700">{'"click_id"'}</span>
+          {": "}
+          <span className="text-primary-700">{'"k3J9xQ2m"'}</span>
           {",\n  "}
           <span className="text-primary-700">{'"amount"'}</span>
           {": 1499,\n  "}
@@ -195,7 +229,7 @@ function ServerPurchase() {
           {" }"}
         </code>
       </pre>
-      <p className="mt-3 flex items-center gap-3 border-t border-slate-100 pt-3 text-13">
+      <p className="mt-5 flex items-center gap-3 border-t border-slate-100 pt-4 text-13">
         <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-700" />
         <span className="min-w-0 flex-1 font-medium leading-tight text-slate-900">
           Only count purchases sent from the server
@@ -234,7 +268,7 @@ function BulkLinks() {
   return (
     <div className="flex items-end gap-5">
       <ul className="min-w-0 flex-1 divide-y divide-slate-100 border-y border-slate-100">
-        {EXAMPLE_CREATORS.slice(0, 4).map((c) => (
+        {EXAMPLE_CREATORS.map((c) => (
           <li key={c.handle} className="flex min-w-0 items-center gap-2 py-2">
             <Avatar name={c.handle} size="xs" />
             <span className="min-w-0 truncate font-mono text-xs text-slate-500" translate="no">
@@ -244,7 +278,7 @@ function BulkLinks() {
         ))}
       </ul>
       <div className="shrink-0 text-center">
-        <QrMark value={`https://${EXAMPLE_LINK}`} className="h-24 w-24 rounded-md ring-1 ring-slate-200" />
+        <QrMark value={EXAMPLE_QR_TARGET} className="h-24 w-24 rounded-md ring-1 ring-slate-200" />
         <p className="mt-1.5 text-xs text-slate-500">QR for asha</p>
       </div>
     </div>
@@ -253,7 +287,7 @@ function BulkLinks() {
 
 export function FeatureGrid() {
   return (
-    <section id="features" aria-labelledby="features-title" className="scroll-mt-16 py-14 sm:py-20">
+    <section id="features" aria-labelledby="features-title" className="scroll-mt-16 py-16 sm:py-20">
       <div className={marketingContainer}>
         <SectionHeader id="features-title" title="The numbers clients ask for">
           Results per creator, click counts without bots, and a report the client can open themselves.
@@ -276,7 +310,7 @@ export function FeatureGrid() {
           <Card
             className="lg:col-span-2"
             title="A live report for the client"
-            body="Each campaign has its own report link that updates as sales come in. Add a password, or export to PDF and Excel."
+            body="Each campaign has a live report link that updates as sales come in. Add a password, export it, or send it on WhatsApp."
             visual={<ReportShare />}
           />
           <Card
@@ -288,11 +322,10 @@ export function FeatureGrid() {
           <Card
             className="lg:col-span-2"
             title="Every creator's link at once"
-            body="Paste a list of handles and get every creator's link at once, each with a QR code. YouTube, Instagram and Spotify links open in the app on phones."
+            body="Paste a list of handles and get a link and a QR code for each. YouTube, Instagram and Spotify links open in the app on phones."
             visual={<BulkLinks />}
           />
         </div>
-        <p className="mt-4 text-xs text-slate-500">Numbers in these illustrations are example data.</p>
       </div>
     </section>
   );

@@ -43,7 +43,7 @@ spent on data and status, not decoration.
 | Brand gradient | `.brand-gradient`, `.brand-gradient-text` | The logo, and one highlight on the sign-in panel. Not on the home page, never in the app UI |
 | Theme | Light only. The one dark surface is the sign-in panel, `slate-950` `#020617`, which is also the browser `theme-color` in dark mode and the manifest color | |
 | Font | Geist Sans, Geist Mono (`font-mono`) for URLs, codes and keys | |
-| Elevation | `shadow-xs` controls, `shadow-card` cards, `shadow-pop` menus and popovers, `shadow-dialog` dialogs; marketing only: `shadow-showcase` under the home page's product picture | No other shadows |
+| Elevation | `shadow-xs` controls, `shadow-card` cards, `shadow-pop` menus and popovers, `shadow-dialog` dialogs; marketing only: `shadow-showcase` under the home page's product pictures | No other shadows |
 
 Chart colors were checked with the dataviz palette validator (color-blind
 separation, lightness band, contrast). Do not add hues; if a chart needs a
@@ -146,9 +146,10 @@ Every chart has a text or table view, values on hover and focus, and
   protected shared report (`Field` + `PasswordInput`, inline errors).
 - `components/marketing/*`: the public pages' frame. `MarketingHeader` (with
   `SkipLink` and the full-screen `MobileMenu`), `MarketingFooter`, `MarketingShell`
-  (docs pages: `DocsHero`, `TableOfContents`, `Callout`, `proseClasses`) and
-  `AuthLayout` for sign in / sign up. `marketingContainer` (in `layout.ts`) is
-  the shared width and gutters (`max-w-6xl`).
+  (docs pages: `DocsHero`, `TableOfContents`, `Callout`, `proseClasses`),
+  `ArrowLink` (the secondary action) and `AuthLayout` for sign in / sign up.
+  `marketingContainer` (in `layout.ts`) is the shared width and gutters
+  (`max-w-6xl`).
 - `components/BrandLogo`: `LogoMark` (vector, `tile` or `plain`) and `Logo`.
 
 ## Marketing pages
@@ -158,26 +159,45 @@ the app's tokens and components, so the page and the product look like one thing
 
 - **One light canvas.** `slate-50` from header to footer, white surfaces with
   `slate-200` hairlines. No dark bands, grid textures, glows or gradient text.
+- **One left axis.** The hero, every section title, the tables and the lists
+  start at the container's left edge; nothing is centred, and the hero picture
+  lines up with the headline above it. A section title sits left with its
+  one-sentence lead in the right column (`SectionHeader`).
 - **The product is the picture.** Visuals are drawn with the app's own pieces
-  (`LogoMark`, `Avatar`, `Sparkline`, `FunnelChart`, the KPI row, toggles), never
-  a fake browser window. The hero's campaign page lays itself out with container
-  queries, so phones see the app's phone layout. Visuals are `aria-hidden`; a
-  caption or the text beside them says what they show.
+  (`LogoMark`, `Avatar`, `Sparkline`, `FunnelChart`, the KPI row, the chart's
+  hover state and tooltip, toggles), never a fake browser window. The hero's
+  campaign page lays itself out with container queries, so phones see the app's
+  phone layout. Visuals are `aria-hidden`; a caption or the text beside them
+  says what they show. Draw controls only as the app draws them, and none of
+  them work: a live control among pictures of controls invites dead clicks.
 - **Example data, said once.** Every illustrative number lives in
-  `landing-data.ts`. Each visual (or group of visuals) says it is an example in
-  one quiet line of `text-xs text-slate-500`, never a colored pill.
+  `landing-data.ts`, and all the pictures show the same campaign, so the totals
+  agree wherever they appear (`tests/landing-data.test.ts` checks the sums, the
+  bot reasons against the classifier, and the links). One quiet caption under
+  the hero picture says the numbers are illustrative, for the whole page; no
+  pills, no repeats.
 - **Honest claims.** No customer logos, testimonials, counts, ratings or prices.
-  Platforms are plain text ("Works with Any website, Shopify, …").
-- **Type.** H1 `text-[2.5rem]` → `xl:text-[4.5rem]`, semibold, `tracking-[-0.035em]`,
-  one line on desktop. Section titles through `SectionHeader` (title left, a
-  one-sentence lead in the right column), `text-[1.875rem]` → `sm:text-[2.5rem]`.
-  Body 15–18px at `leading-6`/`leading-7`, measure under about 70 characters.
-  No overlines or eyebrows above section titles.
-- **Layout.** `marketingContainer` widths; sections `py-14 sm:py-20`. Feature
+  Platforms are plain text ("Works with Any website, Shopify, …"). Code samples
+  must be ones the product accepts (the server example carries a `click_id`).
+  The example QR code opens the home page, not the example link, which anyone
+  could claim.
+- **Type.** H1 `text-[2.5rem]` → `lg:text-[4.5rem]`, semibold,
+  `tracking-[-0.04em]`, two lines on desktop. Section titles `text-[1.875rem]` →
+  `sm:text-[2.5rem]`. Body 15–18px at `leading-6`/`leading-7`, measure under
+  about 70 characters. No overlines or eyebrows; step numbers are quiet mono
+  (`01`). URLs, code and what Linkto records (`click → asha`) are Geist Mono.
+- **Layout.** `marketingContainer` widths; sections `py-16 sm:py-20`. Feature
   cards are `rounded-2xl border-slate-200 bg-white` with no shadow and no boxes
-  inside them: rows sit on hairlines. The hero picture alone gets
+  inside them: rows sit on hairlines, and code sits on the card behind a 2px
+  `slate-200` rule instead of in a grey box. Panels that hold steps side by side
+  share rows (`grid-rows-subgrid`) so their pictures start on one line. The
+  comparison is a ruled table on the canvas with Linkto's column on white. The
+  closing call to action has no panel: its report rises from the footer's top
+  line, which crops it. The hero picture and that report alone get
   `shadow-showcase`.
-- **Motion.** None on the home page. The animated explainer
+- **Actions.** One ink `Start free` button per view; the second action is an
+  `ArrowLink` (ink text and an arrow, 44px tall), not a second button.
+- **Motion.** None on the home page beyond hover states. The animated explainer
   (`HowItWorksPlayer`) lives on `/how-it-works` and respects reduced motion.
 
 ## Patterns
