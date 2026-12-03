@@ -15,7 +15,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { formatNumber } from "@/lib/format";
-import { EXAMPLE_CREATORS } from "./landing-data";
+import { EXAMPLE_CREATORS } from "./example-creators";
 
 /** How long each scene stays on screen. */
 export const SCENE_MS = 5000;
