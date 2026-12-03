@@ -14,6 +14,8 @@ import {
   ShoppingBag,
   UserPlus,
 } from "lucide-react";
+import { formatNumber } from "@/lib/format";
+import { EXAMPLE_CREATORS } from "./landing-data";
 
 /** How long each scene stays on screen. */
 export const SCENE_MS = 5000;
@@ -45,6 +47,18 @@ const SCENES = [
   },
 ] as const;
 
+/** The home page's example campaign, top three creators by revenue. */
+const RESULT_ROWS = EXAMPLE_CREATORS.slice(0, 3).map((c) => [
+  c.handle,
+  formatNumber(c.clicks),
+  formatNumber(c.signups),
+  formatNumber(c.purchases),
+  `₹${formatNumber(c.revenue)}`,
+]);
+
+/** Phones keep purchases and revenue, as the app's narrow tables do. */
+const PHONE_HIDDEN = (column: number) => (column === 1 || column === 2 ? "max-sm:hidden" : "");
+
 const FUNNEL = [
   { label: "Click", icon: MousePointerClick, from: 1 },
   { label: "Visit", icon: Eye, from: 2 },
@@ -52,28 +66,29 @@ const FUNNEL = [
   { label: "Purchase", icon: ShoppingBag, from: 4 },
 ] as const;
 
-function Recorded({ children }: { children: React.ReactNode }) {
+/** What Linkto writes down, in the home page's record style: "visit → asha". */
+function Recorded({ event, amount }: { event: string; amount?: string }) {
   return (
-    <p className="hiw-pop inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200">
-      <Check className="h-3.5 w-3.5" aria-hidden />
-      {children}
+    <p className="hiw-pop inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 font-mono text-xs text-slate-500 shadow-xs ring-1 ring-slate-200">
+      <Check className="h-3.5 w-3.5 text-emerald-600" aria-hidden />
+      <span>
+        {event} recorded
+        {amount && <span className="text-slate-900"> {amount}</span>}
+        <span aria-hidden className="mx-1.5 text-slate-400">
+          →
+        </span>
+        <span className="sr-only"> credited to </span>
+        <span className="font-medium text-slate-900">asha</span>
+      </span>
     </p>
   );
 }
 
+/** A page on the brand's site: its address, then its content. No window chrome. */
 function Browser({ url, children }: { url: React.ReactNode; children: React.ReactNode }) {
   return (
     <div className="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-raised">
-      <div className="flex items-center gap-2 border-b border-slate-200 bg-slate-50 px-3 py-2">
-        <span className="flex gap-1" aria-hidden>
-          <i className="h-2 w-2 rounded-full bg-slate-300" />
-          <i className="h-2 w-2 rounded-full bg-slate-300" />
-          <i className="h-2 w-2 rounded-full bg-slate-300" />
-        </span>
-        <span className="min-w-0 flex-1 truncate rounded-md bg-white px-2 py-1 font-mono text-[11px] text-slate-600 ring-1 ring-slate-200">
-          {url}
-        </span>
-      </div>
+      <p className="truncate border-b border-slate-200 px-4 py-2.5 font-mono text-[11px] text-slate-500">{url}</p>
       <div className="p-4">{children}</div>
     </div>
   );
@@ -93,7 +108,12 @@ function Scene({ index }: { index: number }) {
               <p className="text-xs text-slate-600">Sponsored by Acme</p>
             </div>
           </div>
-          <div className="ui-dots mt-3 h-24 rounded-lg bg-slate-100" aria-hidden />
+          <div
+            className="mt-3 flex h-24 items-end rounded-lg bg-primary-50 p-3 text-sm font-semibold tracking-tight text-primary-900"
+            aria-hidden
+          >
+            Acme · Diwali sale
+          </div>
           <p className="mt-3 text-sm">My festive picks are live. Link below.</p>
           <p className="hiw-pop mt-2 truncate rounded-lg bg-primary-50 px-2.5 py-2 font-mono text-xs text-primary-800 ring-1 ring-primary-200">
             linkto.in/acme/diwali/k3j9/<span className="font-semibold text-slate-900">asha</span>
@@ -136,7 +156,7 @@ function Scene({ index }: { index: number }) {
               ))}
             </div>
           </Browser>
-          <Recorded>Visit recorded · credited to asha</Recorded>
+          <Recorded event="visit" />
         </div>
       );
     case 3:
@@ -152,7 +172,7 @@ function Scene({ index }: { index: number }) {
               Account created
             </p>
           </Browser>
-          <Recorded>Signup recorded · credited to asha</Recorded>
+          <Recorded event="signup" />
         </div>
       );
     case 4:
@@ -165,7 +185,7 @@ function Scene({ index }: { index: number }) {
               <span className="font-semibold tabular-nums">₹1,499</span>
             </div>
           </Browser>
-          <Recorded>Purchase recorded · ₹1,499 credited to asha</Recorded>
+          <Recorded event="purchase" amount="₹1,499" />
         </div>
       );
     default:
@@ -177,26 +197,29 @@ function Scene({ index }: { index: number }) {
           <table className="w-full text-xs sm:text-sm">
             <thead>
               <tr className="bg-slate-50 text-xs text-slate-500">
-                {["Creator", "Clicks", "Signups", "Sales", "Revenue"].map((h, i) => (
-                  <th key={h} scope="col" className={`px-3 py-2 font-medium ${i ? "text-right" : "text-left"}`}>
+                {["Creator", "Clicks", "Signups", "Purchases", "Revenue"].map((h, i) => (
+                  <th
+                    key={h}
+                    scope="col"
+                    className={`px-3 py-2 font-medium ${i ? "text-right" : "text-left"} ${PHONE_HIDDEN(i)}`}
+                  >
                     {h}
                   </th>
                 ))}
               </tr>
             </thead>
             <tbody className="tabular-nums">
-              {[
-                ["asha", "2,410", "318", "96", "₹1,43,904"],
-                ["vish", "1,872", "204", "51", "₹76,449"],
-                ["rohan", "1,105", "87", "19", "₹28,481"],
-              ].map((row, r) => (
+              {RESULT_ROWS.map((row, r) => (
                 <tr
                   key={row[0]}
                   className="hiw-row border-t border-slate-100"
                   style={{ animationDelay: `${0.25 + r * 0.35}s` }}
                 >
                   {row.map((cell, i) => (
-                    <td key={i} className={`px-3 py-2 ${i ? "text-right text-slate-700" : "font-medium"} ${i === 4 ? "font-medium text-slate-900" : ""}`}>
+                    <td
+                      key={i}
+                      className={`px-3 py-2 ${i ? "text-right text-slate-700" : "font-medium"} ${i === 4 ? "font-medium text-slate-900" : ""} ${PHONE_HIDDEN(i)}`}
+                    >
                       {cell}
                     </td>
                   ))}
@@ -204,7 +227,7 @@ function Scene({ index }: { index: number }) {
               ))}
             </tbody>
           </table>
-          <p className="border-t border-slate-200 px-4 py-2 text-xs text-amber-800">Example data</p>
+          <p className="border-t border-slate-200 px-4 py-2 text-xs text-slate-500">Example data</p>
         </div>
       );
   }
@@ -283,21 +306,20 @@ export function HowItWorksPlayer({ autoPlay = true }: { autoPlay?: boolean }) {
       ref={rootRef}
       role="region"
       aria-label="How Linkto tracks a click through to a purchase"
-      className="overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900 shadow-card"
+      className="overflow-hidden rounded-2xl border border-slate-200 bg-white text-slate-900"
     >
-      <div className="grid gap-6 p-5 sm:p-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:items-center lg:gap-10">
-        <div key={`text-${scene}`} className="hiw-in">
-          <p className="text-11 font-medium uppercase tracking-wider text-primary-700">
-            Step {scene + 1} of {SCENES.length}
+      <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <div key={`text-${scene}`} className="hiw-in p-6 sm:p-8 lg:self-center lg:p-10">
+          <p className="font-mono text-13 tabular-nums text-slate-500">
+            {String(scene + 1).padStart(2, "0")} <span className="text-slate-400">/ {String(SCENES.length).padStart(2, "0")}</span>
           </p>
-          <h3 className="mt-2 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">{current.title}</h3>
+          <h3 className="mt-3 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">{current.title}</h3>
           <p className="mt-3 text-base leading-7 text-slate-600">{current.body}</p>
         </div>
-        <div
-          key={`stage-${scene}`}
-          className="hiw-in ui-dots flex min-h-[320px] items-center justify-center rounded-xl border border-slate-200 bg-slate-50 p-4 sm:min-h-[380px] sm:p-6"
-        >
-          <Scene index={scene} />
+        <div className="flex min-h-[320px] items-center justify-center border-t border-slate-200 bg-slate-50 p-5 sm:min-h-[380px] sm:p-8 lg:border-l lg:border-t-0">
+          <div key={`stage-${scene}`} className="hiw-in flex w-full justify-center">
+            <Scene index={scene} />
+          </div>
         </div>
       </div>
 

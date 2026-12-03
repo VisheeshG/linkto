@@ -199,7 +199,10 @@ the app's tokens and components, so the page and the product look like one thing
 - **Actions.** One ink `Start free` button per view; the second action is an
   `ArrowLink` (ink text and an arrow, 44px tall), not a second button.
 - **Motion.** None on the home page beyond hover states. The animated explainer
-  (`HowItWorksPlayer`) lives on `/how-it-works` and respects reduced motion.
+  (`HowItWorksPlayer`) lives on `/how-it-works`: text on white beside a
+  `slate-50` stage, no window chrome or dotted panels, events shown in the
+  record style (`purchase recorded ₹1,499 → asha`). With reduced motion it does
+  not play, and each scene appears complete.
 
 ## Patterns
 

@@ -221,7 +221,7 @@ dialog.ui-dialog[open] {
   scrollbar-color: #cbd5e1 transparent;
 }
 
-/* Soft dotted backdrop behind empty states and auth pages. */
+/* Soft dotted backdrop behind the app's empty states. */
 .ui-dots {
   background-image: radial-gradient(rgb(15 23 42 / 0.07) 1px, transparent 1px);
   background-size: 18px 18px;
@@ -371,4 +371,13 @@ dialog.ui-dialog[open] {
 }
 .hiw-progress {
   animation: hiw-progress linear both;
+}
+/* Reduced motion: each scene appears complete at once, without waiting on delays. */
+@media (prefers-reduced-motion: reduce) {
+  .hiw-in,
+  .hiw-pop,
+  .hiw-pop-late,
+  .hiw-row {
+    animation: none;
+  }
 }
