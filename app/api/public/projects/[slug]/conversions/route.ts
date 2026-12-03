@@ -3,6 +3,7 @@ import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { loadAuthorizedProject } from "@/lib/public-project";
 import { loadConversionData } from "@/lib/conversions";
 import { fetchAllLinkIdsForProjectId } from "@/lib/supabase-pagination";
+import { invalidInputResponse } from "../../request-params";
 
 function isoOrNull(value: string | null): string | null {
   if (!value) return null;
@@ -44,6 +45,8 @@ export async function GET(
 
     return NextResponse.json(data, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
+    const invalid = invalidInputResponse(error);
+    if (invalid) return invalid;
     console.error("Error loading public conversions:", error);
     return NextResponse.json({ error: "Internal server error" }, { status: 500 });
   }

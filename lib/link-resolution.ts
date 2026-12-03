@@ -182,12 +182,16 @@ type CachedResolution = { result: ResolveResult; additionalParamsFrom: number };
  * resolveTrackingPath with a short in-memory cache, so a busy link costs the
  * database one lookup per instance every 30 seconds instead of two or three
  * per click. Edits to a link therefore take up to 30 seconds to reach
- * redirects. Database errors are never cached.
+ * redirects. Database errors are never cached. Concurrent requests for a link
+ * that is not cached yet wait for one shared resolution.
  */
 export function createCachedTrackingPathResolver(
   options: { maxEntries?: number; now?: () => number } = {}
 ) {
   const cache = new TtlCache<CachedResolution>(options.maxEntries ?? 5000, options.now);
+  // Resolutions under way, by cache key: a burst on a link this instance has
+  // not cached yet shares one resolution instead of starting one per request.
+  const pending = new Map<string, Promise<CachedResolution>>();
 
   const resolve = async (
     supabase: SupabaseClient,
@@ -204,18 +208,35 @@ export function createCachedTrackingPathResolver(
       };
     }
 
-    const resolved = await resolveTrackingPath(supabase, firstSegment, path);
-    if (resolved.result.status !== "error") {
-      cache.set(
-        key,
-        {
-          result: resolved.result,
-          additionalParamsFrom: path.length - resolved.additionalParams.length,
-        },
-        resolved.result.status === "found" ? FOUND_TTL_MS : NOT_FOUND_TTL_MS
-      );
+    let shared = pending.get(key);
+    if (!shared) {
+      shared = resolveTrackingPath(supabase, firstSegment, path)
+        .then((resolved) => {
+          const resolution: CachedResolution = {
+            result: resolved.result,
+            additionalParamsFrom: path.length - resolved.additionalParams.length,
+          };
+          // Errors are shared with the requests already waiting, never cached.
+          if (resolved.result.status !== "error") {
+            cache.set(
+              key,
+              resolution,
+              resolved.result.status === "found" ? FOUND_TTL_MS : NOT_FOUND_TTL_MS
+            );
+          }
+          return resolution;
+        })
+        .finally(() => pending.delete(key));
+      pending.set(key, shared);
     }
-    return resolved;
+
+    // Requests that share a key can still differ after the link's segments
+    // (creator, submission), so each takes its own tail of the path.
+    const resolution = await shared;
+    return {
+      result: resolution.result,
+      additionalParams: path.slice(resolution.additionalParamsFrom),
+    };
   };
 
   return Object.assign(resolve, { clear: () => cache.clear() });

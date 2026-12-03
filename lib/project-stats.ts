@@ -1,8 +1,8 @@
 import { supabase } from "@/lib/supabase";
 import {
-  countClicksForLinkIds,
+  countClicksPerLink,
   fetchAllClicksForLinkIds,
-  fetchAllLinksForProjectIds,
+  fetchLinkRefsForProjectIds,
 } from "@/lib/supabase-pagination";
 
 export type ProjectStats = {
@@ -23,25 +23,20 @@ export async function fetchStatsForProjectIds(
   projectIds: string[],
   options?: StatsOptions
 ): Promise<ProjectStats> {
-  if (projectIds.length === 0) {
-    return emptyStats();
+  const byProject = await fetchStatsMapForProjectIds(projectIds, options);
+  const total = emptyStats();
+  for (const stats of Object.values(byProject)) {
+    total.linkCount += stats.linkCount;
+    total.clickCount += stats.clickCount;
   }
-
-  const allLinks = await fetchAllLinksForProjectIds(supabase, projectIds);
-  const linkCount = allLinks.length;
-
-  if (linkCount === 0) {
-    return emptyStats();
-  }
-
-  const clickCount = await countClicksForLinkIds(
-    supabase,
-    allLinks.map((l) => l.id),
-    options
-  );
-  return { linkCount, clickCount };
+  return total;
 }
 
+/**
+ * Link and click counts per project. Only link ids are loaded, and clicks are
+ * counted by the database: one grouped call per 500 links (countClicksPerLink,
+ * which falls back to one count per link on a database without the function).
+ */
 export async function fetchStatsMapForProjectIds(
   projectIds: string[],
   options?: StatsOptions
@@ -52,28 +47,20 @@ export async function fetchStatsMapForProjectIds(
   }
   if (projectIds.length === 0) return result;
 
-  const allLinks = await fetchAllLinksForProjectIds(supabase, projectIds);
+  const links = await fetchLinkRefsForProjectIds(supabase, Object.keys(result));
+  if (!links.length) return result;
 
-  if (!allLinks.length) return result;
-
-  const linkIdsByProject: Record<string, string[]> = {};
-  for (const link of allLinks) {
-    result[link.project_id].linkCount += 1;
-    if (!linkIdsByProject[link.project_id]) {
-      linkIdsByProject[link.project_id] = [];
-    }
-    linkIdsByProject[link.project_id].push(link.id);
-  }
-
-  await Promise.all(
-    Object.entries(linkIdsByProject).map(async ([projectId, linkIds]) => {
-      result[projectId].clickCount = await countClicksForLinkIds(
-        supabase,
-        linkIds,
-        options
-      );
-    })
+  const clicksByLink = await countClicksPerLink(
+    supabase,
+    links.map((link) => link.id),
+    options
   );
+  for (const link of links) {
+    const stats = result[link.project_id];
+    if (!stats) continue;
+    stats.linkCount += 1;
+    stats.clickCount += clicksByLink[link.id] ?? 0;
+  }
 
   return result;
 }

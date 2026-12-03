@@ -9,15 +9,20 @@ import {
 } from "react";
 import { User, AuthError } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import { needsEmailConfirmation } from "@/components/marketing/auth-messages";
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
+  /**
+   * Creates the account. `needsEmailConfirmation` is true when no session came
+   * back because the project asks people to confirm their email first.
+   */
   signUp: (
     email: string,
     password: string,
     fullName: string
-  ) => Promise<{ error: AuthError | null }>;
+  ) => Promise<{ error: AuthError | null; needsEmailConfirmation: boolean }>;
   signIn: (
     email: string,
     password: string
@@ -39,16 +44,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, session) => {
+    } = supabase.auth.onAuthStateChange((event, session) => {
       const nextUser = session?.user ?? null;
-      setUser((prev) => (prev?.id === nextUser?.id ? prev : nextUser));
+      // Keep the same object across token refreshes (fewer re-renders), but
+      // take the new one when the name or email changed.
+      setUser((prev) => (prev?.id === nextUser?.id && event !== "USER_UPDATED" ? prev : nextUser));
     });
 
     return () => subscription.unsubscribe();
   }, []);
 
   const signUp = async (email: string, password: string, fullName: string) => {
-    const { error } = await supabase.auth.signUp({
+    const { data, error } = await supabase.auth.signUp({
       email,
       password,
       options: {
@@ -58,7 +65,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
     });
 
-    return { error };
+    return { error, needsEmailConfirmation: !error && needsEmailConfirmation(data) };
   };
 
   const signIn = async (email: string, password: string) => {

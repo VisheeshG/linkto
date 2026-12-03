@@ -1,448 +1,181 @@
 "use client";
 
-import { useState, useEffect, useCallback, useMemo } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Briefcase, ChevronDown, FolderPlus, Plus, RotateCw } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase, Project, Brand } from "@/lib/supabase";
-import { ProjectList, ProjectWithStats } from "./ProjectList";
-import { BrandList, BrandWithStats } from "./BrandList";
-import { DashboardStatsCards } from "./DashboardStatsCards";
-import { TitleSearchBar } from "./TitleSearchBar";
-import { NewProjectDialog } from "./dashboard/NewProjectDialog";
-import { NewBrandDialog } from "./dashboard/NewBrandDialog";
-import { AppPage } from "./app/AppPage";
+import { useHideBotClicks } from "@/hooks/useHideBotClicks";
+import {
+  buildProjectRows,
+  clicksLabel,
+  firstNameOf,
+  onboardingState,
+  pickMetrics,
+  topProjects,
+  useWorkspace,
+} from "@/hooks/useWorkspace";
+import { BarList, ClicksOverTimeCard } from "@/components/charts";
+import { getAnalyticsTimeZone } from "@/lib/analytics-time";
 import {
   Button,
+  Delta,
   DropdownMenu,
-  EmptyState,
-  LoadingBlock,
+  ErrorState,
   PageHeader,
   Skeleton,
+  Stat,
+  StatGroup,
+  Switch,
   buttonClasses,
-} from "./ui";
-import { matchesTitleQuery } from "@/lib/search";
-import {
-  fetchStatsForProjectIds,
-  fetchStatsMapForProjectIds,
-} from "@/lib/project-stats";
-import {
-  generateUniqueBrandSlug,
-  isProjectSlugUnique,
-} from "@/lib/generators";
-import { isValidSlug, slugifyName } from "@/lib/slug-utils";
-import { Briefcase, ChevronDown, FolderPlus, Link2, Plus } from "lucide-react";
-import toast from "react-hot-toast";
-import { useHideBotClicks } from "@/hooks/useHideBotClicks";
+  cardClasses,
+  cn,
+} from "@/components/ui";
+import { formatCount, formatNumber, formatRelative } from "@/lib/format";
+import { AppPage } from "./app/AppPage";
+import { BrandList } from "./BrandList";
+import { ProjectList } from "./ProjectList";
+import { NewBrandDialog } from "./dashboard/NewBrandDialog";
+import { NewProjectDialog } from "./dashboard/NewProjectDialog";
+import { ChecklistCard, FirstRunPanel, type OnboardingTargets } from "./dashboard/Onboarding";
+
+type DialogName = "project" | "brand" | null;
+
+/** Re-renders every `ms` so relative times ("2m ago") stay true. */
+function useNow(ms: number): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), ms);
+    return () => window.clearInterval(timer);
+  }, [ms]);
+  return now;
+}
+
+function SectionTitle({ id, title, count, actions }: { id: string; title: string; count?: number; actions?: React.ReactNode }) {
+  return (
+    <div className="mb-3 flex items-center justify-between gap-3">
+      <h2 id={id} className="flex items-baseline gap-2 text-base font-semibold tracking-tight text-slate-900">
+        {title}
+        {count !== undefined && <span className="text-13 font-normal tabular-nums text-slate-500">{count}</span>}
+      </h2>
+      {actions}
+    </div>
+  );
+}
+
+function OverviewSkeleton() {
+  return (
+    <div aria-hidden className="grid gap-3 sm:gap-4 lg:grid-cols-3">
+      <div className={cn(cardClasses, "p-4 sm:p-5 lg:col-span-2")}>
+        <Skeleton className="h-4 w-36" />
+        <Skeleton className="mt-4 h-8 w-28" />
+        <Skeleton className="mt-4 h-[200px] w-full" />
+      </div>
+      <div className={cn(cardClasses, "space-y-3 p-4 sm:p-5")}>
+        <Skeleton className="h-4 w-28" />
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Skeleton key={i} className="h-7 w-full" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BrandsSkeleton() {
+  return (
+    <div aria-hidden className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
+      {[0, 1, 2].map((i) => (
+        <div key={i} className={cn(cardClasses, "p-4 sm:p-5")}>
+          <div className="flex items-start gap-3">
+            <Skeleton className="h-10 w-10 rounded-lg" />
+            <div className="flex-1 space-y-1.5">
+              <Skeleton className="h-4 w-32" />
+              <Skeleton className="h-3 w-16" />
+            </div>
+          </div>
+          <Skeleton className="mt-3 h-4 w-36" />
+          <Skeleton className="mt-6 h-6 w-20" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function Dashboard() {
   const { user } = useAuth();
   const router = useRouter();
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [brands, setBrands] = useState<Brand[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [statsLoading, setStatsLoading] = useState(true);
-  const [totalLinks, setTotalLinks] = useState(0);
-  const [totalClicks, setTotalClicks] = useState(0);
-  const [showNewProject, setShowNewProject] = useState(false);
-  const [showNewBrand, setShowNewBrand] = useState(false);
-  const [brandSearch, setBrandSearch] = useState("");
-  const [projectSearch, setProjectSearch] = useState("");
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const workspace = useWorkspace();
+  const { brands, projects, summary, isLoading, statsLoading, statsError, updatedAt } = workspace;
+  const [hideBots, setHideBots] = useHideBotClicks();
+  const [dialog, setDialog] = useState<DialogName>(null);
+  const [highlight, setHighlight] = useState<string | null>(null);
+  const brandsRef = useRef<HTMLElement>(null);
+  const now = useNow(30_000);
 
-  const unbrandedProjects = useMemo(
-    () => projects.filter((p) => !p.brand_id),
-    [projects]
+  // /dashboard?new=project or ?new=brand (the command palette links here)
+  // opens that dialog, then the URL is cleaned so a reload does not reopen it.
+  const wanted = searchParams.get("new");
+  useEffect(() => {
+    if (wanted !== "project" && wanted !== "brand") return;
+    setDialog(wanted);
+    router.replace(pathname, { scroll: false });
+  }, [wanted, router, pathname]);
+
+  useEffect(() => {
+    if (!highlight) return;
+    brandsRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    const timer = window.setTimeout(() => setHighlight(null), 2400);
+    return () => window.clearTimeout(timer);
+  }, [highlight]);
+
+  const firstName = firstNameOf(user?.user_metadata?.full_name);
+  const today = useMemo(
+    // In the report time zone, like the chart and "today" below it, not the browser's.
+    () =>
+      new Date(now).toLocaleDateString(undefined, {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: getAnalyticsTimeZone(),
+      }),
+    // The date only changes at midnight; `now` ticks often enough to catch it.
+    [now]
   );
 
-  const matchedBrands = useMemo(
-    () => brands.filter((b) => matchesTitleQuery(brandSearch, b.name)),
-    [brands, brandSearch]
+  const metrics = pickMetrics(summary.account, hideBots);
+  const rows = useMemo(
+    () => buildProjectRows(projects, brands, summary, hideBots),
+    [projects, brands, summary, hideBots]
+  );
+  // Every project with clicks: the card shows the first eight, "View all" the rest.
+  const top = useMemo(() => topProjects(rows, rows.length), [rows]);
+  const chartData = useMemo(
+    () => summary.trendDates.map((date, i) => ({ date, value: metrics.trend[i] ?? 0 })),
+    [summary.trendDates, metrics.trend]
   );
 
-  const [brandsWithStats, setBrandsWithStats] = useState<BrandWithStats[]>([]);
-  const [hideBots] = useHideBotClicks();
+  const onboarding = onboardingState({
+    projects: projects.length,
+    brands: brands.length,
+    links: summary.account.links,
+    clicks: summary.account.all.clicks,
+  });
+  const step = onboarding.current;
+  const targets: OnboardingTargets = useMemo(() => {
+    // Add the first link to the newest project; share from the newest one with links.
+    const withLinks = projects.find((project) => (summary.byProject[project.id]?.links ?? 0) > 0);
+    const project = (step === "share" ? withLinks : projects[0]) ?? projects[0] ?? null;
+    return { project: project ? { id: project.id, name: project.name } : null };
+  }, [projects, summary.byProject, step]);
 
-  useEffect(() => {
-    let cancelled = false;
+  const label = clicksLabel(hideBots);
+  const openNewProject = () => setDialog("project");
+  const openNewBrand = () => setDialog("brand");
 
-    const loadBrandStats = async () => {
-      const withStats: BrandWithStats[] = await Promise.all(
-        matchedBrands.map(async (brand) => {
-          const brandProjects = projects.filter((p) => p.brand_id === brand.id);
-          const stats = await fetchStatsForProjectIds(
-            brandProjects.map((p) => p.id),
-            { humanOnly: hideBots }
-          );
-          return {
-            ...brand,
-            projectCount: brandProjects.length,
-            linkCount: stats.linkCount,
-            clickCount: stats.clickCount,
-          };
-        })
-      );
-      if (!cancelled) setBrandsWithStats(withStats);
-    };
-
-    if (matchedBrands.length === 0) {
-      setBrandsWithStats([]);
-      return;
-    }
-
-    void loadBrandStats();
-    return () => {
-      cancelled = true;
-    };
-  }, [matchedBrands, projects, hideBots]);
-
-  const [unbrandedStatsMap, setUnbrandedStatsMap] = useState<
-    Record<string, { linkCount: number; clickCount: number }>
-  >({});
-
-  useEffect(() => {
-    let cancelled = false;
-    const ids = unbrandedProjects.map((p) => p.id);
-
-    if (ids.length === 0) {
-      setUnbrandedStatsMap({});
-      return;
-    }
-
-    void fetchStatsMapForProjectIds(ids, { humanOnly: hideBots }).then((map) => {
-      if (!cancelled) setUnbrandedStatsMap(map);
-    });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [unbrandedProjects, hideBots]);
-
-  const filteredUnbrandedWithStats = useMemo((): ProjectWithStats[] => {
-    return unbrandedProjects
-      .filter((p) => matchesTitleQuery(projectSearch, p.name))
-      .map((p) => ({
-        ...p,
-        linkCount: unbrandedStatsMap[p.id]?.linkCount ?? 0,
-        clickCount: unbrandedStatsMap[p.id]?.clickCount ?? 0,
-      }));
-  }, [unbrandedProjects, projectSearch, unbrandedStatsMap]);
-
-  const loadDashboardStats = useCallback(async (projectIds: string[]) => {
-    setStatsLoading(true);
-    try {
-      const stats = await fetchStatsForProjectIds(projectIds, {
-        humanOnly: hideBots,
-      });
-      setTotalLinks(stats.linkCount);
-      setTotalClicks(stats.clickCount);
-    } catch (error) {
-      console.error("Error loading dashboard stats:", error);
-    } finally {
-      setStatsLoading(false);
-    }
-  }, [hideBots]);
-
-  const loadData = useCallback(async () => {
-    if (!user) return;
-
-    setStatsLoading(true);
-    try {
-      const [brandsRes, projectsRes] = await Promise.all([
-        supabase
-          .from("brands")
-          .select("*")
-          .eq("user_id", user.id)
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("projects")
-          .select("*")
-          .eq("user_id", user.id)
-          .order("created_at", { ascending: false }),
-      ]);
-
-      if (brandsRes.error) throw brandsRes.error;
-      if (projectsRes.error) throw projectsRes.error;
-
-      const projectList = (projectsRes.data || []).map((p) => ({
-        ...p,
-        brand_id: p.brand_id ?? null,
-      }));
-      setBrands(brandsRes.data || []);
-      setProjects(projectList);
-      await loadDashboardStats(projectList.map((p) => p.id));
-    } catch (error) {
-      console.error("Error loading dashboard:", error);
-      setStatsLoading(false);
-    } finally {
-      setLoading(false);
-    }
-  }, [user, loadDashboardStats]);
-
-  useEffect(() => {
-    loadData();
-  }, [user, loadData]);
-
-  useEffect(() => {
-    if (!showNewProject && !showNewBrand) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setShowNewProject(false);
-        setShowNewBrand(false);
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [showNewProject, showNewBrand]);
-
-  const handleCreateBrand = async (
-    name: string,
-    description: string,
-    slugInput: string
-  ) => {
-    if (!user) return false;
-
-    try {
-      const trimmedName = name.trim();
-      if (!trimmedName) {
-        toast.error("Brand name is required");
-        return false;
-      }
-
-      const trimmedSlug = (slugInput.trim() || slugifyName(trimmedName)).toLowerCase();
-      if (!isValidSlug(trimmedSlug)) {
-        toast.error(
-          "Brand URL slug must be 2–48 characters: lowercase letters, numbers, and hyphens only."
-        );
-        return false;
-      }
-
-      const { data: existing, error: existingError } = await supabase
-        .from("brands")
-        .select("id")
-        .eq("user_id", user.id)
-        .ilike("name", trimmedName);
-
-      if (existingError) throw existingError;
-      if (existing && existing.length > 0) {
-        toast.error("A brand with this name already exists.");
-        return false;
-      }
-
-      const slugUnique = await generateUniqueBrandSlug(trimmedName, user.id, supabase);
-      const finalSlug =
-        trimmedSlug === slugifyName(trimmedName) ? slugUnique : trimmedSlug;
-
-      const { data: slugTaken } = await supabase
-        .from("brands")
-        .select("id")
-        .eq("user_id", user.id)
-        .eq("slug", finalSlug)
-        .maybeSingle();
-
-      if (slugTaken) {
-        toast.error(`Brand slug "${finalSlug}" is already in use.`);
-        return false;
-      }
-
-      const { data, error } = await supabase
-        .from("brands")
-        .insert({
-          user_id: user.id,
-          name: trimmedName,
-          slug: finalSlug,
-          description: description.trim() || null,
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      setBrands([data, ...brands]);
-      setShowNewBrand(false);
-      toast.success("Brand created");
-      return true;
-    } catch (error: unknown) {
-      toast.error(
-        error instanceof Error ? error.message : "Error creating brand"
-      );
-      return false;
-    }
-  };
-
-  const handleDeleteBrand = async (brandId: string) => {
-    try {
-      const { error } = await supabase.from("brands").delete().eq("id", brandId);
-      if (error) throw error;
-
-      setBrands(brands.filter((b) => b.id !== brandId));
-      const updatedProjects = projects.map((p) =>
-        p.brand_id === brandId ? { ...p, brand_id: null } : p
-      );
-      setProjects(updatedProjects);
-      toast.success("Brand deleted. Projects moved to Unbranded.");
-    } catch (error: unknown) {
-      toast.error(
-        error instanceof Error ? error.message : "Error deleting brand"
-      );
-    }
-  };
-
-  const handleCreateProject = async (
-    name: string,
-    description: string,
-    slug: string,
-    brandId: string | null
-  ) => {
-    if (!user) return false;
-
-    try {
-      const trimmedName = name.trim();
-      if (!trimmedName) {
-        toast.error("Project name is required");
-        return false;
-      }
-
-      const { data: existingProjects, error: existingError } = await supabase
-        .from("projects")
-        .select("id")
-        .eq("user_id", user.id)
-        .ilike("name", trimmedName);
-
-      if (existingError) throw existingError;
-      if (existingProjects && existingProjects.length > 0) {
-        toast.error("A project with this name already exists.");
-        return false;
-      }
-
-      const trimmedSlug = slug.trim();
-      if (!trimmedSlug) {
-        toast.error("Project slug is required");
-        return false;
-      }
-
-      if (!(await isProjectSlugUnique(trimmedSlug, supabase))) {
-        toast.error(
-          `Project slug "${trimmedSlug}" is already taken. Choose a different slug.`,
-          { duration: 5000 }
-        );
-        return false;
-      }
-
-      const { data, error } = await supabase
-        .from("projects")
-        .insert({
-          user_id: user.id,
-          name: trimmedName,
-          description: description.trim() || null,
-          slug: trimmedSlug,
-          brand_id: brandId,
-        })
-        .select()
-        .single();
-
-      if (error) {
-        if (error.code === "23505" && error.message.includes("slug")) {
-          toast.error(
-            `Project slug "${trimmedSlug}" is already taken. Choose a different slug.`,
-            { duration: 5000 }
-          );
-          return false;
-        }
-        throw error;
-      }
-
-      const normalized = { ...data, brand_id: data.brand_id ?? null };
-      setProjects([normalized, ...projects]);
-      setShowNewProject(false);
-      await loadDashboardStats([normalized, ...projects].map((p) => p.id));
-      router.push(`/dashboard/${data.id}`);
-      return true;
-    } catch (error: unknown) {
-      toast.error(
-        error instanceof Error ? error.message : "Error creating project"
-      );
-      return false;
-    }
-  };
-
-  const handleMoveToBrand = async (
-    projectId: string,
-    brandId: string | null
-  ) => {
-    try {
-      const { data, error } = await supabase
-        .from("projects")
-        .update({ brand_id: brandId })
-        .eq("id", projectId)
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      setProjects(
-        projects.map((p) =>
-          p.id === projectId
-            ? { ...p, brand_id: data.brand_id ?? null }
-            : p
-        )
-      );
-      toast.success(brandId ? "Project moved to brand" : "Project unbranded");
-    } catch (error: unknown) {
-      toast.error(
-        error instanceof Error ? error.message : "Error moving project"
-      );
-    }
-  };
-
-  const handleDeleteProject = async (projectId: string) => {
-    try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!session?.access_token) {
-        toast.error("You must be signed in to delete a project");
-        return;
-      }
-
-      const response = await fetch(`/api/projects/${projectId}`, {
-        method: "DELETE",
-        headers: {
-          Authorization: `Bearer ${session.access_token}`,
-        },
-      });
-
-      const result = await response.json().catch(() => ({}));
-
-      if (!response.ok) {
-        throw new Error(
-          typeof result.error === "string"
-            ? result.error
-            : "Error deleting project"
-        );
-      }
-
-      const remaining = projects.filter((p) => p.id !== projectId);
-      setProjects(remaining);
-      await loadDashboardStats(remaining.map((p) => p.id));
-      toast.success("Project and all associated data deleted successfully");
-    } catch (error: unknown) {
-      console.error("Error deleting project:", error);
-      toast.error(
-        error instanceof Error ? error.message : "Error deleting project"
-      );
-    }
-  };
-
-  const handleSelectProject = (project: Project) => {
-    router.push(`/dashboard/${project.id}`);
-  };
-
-  const handleSelectBrand = (brand: Brand) => {
-    router.push(`/dashboard/brands/${brand.id}`);
-  };
-
-  const hasAnyContent = brands.length > 0 || projects.length > 0;
-
+  const firstRun = !isLoading && !workspace.error && onboarding.firstRun;
   const newMenu = (
     <DropdownMenu
       label="Create"
@@ -451,18 +184,19 @@ export function Dashboard() {
           label: "New project",
           description: "A campaign with its own links",
           icon: FolderPlus,
-          onSelect: () => setShowNewProject(true),
+          onSelect: openNewProject,
         },
         {
           label: "New brand",
-          description: "Groups projects; appears in URLs",
+          description: "Groups a client's projects; appears in URLs",
           icon: Briefcase,
-          onSelect: () => setShowNewBrand(true),
+          onSelect: openNewBrand,
         },
       ]}
       trigger={(props) => (
-        <button {...props} type="button" className={buttonClasses({ variant: "primary" })}>
-          <Plus className="h-[18px] w-[18px]" aria-hidden />
+        // On first run the setup card below carries the one filled button.
+        <button {...props} type="button" className={buttonClasses({ variant: firstRun ? "secondary" : "primary" })}>
+          <Plus className="h-4 w-4" aria-hidden />
           New
           <ChevronDown className="h-4 w-4" aria-hidden />
         </button>
@@ -470,155 +204,219 @@ export function Dashboard() {
     />
   );
 
-  const firstName =
-    (user?.user_metadata?.full_name as string | undefined)?.split(" ")[0] ?? null;
+  const statsReady = !statsLoading && !statsError;
+  const topProject = top[0] ?? null;
+
+  let body: React.ReactNode;
+  if (workspace.error) {
+    body = (
+      <ErrorState
+        title="Your brands and projects could not be loaded"
+        message={workspace.error}
+        onRetry={() => void workspace.refresh()}
+      />
+    );
+  } else if (firstRun) {
+    body = <FirstRunPanel state={onboarding} targets={targets} onNewProject={openNewProject} />;
+  } else {
+    body = (
+      <div className="space-y-8">
+        {/* Link and click counts must be known, or a busy account would see "send your links" while they load. */}
+        {!isLoading && user && onboarding.current && (onboarding.current === "project" || statsReady) && (
+          <ChecklistCard userId={user.id} state={onboarding} targets={targets} onNewProject={openNewProject} />
+        )}
+
+        {/* Nothing to count before the first link: the steps above say what to do. */}
+        {(statsLoading || statsError || summary.account.links > 0) && (
+          <section aria-labelledby="overview-title" className="space-y-3 sm:space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+              <h2 id="overview-title" className="text-base font-semibold tracking-tight text-slate-900">
+                Last 30 days
+              </h2>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+                {updatedAt && !statsError && (
+                  <span className="flex items-center gap-1 text-13 text-slate-500">
+                    <span aria-live="polite">
+                      {workspace.isRefreshing ? "Updating…" : `Updated ${formatRelative(new Date(updatedAt).toISOString(), now)}`}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={RotateCw}
+                      label="Refresh numbers"
+                      onClick={() => void workspace.refresh()}
+                      disabled={workspace.isRefreshing}
+                    />
+                  </span>
+                )}
+                <Switch checked={hideBots} onChange={setHideBots} label="Hide bots" />
+              </div>
+            </div>
+
+            {statsError ? (
+              <ErrorState
+                title="Click totals could not be loaded"
+                message={statsError}
+                onRetry={() => void workspace.refresh()}
+              />
+            ) : (
+              <>
+                <StatGroup columns={4}>
+                  <Stat
+                    label={label}
+                    loading={!statsReady}
+                    value={metrics.last30}
+                    delta={<Delta current={metrics.last30} previous={metrics.prev30} />}
+                    hint={`vs ${formatNumber(metrics.prev30)} before`}
+                    trend={metrics.trend}
+                  />
+                  <Stat
+                    label={hideBots ? "Genuine clicks today" : "Clicks today"}
+                    loading={!statsReady}
+                    value={metrics.today}
+                    hint={`yesterday ${formatNumber(metrics.yesterday)}`}
+                  />
+                  <Stat
+                    label="Active links"
+                    loading={!statsReady}
+                    value={metrics.activeLinks}
+                    hint={`of ${formatCount(summary.account.links, "links")}`}
+                  />
+                  <Stat
+                    label="Top project"
+                    loading={!statsReady}
+                    title={topProject?.project.name}
+                    value={
+                      topProject ? (
+                        <Link
+                          href={`/dashboard/${topProject.project.id}`}
+                          className="text-lg hover:text-primary-700 sm:text-2xl"
+                        >
+                          {topProject.project.name}
+                        </Link>
+                      ) : (
+                        <span className="text-slate-500">—</span>
+                      )
+                    }
+                    hint={
+                      topProject
+                        ? `${formatNumber(topProject.clicks30)} ${hideBots ? "genuine clicks" : "clicks"}`
+                        : "No clicks in 30 days"
+                    }
+                  />
+                </StatGroup>
+
+                <div className="grid gap-3 sm:gap-4 lg:grid-cols-3">
+                  <ClicksOverTimeCard
+                    className="min-w-0 lg:col-span-2"
+                    title="Clicks, last 30 days"
+                    subtitle={hideBots ? "Genuine clicks, bots hidden" : "All clicks, incl. bots"}
+                    data={chartData}
+                    loading={!statsReady}
+                    refreshing={workspace.isRefreshing && statsReady}
+                    height={220}
+                    emptyText="No clicks in the last 30 days"
+                  />
+                  <section aria-labelledby="top-projects-title" className={cn(cardClasses, "min-w-0 p-4 sm:p-5")}>
+                    <h3 id="top-projects-title" className="text-sm font-semibold text-slate-900">
+                      Top projects
+                    </h3>
+                    <p className="mb-3 text-13 text-slate-500">
+                      {hideBots ? "Genuine clicks" : "All clicks"}, last 30 days
+                    </p>
+                    {!statsReady ? (
+                      <div aria-hidden className="space-y-2">
+                        {[0, 1, 2, 3, 4].map((i) => (
+                          <Skeleton key={i} className="h-7 w-full" />
+                        ))}
+                      </div>
+                    ) : (
+                      <BarList
+                        title="Top projects"
+                        items={top.map((row) => ({
+                          key: row.project.id,
+                          label: row.project.name,
+                          value: row.clicks30,
+                          href: `/dashboard/${row.project.id}`,
+                        }))}
+                        total={metrics.last30}
+                        // Eight rows fill the card next to the 30-day chart.
+                        limit={8}
+                        valueLabel={hideBots ? "genuine clicks" : "clicks"}
+                        emptyText="No clicks in the last 30 days"
+                      />
+                    )}
+                  </section>
+                </div>
+              </>
+            )}
+          </section>
+        )}
+
+        {isLoading ? (
+          <section aria-label="Brands">
+            <SectionTitle id="brands-title" title="Brands" />
+            <BrandsSkeleton />
+          </section>
+        ) : (
+          brands.length > 0 && (
+            <section aria-labelledby="brands-title" ref={brandsRef} className="scroll-mt-20">
+              <SectionTitle
+                id="brands-title"
+                title="Brands"
+                count={brands.length}
+                actions={
+                  <Button variant="ghost" size="sm" icon={Plus} onClick={openNewBrand}>
+                    New brand
+                  </Button>
+                }
+              />
+              <BrandList hideBots={hideBots} highlightId={highlight} />
+            </section>
+          )
+        )}
+
+        <ProjectList hideBots={hideBots} onNewProject={openNewProject} />
+      </div>
+    );
+  }
 
   return (
     <AppPage>
       <PageHeader
         title={firstName ? `Hi, ${firstName}` : "Dashboard"}
-        description="Your brands and campaigns at a glance."
+        description={<time dateTime={new Date(now).toISOString().slice(0, 10)}>{today}</time>}
         actions={newMenu}
       />
 
-      <DashboardStatsCards
-        totalProjects={projects.length}
-        totalLinks={totalLinks}
-        totalClicks={totalClicks}
-        clicksLabel={hideBots ? "Genuine clicks" : "Total clicks"}
-        loading={statsLoading}
-      />
-
-      {loading ? (
-        <LoadingBlock label="Loading brands and projects">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-40" />
-            ))}
+      {isLoading && !workspace.error ? (
+        <div className="space-y-8" role="status" aria-live="polite">
+          <span className="sr-only">Loading your dashboard…</span>
+          <div className="space-y-3 sm:space-y-4">
+            <Skeleton className="h-6 w-32" />
+            <StatGroup columns={4}>
+              {[label, "Clicks today", "Active links", "Top project"].map((name) => (
+                <Stat key={name} label={name} value={null} loading />
+              ))}
+            </StatGroup>
+            <OverviewSkeleton />
           </div>
-        </LoadingBlock>
-      ) : !hasAnyContent ? (
-        <section aria-labelledby="get-started" className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
-          <h2 id="get-started" className="text-lg font-semibold text-slate-900">
-            Get started in three steps
-          </h2>
-          <ol className="mt-4 grid gap-4 sm:grid-cols-3">
-            {[
-              { icon: Briefcase, title: "Create a brand", text: "Optional. Groups campaigns and shows in URLs, e.g. linkto.in/acme/…" },
-              { icon: FolderPlus, title: "Add a project", text: "One campaign, like “Diwali launch”. Share its live report with clients." },
-              { icon: Link2, title: "Create links", text: "One per destination. Each creator shares their own tracking URL." },
-            ].map((step, i) => (
-              <li key={step.title} className="rounded-lg bg-slate-50 p-4">
-                <div className="flex items-center gap-2">
-                  <span className="flex h-6 w-6 items-center justify-center rounded-full bg-primary-600 text-xs font-semibold text-white">
-                    {i + 1}
-                  </span>
-                  <step.icon className="h-4 w-4 text-slate-600" aria-hidden />
-                  <h3 className="text-sm font-semibold text-slate-900">{step.title}</h3>
-                </div>
-                <p className="mt-2 text-sm text-slate-600">{step.text}</p>
-              </li>
-            ))}
-          </ol>
-          <div className="mt-6 flex flex-wrap gap-2">
-            <Button icon={FolderPlus} onClick={() => setShowNewProject(true)}>
-              New project
-            </Button>
-            <Button variant="secondary" icon={Briefcase} onClick={() => setShowNewBrand(true)}>
-              New brand
-            </Button>
-          </div>
-        </section>
-      ) : (
-        <div className="space-y-10">
-          {brands.length > 0 && (
-            <section aria-labelledby="brands-heading">
-              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <h2 id="brands-heading" className="text-lg font-semibold text-slate-900">
-                  Brands
-                  <span className="ml-2 text-sm font-normal text-slate-600">{brands.length}</span>
-                </h2>
-                {brands.length > 3 && (
-                  <TitleSearchBar
-                    value={brandSearch}
-                    onChange={setBrandSearch}
-                    placeholder="Search brands…"
-                    className="w-full sm:w-64"
-                  />
-                )}
-              </div>
-              {brandsWithStats.length === 0 && brandSearch.trim() ? (
-                <EmptyState
-                  title={`No brands match “${brandSearch.trim()}”`}
-                  action={
-                    <Button variant="secondary" onClick={() => setBrandSearch("")}>
-                      Clear search
-                    </Button>
-                  }
-                />
-              ) : (
-                <BrandList
-                  brands={brandsWithStats}
-                  onSelectBrand={handleSelectBrand}
-                  onDeleteBrand={handleDeleteBrand}
-                />
-              )}
-            </section>
-          )}
-
-          <section aria-labelledby="unbranded-heading">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <h2 id="unbranded-heading" className="text-lg font-semibold text-slate-900">
-                Projects without a brand
-                {unbrandedProjects.length > 0 && (
-                  <span className="ml-2 text-sm font-normal text-slate-600">{unbrandedProjects.length}</span>
-                )}
-              </h2>
-              {unbrandedProjects.length > 3 && (
-                <TitleSearchBar
-                  value={projectSearch}
-                  onChange={setProjectSearch}
-                  placeholder="Search projects…"
-                  className="w-full sm:w-64"
-                />
-              )}
-            </div>
-            {unbrandedProjects.length === 0 ? (
-              <p className="text-sm text-slate-600">
-                Every project belongs to a brand. Open a brand to see its projects.
-              </p>
-            ) : filteredUnbrandedWithStats.length === 0 ? (
-              <EmptyState
-                title={`No projects match “${projectSearch.trim()}”`}
-                action={
-                  <Button variant="secondary" onClick={() => setProjectSearch("")}>
-                    Clear search
-                  </Button>
-                }
-              />
-            ) : (
-              <ProjectList
-                projects={filteredUnbrandedWithStats}
-                brands={brands}
-                onSelectProject={handleSelectProject}
-                onDeleteProject={handleDeleteProject}
-                onMoveToBrand={handleMoveToBrand}
-              />
-            )}
-          </section>
+          <BrandsSkeleton />
+          <ProjectList hideBots={hideBots} onNewProject={openNewProject} />
         </div>
+      ) : (
+        body
       )}
 
       <NewProjectDialog
-        open={showNewProject}
-        onClose={() => setShowNewProject(false)}
-        brands={brands}
-        onSubmit={handleCreateProject}
+        open={dialog === "project"}
+        onClose={() => setDialog(null)}
+        onCreated={(project) => router.push(`/dashboard/${project.id}`)}
       />
       <NewBrandDialog
-        open={showNewBrand}
-        onClose={() => setShowNewBrand(false)}
-        onSubmit={handleCreateBrand}
+        open={dialog === "brand"}
+        onClose={() => setDialog(null)}
+        onCreated={(brand) => setHighlight(brand.id)}
       />
     </AppPage>
   );

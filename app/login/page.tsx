@@ -1,42 +1,26 @@
 "use client";
 
-import { useEffect, Suspense } from "react";
+import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/AuthContext";
 import { Auth } from "@/components/Auth";
+import { AuthFormSkeleton, AuthLayout } from "@/components/marketing/AuthLayout";
 
-function LoginPageContent() {
+export default function LoginPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
 
   useEffect(() => {
-    if (loading) return;
-    if (user) {
-      router.replace("/dashboard");
-    }
+    if (!loading && user) router.replace("/dashboard");
   }, [loading, user, router]);
 
-  if (loading) {
+  if (loading || user) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-        <div className="text-slate-600">Loading...</div>
-      </div>
+      <AuthLayout>
+        <AuthFormSkeleton fields={2} />
+      </AuthLayout>
     );
   }
 
   return <Auth mode="signin" />;
-}
-
-export default function LoginPage() {
-  return (
-    <Suspense
-      fallback={
-        <div className="min-h-screen bg-slate-50 flex items-center justify-center">
-          <div className="text-slate-600">Loading...</div>
-        </div>
-      }
-    >
-      <LoginPageContent />
-    </Suspense>
-  );
 }

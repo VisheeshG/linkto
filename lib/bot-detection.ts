@@ -183,8 +183,50 @@ export function isHumanClick(click: { traffic_type?: string | null }): boolean {
 }
 
 export const TRAFFIC_TYPE_LABELS: Record<TrafficType, string> = {
-  human: "Human",
+  human: "Genuine",
   bot: "Bots & link previews",
   datacenter: "Cloud / datacenter",
   suspicious: "Suspicious",
 };
+
+// Plain-language names for the reasons stored with flagged clicks. The stored
+// text stays technical (it is what support and exports search for); people
+// reading a report see these.
+const PLAIN_REASONS: Record<string, string> = {
+  "Missing Accept-Language header": "Browser sent no language: likely automated",
+  "HEAD request": "Checked the link without opening it",
+  "Empty user agent": "Sent no browser details",
+  "Non-browser user agent": "Not a web browser (an app or script)",
+  "HTTP library": "Script or automated tool",
+  "Headless browser": "Automated browser",
+  "Generic bot": "Other bot",
+  "Scanner / monitor": "Security scanner or uptime monitor",
+  "Embed / preview service": "Link preview service",
+  "Hosting network": "Cloud server",
+  Unclassified: "Flagged before reasons were recorded",
+};
+
+/**
+ * What a stored bot reason means, in words an account manager can repeat to
+ * a client: "Amazon AWS network (AS16509)" → "Cloud server: Amazon AWS".
+ */
+export function describeBotReason(reason: string): string {
+  const text = reason.trim();
+  if (PLAIN_REASONS[text]) return PLAIN_REASONS[text];
+  const asnNetwork = text.match(/^(.+) network \(AS\d+\)$/);
+  if (asnNetwork) return `Cloud server: ${asnNetwork[1]}`;
+  const hosting = text.match(/^Hosting network: (.+)$/);
+  if (hosting) return `Cloud server: ${hosting[1]}`;
+  if (/^Burst: \d+ clicks in \d+s$/.test(text)) return "Many clicks from one visitor within a minute";
+  return text;
+}
+
+/** Reason rows under their plain names, merging rows that read the same, largest first. */
+export function groupBotReasons<T extends { label: string; clicks: number }>(rows: T[]): { label: string; clicks: number }[] {
+  const merged = new Map<string, number>();
+  for (const row of rows) {
+    const label = describeBotReason(row.label);
+    merged.set(label, (merged.get(label) ?? 0) + row.clicks);
+  }
+  return [...merged].map(([label, clicks]) => ({ label, clicks })).sort((a, b) => b.clicks - a.clicks);
+}

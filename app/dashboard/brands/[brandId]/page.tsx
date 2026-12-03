@@ -19,7 +19,7 @@ export default function BrandPage() {
   }, [loading, user, router]);
 
   if (loading || !user) {
-    return <PageSkeleton label="Loading brand" />;
+    return <PageSkeleton label="Loading brand" variant="project" />;
   }
 
   return <BrandDetail brandId={brandId} />;

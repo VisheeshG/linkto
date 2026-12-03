@@ -1,9 +1,11 @@
 import { NextRequest } from "next/server";
 import { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
+import { RESERVED_SLUGS } from "@/lib/slug-utils";
 import {
   handleTrackingRedirect,
   linkNotFoundResponse,
+  pageNotFoundResponse,
   resolveTrackingPathCached,
   serviceUnavailableResponse,
 } from "@/lib/tracking-redirect";
@@ -30,6 +32,14 @@ export async function GET(
     }>;
   }
 ) {
+  // The click time is when the request arrived, not when the row is written.
+  const receivedAt = new Date();
+
+  // /dashboard/x/y, /guide/x …: a mistyped app address, never a tracking link
+  // (reserved names cannot be brand or project slugs).
+  const { projectSlug: first } = await params;
+  if (RESERVED_SLUGS.has(first.toLowerCase())) return pageNotFoundResponse();
+
   let supabase: SupabaseClient;
   try {
     supabase = getSupabaseAdmin();
@@ -63,7 +73,8 @@ export async function GET(
       request,
       supabase,
       result.link,
-      additionalParams
+      additionalParams,
+      { receivedAt }
     );
   } catch (error) {
     console.error("[redirect] unexpected error:", error);

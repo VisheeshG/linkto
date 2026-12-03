@@ -1,21 +1,42 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter, useParams } from "next/navigation";
+import { describeLoadFailure } from "@/lib/describe-error";
+import { useCallback, useEffect } from "react";
+import { useRouter, useParams, useSearchParams } from "next/navigation";
+import useSWR, { unstable_serialize, useSWRConfig } from "swr";
 import { useAuth } from "@/contexts/AuthContext";
-import { supabase, Project } from "@/lib/supabase";
+import { supabase, type Project } from "@/lib/supabase";
 import { ProjectDetails } from "@/components/ProjectDetails";
-import { PageNotFound, PageSkeleton } from "@/components/app/AppPage";
+import { AppPage, PageNotFound, PageSkeleton } from "@/components/app/AppPage";
+import { ErrorState } from "@/components/ui";
+import { workspaceKeys } from "@/hooks/useWorkspace";
+import { projectKeys } from "@/components/project/project-data";
+
+class ProjectNotFound extends Error {}
+
+async function fetchProject(userId: string, projectId: string): Promise<Project> {
+  const { data, error } = await supabase
+    .from("projects")
+    .select("*")
+    .eq("id", projectId)
+    .eq("user_id", userId)
+    .maybeSingle();
+  // An id that is not a uuid is "not found", not a failure.
+  if (error && error.code !== "22P02") throw error;
+  if (!data) throw new ProjectNotFound("Project not found");
+  return { ...data, brand_id: data.brand_id ?? null };
+}
 
 export default function ProjectPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
   const params = useParams();
-  const [project, setProject] = useState<Project | null>(null);
-  const [projectLoading, setProjectLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
+  const search = useSearchParams();
+  // A link or the Analytics tab opens on charts; the project itself on its links.
+  const analyticsFirst = Boolean(search.get("link_id")) || search.get("tab") === "analytics";
   const projectId = params.projectId as string;
+  const { cache } = useSWRConfig();
+  const userId = user?.id ?? null;
 
   useEffect(() => {
     if (!loading && !user && projectId) {
@@ -24,82 +45,55 @@ export default function ProjectPage() {
     }
   }, [loading, user, router, projectId]);
 
-  // Reset when navigating to a different project
-  useEffect(() => {
-    setProject(null);
-    setProjectLoading(true);
-    setError(null);
-  }, [projectId]);
+  // Coming from the dashboard, the project is already in the workspace cache: show it at once.
+  const cached = userId
+    ? (cache.get(unstable_serialize(workspaceKeys.projects(userId)))?.data as Project[] | undefined)?.find(
+        (item) => item.id === projectId
+      )
+    : undefined;
 
-  useEffect(() => {
-    if (!user?.id || !projectId) return;
+  const query = useSWR(
+    userId && projectId ? projectKeys.project(userId, projectId) : null,
+    () => fetchProject(userId!, projectId),
+    {
+      fallbackData: cached,
+      revalidateOnFocus: true,
+      focusThrottleInterval: 60_000,
+      shouldRetryOnError: (error) => !(error instanceof ProjectNotFound),
+    }
+  );
 
-    let cancelled = false;
+  const onProjectUpdated = useCallback(
+    (project: Project) => void query.mutate(project, { revalidate: false }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [query.mutate]
+  );
 
-    const loadProject = async () => {
-      try {
-        setError(null);
-
-        const { data, error } = await supabase
-          .from("projects")
-          .select("*")
-          .eq("id", projectId)
-          .eq("user_id", user.id)
-          .single();
-
-        if (cancelled) return;
-
-        if (error) {
-          console.error("Error loading project:", error);
-          setError("Project not found");
-          return;
-        }
-
-        if (!data) {
-          setError("Project not found");
-          return;
-        }
-
-        setProject(data);
-      } catch (err) {
-        if (cancelled) return;
-        console.error("Error loading project:", err);
-        setError("Failed to load project");
-      } finally {
-        if (!cancelled) setProjectLoading(false);
-      }
-    };
-
-    loadProject();
-
-    return () => {
-      cancelled = true;
-    };
-  }, [user?.id, projectId]);
-
-  // Full-page loader only on initial load (keeps modals open on tab switch / token refresh)
-  if (loading || (projectLoading && !project)) {
-    return <PageSkeleton label="Loading project" />;
+  if (loading || (userId && !query.data && !query.error)) {
+    return <PageSkeleton label="Loading project" variant={analyticsFirst ? "analytics" : "project"} />;
   }
+  if (!user) return null;
 
-  if (!user) {
-    return null;
-  }
-
-  if (error || !project) {
+  if (!query.data) {
+    if (query.error instanceof ProjectNotFound) {
+      return (
+        <PageNotFound
+          title="Project not found"
+          description="It may have been deleted, or it belongs to a different account."
+          crumbs={[{ label: "Dashboard", href: "/dashboard" }]}
+        />
+      );
+    }
     return (
-      <PageNotFound
-        title="Project not found"
-        description={
-          error && error !== "Project not found"
-            ? error
-            : "It may have been deleted, or it belongs to a different account."
-        }
-      />
+      <AppPage crumbs={[{ label: "Dashboard", href: "/dashboard" }]}>
+        <ErrorState
+          title="Couldn't load this project"
+          message={describeLoadFailure(query.error)}
+          onRetry={() => void query.mutate()}
+        />
+      </AppPage>
     );
   }
 
-  return (
-    <ProjectDetails project={project} onProjectUpdated={setProject} />
-  );
+  return <ProjectDetails project={query.data} onProjectUpdated={onProjectUpdated} />;
 }

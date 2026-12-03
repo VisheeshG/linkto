@@ -1,13 +1,10 @@
 import { ImageResponse } from "next/og";
-import { getLogoDataUrl, LogoMarkImage } from "@/lib/favicon-image";
+import { LogoMarkImage } from "@/lib/favicon-image";
 
 export const size = { width: 180, height: 180 };
 export const contentType = "image/png";
 
-export default async function AppleIcon() {
-  const src = await getLogoDataUrl();
-  return new ImageResponse(
-    <LogoMarkImage width={180} height={180} src={src} />,
-    { width: 180, height: 180 }
-  );
+/** iOS rounds the corners itself, so the tile is square here. */
+export default function AppleIcon() {
+  return new ImageResponse(<LogoMarkImage size={180} radius={0} />, size);
 }

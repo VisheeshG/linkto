@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { getLogoDataUrl } from "@/lib/favicon-image";
+import { logoMarkDataUrl } from "@/lib/favicon-image";
 import { siteConfig } from "@/lib/site-config";
 
 export const alt = "Linkto: see which creators drive clicks, signups and sales";
@@ -9,8 +9,8 @@ export const contentType = "image/png";
 const STEPS = ["Click", "Visit", "Signup", "Purchase"];
 
 /** Social sharing card (WhatsApp, LinkedIn, X, Slack link previews). */
-export default async function OpenGraphImage() {
-  const logo = await getLogoDataUrl();
+export default function OpenGraphImage() {
+  const logo = logoMarkDataUrl({ radius: 7 });
   return new ImageResponse(
     (
       <div
@@ -21,7 +21,7 @@ export default async function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: 72,
-          background: "linear-gradient(135deg, #0a0a0f 0%, #0b1220 60%, #0c2233 100%)",
+          background: "linear-gradient(135deg, #020617 0%, #0b1220 60%, #0c2233 100%)",
           color: "#ffffff",
           fontFamily: "sans-serif",
         }}
