@@ -42,7 +42,7 @@ export default function HowItWorksPage() {
           >
             How Linkto follows a creator&apos;s link from click to purchase
           </h1>
-          <p className="mt-5 max-w-xl text-pretty text-[17px] leading-7 text-slate-600 sm:text-lg sm:leading-8">
+          <p className="mt-5 max-w-xl text-pretty text-[17px] leading-7 text-slate-600 sm:text-lg">
             No referral codes, coupons or affiliate software on the brand&apos;s side. One pasted snippet is enough.
           </p>
           <div className="mt-10 sm:mt-12">

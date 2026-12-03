@@ -74,7 +74,7 @@ function Recorded({ event, amount }: { event: string; amount?: string }) {
       <span>
         {event} recorded
         {amount && <span className="text-slate-900"> {amount}</span>}
-        <span aria-hidden className="mx-1.5 text-slate-400">
+        <span aria-hidden className="mx-1.5 text-slate-500">
           →
         </span>
         <span className="sr-only"> credited to </span>
@@ -314,7 +314,7 @@ export function HowItWorksPlayer({ autoPlay = true }: { autoPlay?: boolean }) {
             <span className="text-slate-900">{String(scene + 1).padStart(2, "0")}</span> /{" "}
             {String(SCENES.length).padStart(2, "0")}
           </p>
-          <h3 className="mt-3 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">{current.title}</h3>
+          <h2 className="mt-3 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">{current.title}</h2>
           <p className="mt-3 text-base leading-7 text-slate-600">{current.body}</p>
         </div>
         <div className="flex min-h-[320px] items-center justify-center border-t border-slate-200 bg-slate-50 p-5 sm:min-h-[380px] sm:p-8 lg:border-l lg:border-t-0">
@@ -324,11 +324,15 @@ export function HowItWorksPlayer({ autoPlay = true }: { autoPlay?: boolean }) {
         </div>
       </div>
 
-      <ol aria-label="What has been tracked so far" className="flex flex-wrap items-center justify-center gap-x-2 gap-y-2 border-t border-slate-200 px-4 py-4">
+      {/* Phones drop the icons and tighten the gaps, so the four steps keep to one line. */}
+      <ol
+        aria-label="What has been tracked so far"
+        className="flex flex-wrap items-center justify-center gap-x-2 gap-y-2 border-t border-slate-200 px-4 py-4 max-sm:gap-x-1.5"
+      >
         {FUNNEL.map((step, i) => {
           const done = scene >= step.from;
           return (
-            <li key={step.label} className="flex items-center gap-2">
+            <li key={step.label} className="flex items-center gap-2 max-sm:gap-1.5">
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 transition-colors duration-500 ${
                   done
@@ -336,11 +340,15 @@ export function HowItWorksPlayer({ autoPlay = true }: { autoPlay?: boolean }) {
                     : "bg-white text-slate-500 ring-slate-200"
                 }`}
               >
-                <step.icon className="h-3.5 w-3.5" aria-hidden />
+                <step.icon className="h-3.5 w-3.5 max-sm:hidden" aria-hidden />
                 {step.label}
                 {done && <span className="sr-only"> (tracked)</span>}
               </span>
-              {i < FUNNEL.length - 1 && <span className="text-slate-400" aria-hidden>→</span>}
+              {i < FUNNEL.length - 1 && (
+                <span className="text-slate-500" aria-hidden>
+                  →
+                </span>
+              )}
             </li>
           );
         })}
