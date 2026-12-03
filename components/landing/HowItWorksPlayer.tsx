@@ -311,7 +311,8 @@ export function HowItWorksPlayer({ autoPlay = true }: { autoPlay?: boolean }) {
       <div className="grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
         <div key={`text-${scene}`} className="hiw-in p-6 sm:p-8 lg:self-center lg:p-10">
           <p className="font-mono text-13 tabular-nums text-slate-500">
-            {String(scene + 1).padStart(2, "0")} <span className="text-slate-400">/ {String(SCENES.length).padStart(2, "0")}</span>
+            <span className="text-slate-900">{String(scene + 1).padStart(2, "0")}</span> /{" "}
+            {String(SCENES.length).padStart(2, "0")}
           </p>
           <h3 className="mt-3 text-xl font-semibold tracking-tight text-slate-900 sm:text-2xl">{current.title}</h3>
           <p className="mt-3 text-base leading-7 text-slate-600">{current.body}</p>

@@ -16,7 +16,7 @@ function LinkSpecimen() {
   return (
     <div translate="no" className="@container w-full">
       <div className="font-mono text-[min(1.5rem,7.6cqi)] leading-none tracking-[-0.02em]">
-        <p className="text-slate-400">linkto.in/</p>
+        <p className="text-slate-500">linkto.in/</p>
         <p className="mt-2.5 flex">
           {URL_SEGMENTS.map((seg, i) => {
             const creator = seg.key === "creator";
@@ -41,7 +41,7 @@ function LinkSpecimen() {
                     {seg.label}
                   </span>
                 </span>
-                {i < URL_SEGMENTS.length - 1 && <span className="text-slate-400">/</span>}
+                {i < URL_SEGMENTS.length - 1 && <span className="text-slate-500">/</span>}
               </Fragment>
             );
           })}
