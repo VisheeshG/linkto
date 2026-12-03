@@ -32,7 +32,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
     <div className="grid min-h-screen bg-white lg:grid-cols-2">
       <div className="flex min-w-0 flex-col px-4 py-5 sm:px-8 lg:px-12">
         <div className="flex h-10 items-center">
-          <Link href="/" aria-label="Linkto home" className="rounded-lg">
+          <Link href="/" aria-label="Linkto home" className="flex rounded-lg">
             <Logo wordmarkClassName="text-slate-900" />
           </Link>
         </div>

@@ -112,6 +112,14 @@ html {
   -webkit-text-size-adjust: 100%;
 }
 
+/*
+ * Public pages: keep anchors and focused controls clear of the sticky
+ * header (64px and its hairline), whether reached by a link or by Tab.
+ */
+html:has([data-marketing-header]) {
+  scroll-padding-top: 4.5rem;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);

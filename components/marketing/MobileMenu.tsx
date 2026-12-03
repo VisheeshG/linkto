@@ -9,8 +9,9 @@ import { CONTACT_EMAIL, MARKETING_NAV, type MarketingNavId } from "./nav";
 /**
  * Phone navigation: a disclosure button that opens the links in a sheet
  * filling the screen under the header. Escape, a tap outside or following a
- * link closes it, and focus goes back to the button. The page behind does
- * not scroll while it is open.
+ * link closes it, and focus goes back to the button. While it is open the
+ * page behind neither scrolls nor takes focus: it is inert, so Tab and screen
+ * readers stay on the sheet and the header above it.
  */
 export function MobileMenu({ current }: { current?: MarketingNavId }) {
   const [open, setOpen] = useState(false);
@@ -34,11 +35,19 @@ export function MobileMenu({ current }: { current?: MarketingNavId }) {
     const onWide = () => wide.matches && setOpen(false);
     const { overflow } = document.body.style;
     document.body.style.overflow = "hidden";
+    // The sheet hides everything under the header.
+    const behind = document.querySelectorAll<HTMLElement>("#main, footer");
+    behind.forEach((el) => {
+      el.inert = true;
+    });
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointer);
     wide.addEventListener("change", onWide);
     return () => {
       document.body.style.overflow = overflow;
+      behind.forEach((el) => {
+        el.inert = false;
+      });
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onPointer);
       wide.removeEventListener("change", onWide);
@@ -89,10 +98,8 @@ export function MobileMenu({ current }: { current?: MarketingNavId }) {
               </a>
             </li>
           </ul>
-          <div className="mt-auto grid gap-3 pt-8">
-            <Link href="/signup" onClick={close} className={buttonClasses({ size: "lg" })}>
-              Start free
-            </Link>
+          {/* The header's Start free stays in view above the sheet, so the sheet only adds Sign in. */}
+          <div className="mt-auto grid pt-8">
             <Link href="/login" onClick={close} className={buttonClasses({ variant: "secondary", size: "lg" })}>
               Sign in
             </Link>

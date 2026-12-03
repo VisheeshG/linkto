@@ -45,9 +45,8 @@ export function DocsHero({
     <div className="border-b border-slate-200 bg-slate-50">
       <div className={cn(marketingContainer, "py-10 sm:py-14")}>
         <div className="max-w-[44rem]">
-          {eyebrow && (
-            <p className="text-11 font-medium uppercase tracking-wider text-primary-700">{eyebrow}</p>
-          )}
+          {/* A quiet label in sentence case, like the home page: no uppercase eyebrow. */}
+          {eyebrow && <p className="text-sm text-slate-500">{eyebrow}</p>}
           <h1 className="mt-2 text-balance text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">{title}</h1>
           {description && <p className="mt-3 text-base leading-7 text-slate-600 sm:text-lg">{description}</p>}
           {meta && <p className="mt-3 text-sm text-slate-500">{meta}</p>}
@@ -64,7 +63,7 @@ export function DocsHero({
  */
 export const proseClasses = cn(
   "max-w-[42rem] text-[15px] leading-7 text-slate-700",
-  "[&_h2]:mt-12 [&_h2]:scroll-mt-24 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:tracking-tight [&_h2]:text-slate-900 first:[&_h2]:mt-0",
+  "[&_h2]:mt-12 [&_h2]:scroll-mt-6 [&_h2]:text-xl [&_h2]:font-semibold [&_h2]:tracking-tight [&_h2]:text-slate-900 first:[&_h2]:mt-0",
   "[&_h3]:mt-8 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-slate-900",
   "[&_p]:mt-3 [&_ul]:mt-3 [&_ol]:mt-3 [&_li]:mt-1.5",
   "[&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:pl-1 [&_ol>li]:marker:font-medium [&_ol>li]:marker:text-slate-900 [&_ul>li]:marker:text-slate-400",
@@ -108,7 +107,7 @@ export function Callout({
 export function TableOfContents({ items }: { items: { id: string; label: string }[] }) {
   return (
     <nav aria-label="On this page" className="sticky top-24 hidden lg:block">
-      <p className="text-11 font-medium uppercase tracking-wider text-slate-500">On this page</p>
+      <p className="text-sm font-medium text-slate-900">On this page</p>
       <ul className="mt-3 space-y-0.5 border-l border-slate-200">
         {items.map((item) => (
           <li key={item.id}>
