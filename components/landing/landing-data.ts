@@ -1,24 +1,31 @@
 /**
  * Example data and copy for the landing page. Every number here is
- * illustrative and is shown with an "Example data" label.
+ * illustrative; each product visual says so once, quietly.
  */
 
+/** One campaign's creators, ranked by revenue. */
 export const EXAMPLE_CREATORS = [
-  { handle: "asha", clicks: 2410, signups: 318, purchases: 96, revenue: 143904 },
-  { handle: "vish", clicks: 1872, signups: 204, purchases: 51, revenue: 76449 },
-  { handle: "rohan", clicks: 1105, signups: 87, purchases: 19, revenue: 28481 },
+  { handle: "asha", clicks: 2410, visits: 2196, signups: 318, purchases: 96, revenue: 143904 },
+  { handle: "vish", clicks: 1872, visits: 1690, signups: 204, purchases: 51, revenue: 76449 },
+  { handle: "meera", clicks: 1318, visits: 1187, signups: 141, purchases: 38, revenue: 54962 },
+  { handle: "rohan", clicks: 1105, visits: 986, signups: 87, purchases: 19, revenue: 28481 },
+  { handle: "kabir", clicks: 734, visits: 655, signups: 52, purchases: 11, revenue: 15389 },
 ] as const;
 
-const sum = (key: "clicks" | "signups" | "purchases" | "revenue") =>
-  EXAMPLE_CREATORS.reduce((total, c) => total + c[key], 0);
+type CreatorKey = "clicks" | "visits" | "signups" | "purchases" | "revenue";
+const sum = (key: CreatorKey) => EXAMPLE_CREATORS.reduce((total, c) => total + c[key], 0);
+
+/** Traffic Linkto recorded but left out of the numbers, by type. */
+export const EXAMPLE_HIDDEN = { bot: 498, datacenter: 171, suspicious: 46 } as const;
 
 export const EXAMPLE_TOTALS = {
   clicks: sum("clicks"),
+  visits: sum("visits"),
   signups: sum("signups"),
   purchases: sum("purchases"),
   revenue: sum("revenue"),
-  visitors: 4219,
-  allClicks: 6102,
+  visitors: 5802,
+  allClicks: sum("clicks") + EXAMPLE_HIDDEN.bot + EXAMPLE_HIDDEN.datacenter + EXAMPLE_HIDDEN.suspicious,
 };
 
 /** 30 days of genuine clicks (shape only), scaled so they add up to the total. */
@@ -32,50 +39,34 @@ export const EXAMPLE_DAILY_CLICKS: number[] = (() => {
   return scaled;
 })();
 
-/** Hidden traffic, with reasons worded exactly as lib/bot-detection.ts records them. */
+/** Traffic types in the order they are stacked; colors are the app's traffic tokens. */
 export const EXAMPLE_TRAFFIC = [
   { key: "human", label: "Genuine", value: EXAMPLE_TOTALS.clicks, color: "var(--traffic-human)" },
-  { key: "bot", label: "Bots & link previews", value: 498, color: "var(--traffic-bot)" },
-  { key: "datacenter", label: "Cloud / datacenter", value: 171, color: "var(--traffic-datacenter)" },
-  { key: "suspicious", label: "Suspicious", value: 46, color: "var(--traffic-suspicious)" },
+  { key: "bot", label: "Bots & link previews", value: EXAMPLE_HIDDEN.bot, color: "var(--traffic-bot)" },
+  { key: "datacenter", label: "Cloud / datacenter", value: EXAMPLE_HIDDEN.datacenter, color: "var(--traffic-datacenter)" },
+  { key: "suspicious", label: "Suspicious", value: EXAMPLE_HIDDEN.suspicious, color: "var(--traffic-suspicious)" },
 ] as const;
 
+/** Why clicks were hidden, worded exactly as lib/bot-detection.ts records them. */
 export const EXAMPLE_HIDDEN_REASONS = [
-  { reason: "WhatsApp link preview", type: "Bot", count: 212 },
-  { reason: "Meta link preview", type: "Bot", count: 141 },
-  { reason: "Amazon AWS network (AS16509)", type: "Datacenter", count: 104 },
-  { reason: "Headless browser", type: "Bot", count: 82 },
-  { reason: "Google Cloud network (AS396982)", type: "Datacenter", count: 67 },
-  { reason: "Google crawler", type: "Bot", count: 63 },
-  { reason: "Missing Accept-Language header", type: "Suspicious", count: 46 },
+  { reason: "WhatsApp link preview", count: 212 },
+  { reason: "Meta link preview", count: 141 },
+  { reason: "Amazon AWS network (AS16509)", count: 104 },
+  { reason: "Headless browser", count: 82 },
 ] as const;
 
+/** The parts of a creator's link, left to right. */
 export const URL_SEGMENTS = [
-  {
-    key: "brand",
-    label: "Brand",
-    value: "acme",
-    hint: "The brand the campaign is for. Agencies keep each client under its own brand.",
-  },
-  {
-    key: "campaign",
-    label: "Campaign",
-    value: "diwali",
-    hint: "The campaign or launch. Every creator in it is reported side by side.",
-  },
-  {
-    key: "code",
-    label: "Link code",
-    value: "k3j9",
-    hint: "The link's own short code. One link serves every creator in the campaign.",
-  },
-  {
-    key: "creator",
-    label: "Creator",
-    value: "asha",
-    hint: "The creator's handle. Every click, signup and purchase is credited to it.",
-  },
+  { key: "brand", label: "Brand", value: "acme" },
+  { key: "campaign", label: "Campaign", value: "diwali" },
+  { key: "code", label: "Link code", value: "k3j9" },
+  { key: "creator", label: "Creator", value: "asha" },
 ] as const;
+
+export const EXAMPLE_LINK = `linkto.in/${URL_SEGMENTS.map((s) => s.value).join("/")}`;
+
+/** Where the brand can install tracking (plain names, no logos). */
+export const PLATFORMS = ["Any website", "Shopify", "WooCommerce", "Google Tag Manager", "Server API"] as const;
 
 export const COMPARISON_COLUMNS = ["Linkto", "Link shortener", "UTM spreadsheet"] as const;
 

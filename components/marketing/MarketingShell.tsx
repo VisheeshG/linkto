@@ -18,7 +18,7 @@ export function MarketingShell({
 }) {
   return (
     <div className="flex min-h-screen flex-col bg-white text-slate-900">
-      <MarketingHeader tone="light" current={current} />
+      <MarketingHeader current={current} />
       <main id="main" tabIndex={-1} className={cn("flex-1 outline-none", className)}>
         {children}
       </main>

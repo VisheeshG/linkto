@@ -3,17 +3,16 @@
 import { useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { Menu, X } from "lucide-react";
-import { cn } from "@/components/ui/cn";
-import { MARKETING_NAV, type MarketingNavId } from "./nav";
-import { type MarketingTone } from "@/components/marketing/layout";
 import { buttonClasses } from "@/components/ui/button-classes";
+import { CONTACT_EMAIL, MARKETING_NAV, type MarketingNavId } from "./nav";
 
 /**
- * Phone navigation: a disclosure button that opens the links in a panel under
- * the header. Escape, a tap outside or following a link closes it, and focus
- * goes back to the button.
+ * Phone navigation: a disclosure button that opens the links in a sheet
+ * filling the screen under the header. Escape, a tap outside or following a
+ * link closes it, and focus goes back to the button. The page behind does
+ * not scroll while it is open.
  */
-export function MobileMenu({ tone, current }: { tone: MarketingTone; current?: MarketingNavId }) {
+export function MobileMenu({ current }: { current?: MarketingNavId }) {
   const [open, setOpen] = useState(false);
   const panelId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -30,15 +29,23 @@ export function MobileMenu({ tone, current }: { tone: MarketingTone; current?: M
     const onPointer = (e: PointerEvent) => {
       if (!rootRef.current?.contains(e.target as Node)) setOpen(false);
     };
+    // The sheet only exists below md: close it if the screen grows past that.
+    const wide = window.matchMedia("(min-width: 768px)");
+    const onWide = () => wide.matches && setOpen(false);
+    const { overflow } = document.body.style;
+    document.body.style.overflow = "hidden";
     document.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onPointer);
+    wide.addEventListener("change", onWide);
     return () => {
+      document.body.style.overflow = overflow;
       document.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onPointer);
+      wide.removeEventListener("change", onWide);
     };
   }, [open]);
 
-  const dark = tone === "dark";
+  const close = () => setOpen(false);
 
   return (
     <div ref={rootRef} className="md:hidden">
@@ -48,10 +55,7 @@ export function MobileMenu({ tone, current }: { tone: MarketingTone; current?: M
         aria-expanded={open}
         aria-controls={panelId}
         onClick={() => setOpen((v) => !v)}
-        className={cn(
-          "inline-flex h-10 w-10 items-center justify-center rounded-lg",
-          dark ? "text-slate-200 hover:bg-white/10" : "text-slate-700 hover:bg-slate-100"
-        )}
+        className="-mr-2 inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-700 hover:bg-slate-100"
       >
         {open ? <X className="h-5 w-5" aria-hidden /> : <Menu className="h-5 w-5" aria-hidden />}
         <span className="sr-only">{open ? "Close menu" : "Menu"}</span>
@@ -59,45 +63,38 @@ export function MobileMenu({ tone, current }: { tone: MarketingTone; current?: M
       <div
         id={panelId}
         hidden={!open}
-        className={cn(
-          "absolute inset-x-0 top-full border-b shadow-pop animate-pop-in",
-          dark ? "border-white/10 bg-slate-950" : "border-slate-200 bg-white"
-        )}
+        className="absolute inset-x-0 top-full h-[calc(100dvh-4rem)] overflow-y-auto border-t border-slate-200 bg-white animate-fade-in"
       >
-        <nav aria-label="Main" className="px-4 pb-4 pt-2">
-          <ul className="space-y-0.5">
+        <nav aria-label="Main" className="flex min-h-full flex-col px-4 pb-6 pt-2">
+          <ul className="divide-y divide-slate-100">
             {MARKETING_NAV.map((item) => (
               <li key={item.id}>
                 <Link
                   href={item.href}
-                  onClick={() => setOpen(false)}
+                  onClick={close}
                   aria-current={current === item.id ? "page" : undefined}
-                  className={cn(
-                    "flex h-11 items-center rounded-lg px-3 text-[15px] font-medium",
-                    dark
-                      ? "text-slate-200 hover:bg-white/10 aria-[current=page]:text-white"
-                      : "text-slate-700 hover:bg-slate-100 aria-[current=page]:text-slate-900"
-                  )}
+                  className="flex h-14 items-center text-lg font-medium tracking-tight text-slate-900 aria-[current=page]:text-primary-700"
                 >
                   {item.label}
                 </Link>
               </li>
             ))}
+            <li>
+              <a
+                href={`mailto:${CONTACT_EMAIL}`}
+                onClick={close}
+                className="flex h-14 items-center text-lg font-medium tracking-tight text-slate-900"
+              >
+                Contact
+              </a>
+            </li>
           </ul>
-          <div className={cn("mt-3 grid grid-cols-2 gap-2 border-t pt-4", dark ? "border-white/10" : "border-slate-200")}>
-            <Link
-              href="/login"
-              onClick={() => setOpen(false)}
-              className={buttonClasses({ variant: "secondary", tone, size: "lg" })}
-            >
-              Sign in
-            </Link>
-            <Link
-              href="/signup"
-              onClick={() => setOpen(false)}
-              className={buttonClasses({ variant: "primary", tone, size: "lg" })}
-            >
+          <div className="mt-auto grid gap-3 pt-8">
+            <Link href="/signup" onClick={close} className={buttonClasses({ size: "lg" })}>
               Start free
+            </Link>
+            <Link href="/login" onClick={close} className={buttonClasses({ variant: "secondary", size: "lg" })}>
+              Sign in
             </Link>
           </div>
         </nav>

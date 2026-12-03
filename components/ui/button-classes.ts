@@ -30,15 +30,6 @@ const ICON_ONLY_SIZE: Record<ButtonSize, string> = {
   lg: "h-11 w-11 rounded-lg",
 };
 
-// On dark surfaces (the marketing hero and footer) an ink button would
-// disappear, so the pair inverts.
-const DARK_VARIANT: Partial<Record<ButtonVariant, string>> = {
-  primary: "bg-white text-slate-900 shadow-xs hover:bg-slate-100 active:bg-slate-200",
-  secondary:
-    "border border-white/20 bg-white/5 text-white hover:border-white/30 hover:bg-white/10 active:bg-white/15",
-  ghost: "text-slate-300 hover:bg-white/10 hover:text-white",
-};
-
 /**
  * Classes for a button look-alike (e.g. a Next.js <Link>). A plain module, so
  * server components can call it too.
@@ -47,21 +38,18 @@ export function buttonClasses({
   variant = "primary",
   size = "md",
   iconOnly = false,
-  tone = "light",
   className,
 }: {
   variant?: ButtonVariant;
   size?: ButtonSize;
   iconOnly?: boolean;
-  /** `dark` for buttons on a dark surface. */
-  tone?: "light" | "dark";
   className?: string;
 } = {}): string {
   return cn(
     "inline-flex shrink-0 items-center justify-center font-medium whitespace-nowrap select-none",
     "transition-[background-color,border-color,color,box-shadow,transform] duration-150 active:scale-[0.98]",
     "disabled:cursor-not-allowed disabled:active:scale-100 data-loading:cursor-progress data-loading:opacity-80 aria-disabled:pointer-events-none aria-disabled:opacity-60",
-    (tone === "dark" && DARK_VARIANT[variant]) || VARIANT[variant],
+    VARIANT[variant],
     iconOnly ? ICON_ONLY_SIZE[size] : SIZE[size],
     className
   );

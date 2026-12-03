@@ -35,26 +35,24 @@ const COLUMNS = [
 /** Footer of every public page. */
 export function MarketingFooter() {
   return (
-    <footer className="border-t border-white/10 bg-slate-950 text-slate-400">
+    <footer className="border-t border-slate-200 bg-slate-50 text-slate-600">
       <div className={cn(marketingContainer, "py-12 sm:py-16")}>
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 sm:grid-cols-3 lg:grid-cols-[2fr_1fr_1fr_1fr]">
           <div className="col-span-2 max-w-xs sm:col-span-3 lg:col-span-1">
             <Link href="/" aria-label="Linkto home" className="inline-flex rounded-lg">
-              <Logo variant="plain" className="text-white" wordmarkClassName="text-white" />
+              <Logo wordmarkClassName="text-slate-900" />
             </Link>
-            <p className="mt-3 text-sm leading-6">
-              Branded creator links, tracked from the click to the purchase.
-            </p>
+            <p className="mt-4 text-sm leading-6">Branded creator links, tracked from the click to the purchase.</p>
           </div>
           {COLUMNS.map((col) => (
             <nav key={col.title} aria-label={col.title}>
-              <h2 className="text-11 font-medium uppercase tracking-wider text-slate-400">{col.title}</h2>
+              <h2 className="text-sm font-medium text-slate-900">{col.title}</h2>
               <ul className="mt-3 space-y-1">
                 {col.links.map((link) => (
                   <li key={link.href}>
                     <Link
                       href={link.href}
-                      className="inline-flex min-h-8 items-center text-sm text-slate-300 transition-colors hover:text-white"
+                      className="inline-flex min-h-8 items-center text-sm transition-colors hover:text-slate-900"
                     >
                       {link.label}
                     </Link>
@@ -64,9 +62,10 @@ export function MarketingFooter() {
             </nav>
           ))}
         </div>
-        <p className="mt-12 border-t border-white/10 pt-6 text-xs">
-          © {new Date().getFullYear()} Linkto. Made for agencies and brands running creator campaigns in India.
-        </p>
+        <div className="mt-12 flex flex-col gap-2 border-t border-slate-200 pt-6 text-13 text-slate-500 sm:flex-row sm:justify-between">
+          <p>© {new Date().getFullYear()} Linkto</p>
+          <p className="text-pretty">Made for agencies and brands running creator campaigns in India.</p>
+        </div>
       </div>
     </footer>
   );
