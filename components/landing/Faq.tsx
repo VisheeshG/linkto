@@ -6,8 +6,8 @@ import { LANDING_FAQ } from "./landing-data";
 
 export function Faq() {
   return (
-    <section id="faq" aria-labelledby="faq-title" className="scroll-mt-16 py-16 sm:py-20">
-      <div className={cn(marketingContainer, "grid gap-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:gap-16")}>
+    <section id="faq" aria-labelledby="faq-title" className="py-16 sm:py-20">
+      <div className={cn(marketingContainer, "grid gap-10 lg:grid-cols-2 lg:gap-x-16")}>
         <div>
           <h2
             id="faq-title"
@@ -15,7 +15,7 @@ export function Faq() {
           >
             What brands and agencies ask first
           </h2>
-          <p className="mt-4 text-base leading-7 text-slate-600">
+          <p className="mt-4 text-base leading-[1.625rem] text-slate-600">
             Something else? Write to{" "}
             <a
               href={`mailto:${CONTACT_EMAIL}`}
@@ -35,7 +35,7 @@ export function Faq() {
                   aria-hidden
                 />
               </summary>
-              <p className="-mt-1 max-w-2xl pb-6 pr-10 text-[15px] leading-7 text-slate-600">{item.a}</p>
+              <p className="-mt-1 max-w-2xl text-pretty pb-6 pr-10 text-[15px] leading-6 text-slate-600">{item.a}</p>
             </details>
           ))}
         </div>
