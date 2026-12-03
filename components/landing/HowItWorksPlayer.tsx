@@ -324,17 +324,17 @@ export function HowItWorksPlayer({ autoPlay = true }: { autoPlay?: boolean }) {
         </div>
       </div>
 
-      {/* Phones drop the icons and tighten the gaps, so the four steps keep to one line. */}
+      {/* Phones drop the icons and tighten the chips and gaps, so the four steps keep to one line down to 360px. */}
       <ol
         aria-label="What has been tracked so far"
-        className="flex flex-wrap items-center justify-center gap-x-2 gap-y-2 border-t border-slate-200 px-4 py-4 max-sm:gap-x-1.5"
+        className="flex flex-wrap items-center justify-center gap-x-2 gap-y-2 border-t border-slate-200 px-4 py-4 max-sm:gap-x-1.5 max-sm:px-3"
       >
         {FUNNEL.map((step, i) => {
           const done = scene >= step.from;
           return (
             <li key={step.label} className="flex items-center gap-2 max-sm:gap-1.5">
               <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 transition-colors duration-500 ${
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 transition-colors duration-500 max-sm:px-2.5 ${
                   done
                     ? "bg-primary-50 text-primary-800 ring-primary-200"
                     : "bg-white text-slate-500 ring-slate-200"
