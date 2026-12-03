@@ -84,7 +84,12 @@ export const EXAMPLE_QR_TARGET = "https://linkto.in/";
 /** Where the brand can install tracking (plain names, no logos). */
 export const PLATFORMS = ["Any website", "Shopify", "WooCommerce", "Google Tag Manager", "Server API"] as const;
 
-export const COMPARISON_COLUMNS = ["Linkto", "Link shortener", "UTM spreadsheet"] as const;
+/**
+ * Linkto against the two usual workarounds. Some shorteners and analytics
+ * setups do track conversions, so the cells say "usually" and "rarely"
+ * where a flat no would not hold for every tool.
+ */
+export const COMPARISON_COLUMNS = ["Linkto", "Basic link shortener", "UTM spreadsheet"] as const;
 
 export type ComparisonValue = { level: "yes" | "partly" | "no"; text: string };
 
@@ -93,7 +98,7 @@ export const COMPARISON_ROWS: { feature: string; values: [ComparisonValue, Compa
     feature: "A link for each creator",
     values: [
       { level: "yes", text: "The whole list at once" },
-      { level: "partly", text: "One by one, by hand" },
+      { level: "partly", text: "Usually one at a time" },
       { level: "partly", text: "Tagged by hand" },
     ],
   },
@@ -109,7 +114,7 @@ export const COMPARISON_ROWS: { feature: string; values: [ComparisonValue, Compa
     feature: "Signups and purchases per creator",
     values: [
       { level: "yes", text: "One snippet" },
-      { level: "no", text: "Stops at the click" },
+      { level: "no", text: "Usually stops at the click" },
       { level: "partly", text: "With analytics goals" },
     ],
   },
@@ -117,7 +122,7 @@ export const COMPARISON_ROWS: { feature: string; values: [ComparisonValue, Compa
     feature: "Revenue per creator",
     values: [
       { level: "yes", text: "In rupees, per order" },
-      { level: "no", text: "No" },
+      { level: "no", text: "Rarely" },
       { level: "partly", text: "With e-commerce tracking" },
     ],
   },
@@ -125,15 +130,15 @@ export const COMPARISON_ROWS: { feature: string; values: [ComparisonValue, Compa
     feature: "Purchases verified by the brand's server",
     values: [
       { level: "yes", text: "Optional, per website" },
-      { level: "no", text: "No" },
-      { level: "no", text: "No" },
+      { level: "no", text: "Rarely" },
+      { level: "no", text: "Rarely" },
     ],
   },
   {
     feature: "Live report for the client",
     values: [
       { level: "yes", text: "Password optional" },
-      { level: "no", text: "No" },
+      { level: "partly", text: "Click stats only" },
       { level: "partly", text: "Copied into slides" },
     ],
   },

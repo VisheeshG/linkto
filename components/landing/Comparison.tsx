@@ -7,8 +7,8 @@ import { COMPARISON_COLUMNS, COMPARISON_ROWS, type ComparisonValue } from "./lan
 
 const LEVEL = {
   yes: { icon: Check, className: "text-slate-900", label: "Yes" },
-  partly: { icon: Minus, className: "text-slate-400", label: "Partly" },
-  no: { icon: X, className: "text-slate-400", label: "No" },
+  partly: { icon: Minus, className: "text-slate-500", label: "Partly" },
+  no: { icon: X, className: "text-slate-500", label: "No" },
 } as const;
 
 function Value({ value, ours = false }: { value: ComparisonValue; ours?: boolean }) {
@@ -34,16 +34,16 @@ const LAST = COMPARISON_ROWS.length - 1;
  */
 export function Comparison() {
   return (
-    <section id="compare" aria-labelledby="compare-title" className="scroll-mt-16 py-16 sm:py-20">
+    <section id="compare" aria-labelledby="compare-title" className="py-16 sm:py-20">
       <div className={marketingContainer}>
         <SectionHeader id="compare-title" title="Why not a link shortener and a spreadsheet?">
-          A shortener counts clicks. A spreadsheet holds what you typed into it. Linkto follows the click to the
-          sale.
+          A basic shortener counts clicks. A spreadsheet holds what you typed into it. Linkto follows the click to
+          the sale.
         </SectionHeader>
 
         {/* Wide screens. Separate borders so Linkto's column can have rounded ends. */}
         <table className="mt-14 hidden w-full table-fixed border-separate border-spacing-0 text-sm lg:table">
-          <caption className="sr-only">Linkto compared with a link shortener and a UTM spreadsheet</caption>
+          <caption className="sr-only">Linkto compared with a basic link shortener and a UTM spreadsheet</caption>
           <colgroup>
             <col className="w-[30%]" />
             <col className="w-[25%]" />
@@ -62,7 +62,7 @@ export function Comparison() {
                   className={cn(
                     "px-6 py-4 text-left",
                     i === 0
-                      ? "rounded-t-xl border-x border-t border-slate-200 bg-white font-semibold text-slate-900"
+                      ? "rounded-t-2xl border-x border-t border-slate-200 bg-white font-semibold text-slate-900"
                       : "font-medium text-slate-500"
                   )}
                 >
@@ -90,7 +90,7 @@ export function Comparison() {
                     className={cn(
                       "border-t border-slate-200 px-6 py-4 align-top",
                       i === 0 && "border-x bg-white",
-                      i === 0 && r === LAST && "rounded-b-xl border-b"
+                      i === 0 && r === LAST && "rounded-b-2xl border-b"
                     )}
                   >
                     <Value value={v} ours={i === 0} />
