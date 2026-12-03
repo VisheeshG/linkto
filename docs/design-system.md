@@ -40,8 +40,8 @@ spent on data and status, not decoration.
 | Canvas | `slate-50` | Page background |
 | Surface | white, `border-slate-200`, `shadow-card`, `rounded-xl` | Every card (`Card` / `cardClasses`) |
 | Text | `slate-900` titles and values, `slate-700` body, `slate-600` secondary on tints, `slate-500` meta on white or `slate-50` | Never lighter than `slate-500` for text (4.5:1) |
-| Brand gradient | `.brand-gradient`, `.brand-gradient-text` | The logo, and one highlight on the sign-in panel. Not on the home page, never in the app UI |
-| Theme | Light only. The one dark surface is the sign-in panel, `slate-950` `#020617`, which is also the browser `theme-color` in dark mode and the manifest color | |
+| Brand gradient | Blue → cyan → green, drawn inside the logo mark only (`BrandLogo`, the favicon, the redirect pages) | Never a background, a text fill or a UI color |
+| Theme | Light only, public pages included. `slate-950` `#020617` is only the browser `theme-color` in dark mode and the manifest color | |
 | Font | Geist Sans, Geist Mono (`font-mono`) for URLs, codes and keys | |
 | Elevation | `shadow-xs` controls, `shadow-card` cards, `shadow-pop` menus and popovers, `shadow-dialog` dialogs; marketing only: `shadow-showcase` under the home page's product pictures | No other shadows |
 
@@ -147,7 +147,8 @@ Every chart has a text or table view, values on hover and focus, and
 - `components/marketing/*`: the public pages' frame. `MarketingHeader` (with
   `SkipLink` and the full-screen `MobileMenu`), `MarketingFooter`, `MarketingShell`
   (docs pages: `DocsHero`, `TableOfContents`, `Callout`, `proseClasses`),
-  `ArrowLink` (the secondary action) and `AuthLayout` for sign in / sign up.
+  `ArrowLink` (the secondary action) and `AuthLayout` for sign in / sign up
+  (the form on white, a light `slate-50` panel beside it on wide screens).
   `marketingContainer` (in `layout.ts`) is the shared width and gutters
   (`max-w-6xl`).
 - `components/BrandLogo`: `LogoMark` (vector, `tile` or `plain`) and `Logo`.
