@@ -319,6 +319,10 @@ BEGIN
     n.clicked_at, n.traffic_type, n.creator_username, n.submission_number,
     n.country, n.state, n.city, n.device_type, n.browser, n.os,
     n.referrer, n.bot_reason) d
+  -- A click whose link is gone has no rollup row to count into (the rollup's
+  -- link_id is a foreign key); such orphan clicks exist in databases whose
+  -- link_clicks lost its own foreign key.
+  WHERE EXISTS (SELECT 1 FROM links l WHERE l.id = n.link_id)
   GROUP BY n.link_id, d.dim, d.day, n.traffic_type, d.value
   ORDER BY n.link_id, d.dim, d.day, n.traffic_type, d.value
   ON CONFLICT (link_id, dim, day, traffic_type, value) DO UPDATE
@@ -368,6 +372,7 @@ BEGIN
       x.country, x.state, x.city, x.device_type, x.browser, x.os,
       x.referrer, x.bot_reason) d
     WHERE x.present
+      AND EXISTS (SELECT 1 FROM links l WHERE l.id = x.link_id)
       AND (o.id IS NULL OR n.id IS NULL
            OR ROW(o.link_id, o.clicked_at, o.traffic_type, o.creator_username,
                   o.submission_number, o.country, o.state, o.city, o.device_type,
@@ -529,6 +534,8 @@ BEGIN
     SELECT c.link_id, d.dim, d.day, c.traffic_type, d.value,
            count(*) AS clicks, max(coalesce(c.clicked_at, '-infinity')) AS last_click_at
     FROM link_clicks c
+    -- Only clicks of existing links: see link_click_stats_on_insert().
+    JOIN links l ON l.id = c.link_id
     CROSS JOIN LATERAL linkto_click_dims(
       c.clicked_at, c.traffic_type, c.creator_username, c.submission_number,
       c.country, c.state, c.city, c.device_type, c.browser, c.os,
@@ -541,6 +548,8 @@ BEGIN
     SELECT c.link_id, d.dim, d.day, c.traffic_type, d.value,
            count(*) AS clicks, max(coalesce(c.clicked_at, '-infinity')) AS last_click_at
     FROM link_clicks c
+    -- Only clicks of existing links: see link_click_stats_on_insert().
+    JOIN links l ON l.id = c.link_id
     CROSS JOIN LATERAL linkto_click_dims(
       c.clicked_at, c.traffic_type, c.creator_username, c.submission_number,
       c.country, c.state, c.city, c.device_type, c.browser, c.os,

@@ -120,6 +120,7 @@ echo "   done: $(took "$t0")"
 DIMS_SELECT="SELECT c.link_id, d.dim, d.day, c.traffic_type, d.value,
          count(*) AS clicks, max(coalesce(c.clicked_at, '-infinity')) AS last_click_at
   FROM link_clicks c
+  JOIN links l ON l.id = c.link_id
   CROSS JOIN LATERAL linkto_click_dims(
     c.clicked_at, c.traffic_type, c.creator_username, c.submission_number,
     c.country, c.state, c.city, c.device_type, c.browser, c.os,
