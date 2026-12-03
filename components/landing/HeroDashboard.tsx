@@ -222,8 +222,9 @@ function CreatorsCard() {
         </thead>
         <tbody className="divide-y divide-slate-100">
           {EXAMPLE_CREATORS.map((c, i) => (
-            // Narrow cards (phones) keep the top three, as a ranked list cut to fit.
-            <tr key={c.handle} className={i > 2 ? "hidden @lg:table-row" : undefined}>
+            // Phones keep the top three, as a ranked list cut to fit. The test is the whole picture's width
+            // (`hero`), not this card's: beside the chart on wide screens the card is narrow but needs all five.
+            <tr key={c.handle} className={i > 2 ? "hidden @xl/hero:table-row" : undefined}>
               <td className="py-2.5 pl-4 pr-2 @lg:pl-5">
                 <span className="flex min-w-0 items-center gap-2 font-medium text-slate-900">
                   <Avatar name={c.handle} size="xs" />
@@ -253,7 +254,7 @@ export function HeroDashboard() {
     <figure className="m-0">
       <div
         aria-hidden
-        className="@container select-none overflow-hidden rounded-xl bg-slate-50 text-left shadow-showcase ring-1 ring-slate-900/[0.08] sm:rounded-2xl"
+        className="@container/hero select-none overflow-hidden rounded-xl bg-slate-50 text-left shadow-showcase ring-1 ring-slate-900/[0.08] sm:rounded-2xl"
       >
         <AppBar />
         <div className="px-3.5 pb-4 pt-4 @3xl:px-8 @3xl:pb-8 @3xl:pt-7">
