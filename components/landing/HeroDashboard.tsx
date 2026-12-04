@@ -336,7 +336,8 @@ export function HeroDashboard() {
           </div>
         </div>
       </div>
-      <figcaption className="relative col-start-1 row-start-3 text-pretty pb-12 pt-5 text-xs text-slate-900 selection:bg-white selection:text-slate-900 sm:pb-16">
+      {/* `on-brand-field`: laid over the field from outside it, so it takes the field's selection and focus colours. */}
+      <figcaption className="on-brand-field relative col-start-1 row-start-3 text-pretty pb-12 pt-5 text-xs text-slate-900 sm:pb-16">
         <span className="sr-only">
           A campaign page in Linkto: genuine clicks, unique visitors, purchases and revenue, clicks per day, and
           five creators ranked by revenue.{" "}

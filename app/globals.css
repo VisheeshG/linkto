@@ -142,7 +142,7 @@ body {
 
 /*
  * Selection colours sit in the base layer, so a `selection:` utility on an
- * element (the hero's caption over the cyan field) can still set its own.
+ * element can still set its own.
  */
 @layer base {
   ::selection {
@@ -151,10 +151,12 @@ body {
   /*
    * Selected text on the cyan field: the see-through cyan highlight above all
    * but vanishes into it. A white highlight shows (2.4:1 against the cyan) and
-   * keeps ink text at 17:1.
+   * keeps ink text at 17:1. `bleed-brand-field` boxes are empty, drawn behind
+   * their content, so content laid over one from outside (the hero's caption)
+   * carries the `on-brand-field` marker class instead.
    */
-  :is(.bg-brand-field, .bleed-brand-field) ::selection,
-  :is(.bg-brand-field, .bleed-brand-field)::selection {
+  :is(.bg-brand-field, .on-brand-field) ::selection,
+  :is(.bg-brand-field, .on-brand-field)::selection {
     background: #ffffff;
     color: var(--color-slate-900);
   }
@@ -166,8 +168,8 @@ body {
   outline-offset: 2px;
   border-radius: 6px;
 }
-/* On the cyan field primary-600 is only 1.9:1: the ring turns ink (7.5:1). */
-:is(.bg-brand-field, .bleed-brand-field) :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+/* On the cyan field primary-600 is only 1.9:1: the ring turns ink (7.5:1). See `on-brand-field` above. */
+:is(.bg-brand-field, .on-brand-field) :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline-color: var(--color-slate-900);
 }
 
