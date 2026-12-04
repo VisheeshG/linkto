@@ -148,10 +148,11 @@ function ClosingCta() {
           </div>
         </div>
         {/*
-          The report rises from the footer's top line: it runs past this box, and the section (which ends on
-          that line) crops it there. Nothing crops its sides, so it keeps the hero picture's shadow.
+          The report rises from the band's bottom edge, the footer's top line: it runs past this box, and the
+          section (which ends on that line) crops it there, through the middle of a creator's row, so it reads
+          as carrying on below. Nothing crops its sides, so it keeps the hero picture's shadow.
         */}
-        <div aria-hidden className="hidden h-[21.5rem] sm:block lg:h-[25.25rem]">
+        <div aria-hidden className="hidden h-[22rem] sm:block lg:h-[24.75rem]">
           <ReportPreview />
         </div>
       </div>
