@@ -9,6 +9,9 @@
  * - semantic: success / warning / danger map onto Tailwind's emerald / amber /
  *             rose and are only used for status, through components/ui.
  * - surfaces: canvas slate-50, cards white, hairlines slate-200.
+ * - brand-deep: the logo's teal, darkened. Public pages only, as a flat block
+ *             in three places (home hero, closing call to action, sign-in
+ *             panel). White text on it is 13:1.
  */
 @theme {
   --color-primary-50: #f0fbfe;
@@ -22,6 +25,9 @@
   --color-primary-800: #07515e;
   --color-primary-900: #043f4b;
   --color-primary-950: #012932;
+
+  /* Between primary-950 and primary-900. Never a gradient, glow or texture. */
+  --color-brand-deep: #07363f;
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif,
@@ -43,9 +49,12 @@
   --shadow-pop: 0 0 0 1px rgb(15 23 42 / 0.06), 0 12px 28px -8px rgb(15 23 42 / 0.2),
     0 4px 10px -4px rgb(15 23 42 / 0.08);
   --shadow-dialog: 0 0 0 1px rgb(15 23 42 / 0.06), 0 28px 64px -16px rgb(15 23 42 / 0.35);
-  /* Marketing only: the product picture in the home page hero. */
-  --shadow-showcase: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 12px 32px -12px rgb(15 23 42 / 0.12),
-    0 48px 96px -32px rgb(15 23 42 / 0.2);
+  /*
+   * Marketing only: the product pictures on the home page, which sit on the
+   * deep teal block. Shadow in a near-black teal so it still reads on the teal.
+   */
+  --shadow-showcase: 0 1px 2px 0 rgb(1 22 27 / 0.1), 0 16px 40px -16px rgb(1 22 27 / 0.35),
+    0 56px 112px -40px rgb(1 22 27 / 0.45);
 
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -138,6 +147,10 @@ body {
   outline: 2px solid var(--color-primary-600);
   outline-offset: 2px;
   border-radius: 6px;
+}
+/* On the deep teal block primary-600 is only 2.9:1: the ring turns light cyan (9:1). */
+.bg-brand-deep :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline-color: var(--color-primary-300);
 }
 
 @media (prefers-reduced-motion: reduce) {
