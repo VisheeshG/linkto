@@ -76,12 +76,13 @@ Weights are 400 / 500 / 600 only. Numbers in columns, tables and axes use
 dialogs `rounded-2xl`, badges `rounded-md`, avatars round.
 
 **Focus and motion.** `:focus-visible` draws a 2px primary outline on every
-interactive element; on the cyan field (anything inside `bg-brand-field` or
-`bleed-brand-field`) it turns ink (`slate-900`, 7.5:1), since `primary-600` is
-only 1.9:1 there. Selected text there gets a white highlight under ink text
-(the see-through cyan one all but vanishes into the field); text laid over the
-field from outside it, like the hero's caption, says so with
-`selection:bg-white`.
+interactive element; on the cyan field it turns ink (`slate-900`, 7.5:1), since
+`primary-600` is only 1.9:1 there. Selected text there gets a white highlight
+under ink text (the see-through cyan one all but vanishes into the field).
+Both apply to anything inside `bg-brand-field`, or marked `on-brand-field` when
+it is laid over a `bleed-brand-field` from outside it (the hero's caption): a
+`bleed-brand-field` is an empty box drawn behind its content, so nothing is
+ever inside it.
 Motion is 150–250ms with `ease-out-quint`; menus and popovers use
 `animate-pop-in`. `prefers-reduced-motion` disables animation. Print styles hide `.print-hidden` (and every dialog, popover and tooltip) and
 keep `.print-avoid-break` blocks together. Controls that only make sense on
@@ -177,20 +178,24 @@ the app's tokens and components, so the page and the product look like one thing
   behind the product pictures, never behind the main words, in three places:
   1. Under the hero's dashboard picture (drawn in `HeroDashboard`). The
      headline, lead, link and actions stay on the canvas. The field starts
-     level with the top of the picture's KPI row, runs out to both page
-     edges, behind the rest of the picture and on under its caption. The
-     figure is a grid (picture top, its numbers, caption) and the picture
-     spans the first two rows as a subgrid, so the field's edge meets that
-     line at every width: about a third of the way down on wide screens, a
-     quarter on phones and tablets, where the picture is taller. The caption
-     sits on the field in `slate-900`.
-  2. Behind the shared report in the closing call to action, from the
-     report's KPI row down to the footer line, the same way (a subgrid in
-     its frame). While the report sits under the words (phones and tablets)
-     the field runs out to both edges; beside them on wide screens it fills
-     the right half only, from the page's middle (the column split), so the
-     words stay on the canvas. Phones keep the report too, with purchases
-     and revenue only, so the page ends as it starts.
+     just below the picture's app bar, runs out to both page edges, behind
+     the rest of the picture and on under its caption, so only the app bar
+     rests on the canvas and the field shows in the first screen of a laptop
+     window (174px of it at 1440x790) or a phone. The figure is a grid (the
+     app bar, the rest of the picture, the caption) and the picture spans
+     the first two rows as a subgrid, so the field's edge meets the app
+     bar's bottom hairline at every width. The caption sits on the field in
+     `slate-900`; it falls in the picture's shadow, where ink is 5.7:1 at its
+     darkest, so keep it `slate-900` (`slate-800` would drop to about 4.7:1).
+  2. Behind the shared report in the closing call to action, from under the
+     report's app bar down to the footer line, the same way (a subgrid in
+     its frame). Under the words (tablets) the report is narrower
+     (`max-w-md`) and centred, the one picture off the left axis, so the
+     field shows as a block on both sides out to the page edges; beside them
+     on wide screens it fills the right half only, from the column gap (half
+     of it below 1280px), so the words stay on the canvas. Phones have no
+     room for both and end on the words, as the light page did: their cyan
+     is the hero's.
   3. The sign-in and sign-up panel (`AuthLayout`), the one place words sit
      on it: the right half on wide screens; under the form, shorter (titles
      only), on phones and tablets. The password pages share the frame, so
@@ -206,15 +211,17 @@ the app's tokens and components, so the page and the product look like one thing
   gradient text, glows, grid lines, noise or other textures, blurred shapes
   or neon, no tints or second colour beside it, and it is never a headline
   word. Everything on it is dark: titles, icons, the link's handle and its
-  2px rule `slate-900` (7.5:1), body and the link's muted part `slate-800`
-  (6.2:1); `slate-700` (4.4:1) and anything lighter fail, and white is 2.4:1.
+  2px rule `slate-900` (7.5:1 on the flat field, less in a picture's
+  shadow), body and the link's muted part `slate-800` (6.2:1); `slate-700`
+  (4.4:1) and anything lighter fail, and white is 2.4:1.
   Pictures on it get a `slate-900/10` hairline (light grey on the canvas, a
   crisp darker line on the cyan) and `shadow-showcase-field`, drawn by a box
   the size of the part on the field and clipped at its top edge, so no
   shadow falls on the canvas; there they keep only the hairline.
 - **One left axis, one split.** The hero, every section title, the tables and
-  the lists start at the container's left edge; nothing is centred, and the
-  hero picture lines up with the headline above it. A section title sits left
+  the lists start at the container's left edge; nothing is centred but the
+  closing report on tablets, on its cyan field, and the hero picture lines
+  up with the headline above it. A section title sits left
   with its one-sentence lead in the right half (`SectionHeader`), starting on
   the title's first baseline. Every two-column block (section leads, the FAQ,
   the closing call to action, the footer) splits at the same line:
