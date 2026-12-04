@@ -90,7 +90,7 @@ const KPIS = [
 
 function Kpis() {
   return (
-    <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
       {/* Each cell draws its right and bottom hairline; the outer ones are clipped (as StatGroup). */}
       <div className="-mb-px -mr-px grid grid-cols-2 @2xl:grid-cols-4">
         {KPIS.map((kpi) => (
@@ -248,87 +248,95 @@ function CreatorsCard() {
  * filters, KPI row, clicks over time, creators ranked by revenue). Static and
  * hidden from assistive tech; the caption describes it. It lays itself out by
  * its own width, the way the app does at that size.
+ *
+ * It sits on the page's cyan field, which starts partway down it, level with
+ * the top of its charts, and runs on under the caption. The figure is a grid
+ * of three rows (the picture's top, its charts, the caption) and the picture
+ * spans the first two as a subgrid, so the field's top edge meets the same
+ * line in the picture at every width, whatever the picture's height.
  */
 export function HeroDashboard() {
   return (
-    // The picture and the band behind it share the first grid cell, so the band's height is a share of the picture's.
-    <figure className="m-0 grid grid-cols-1">
+    <figure className="m-0 grid grid-cols-1 grid-rows-[auto_auto_auto]">
+      {/* The cyan field, out to both page edges: behind the charts and under the caption. */}
+      <div aria-hidden className="bleed-brand-field relative col-start-1 row-span-2 row-start-2" />
       {/*
-        The hero's deep teal band runs on behind the top of the picture, edge to edge of the page, and stops
-        partway down it: the picture hangs from the band into the light canvas. The hero clips the overhang.
+        The picture's shadow on the cyan, in the cyan's own dark: a box the size of the charts row, clipped at the
+        field's top edge so it never spills onto the canvas above.
       */}
       <div
         aria-hidden
-        className="relative left-1/2 col-start-1 row-start-1 h-[42%] w-screen -translate-x-1/2 bg-brand-deep"
+        className="relative col-start-1 row-start-2 rounded-b-xl shadow-showcase-field [clip-path:inset(0_-6rem_-6rem_-6rem)] sm:rounded-b-2xl"
       />
       {/*
-        The picture's shadow on the teal: the darker showcase-deep, drawn by a box the size of the picture's top
-        42% and clipped at the band's bottom edge, so it never spills onto the canvas. Below the band the picture's
-        own shadow-showcase, made for the canvas, takes over.
+        Each half is its own `hero` container, the picture's full width: containment on the subgrid itself would
+        turn it back into an independent grid.
       */}
       <div
         aria-hidden
-        className="relative col-start-1 row-start-1 h-[42%] rounded-t-xl shadow-showcase-deep [clip-path:inset(-6rem_-6rem_0_-6rem)] sm:rounded-t-2xl"
-      />
-      <div
-        aria-hidden
-        className="@container/hero relative col-start-1 row-start-1 select-none overflow-hidden rounded-xl bg-slate-50 text-left shadow-showcase ring-1 ring-slate-200 sm:rounded-2xl"
+        className="relative col-start-1 row-span-2 row-start-1 grid select-none grid-rows-subgrid overflow-hidden rounded-xl bg-slate-50 text-left ring-1 ring-slate-900/10 sm:rounded-2xl"
       >
-        <AppBar />
-        <div className="px-3.5 pb-4 pt-4 @3xl:px-8 @3xl:pb-8 @3xl:pt-7">
-          <div className="flex items-start justify-between gap-4">
-            <div className="min-w-0">
-              {/* Narrow cards already name the brand in the back link above. */}
-              <p className="hidden text-13 font-medium text-primary-700 @xl:block">Acme</p>
-              <p className="mt-0.5 text-xl font-semibold tracking-tight text-slate-900 @3xl:text-2xl">Diwali sale</p>
-              <p className="mt-1 hidden text-sm text-slate-600 @2xl:block">Festive launch with five creators.</p>
+        <div className="@container/hero">
+          <AppBar />
+          <div className="px-3.5 pb-4 pt-4 @3xl:px-8 @3xl:pt-7">
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                {/* Narrow cards already name the brand in the back link above. */}
+                <p className="hidden text-13 font-medium text-primary-700 @xl:block">Acme</p>
+                <p className="mt-0.5 text-xl font-semibold tracking-tight text-slate-900 @3xl:text-2xl">Diwali sale</p>
+                <p className="mt-1 hidden text-sm text-slate-600 @2xl:block">Festive launch with five creators.</p>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <Control className="hidden h-9 px-3.5 text-sm @2xl:inline-flex">
+                  <Share2 className="h-4 w-4 text-slate-500" />
+                  Share report
+                </Control>
+                <span className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-13 font-medium text-white @2xl:h-9 @2xl:px-3.5 @2xl:text-sm">
+                  <Plus className="h-4 w-4" />
+                  New link
+                </span>
+              </div>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <Control className="hidden h-9 px-3.5 text-sm @2xl:inline-flex">
-                <Share2 className="h-4 w-4 text-slate-500" />
-                Share report
+
+            <div className="mt-4 flex items-center gap-2 @3xl:mt-6">
+              <Control>
+                <CalendarDays className="h-3.5 w-3.5 text-slate-500" />
+                Last 30 days
+                <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
               </Control>
-              <span className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-slate-900 px-3 text-13 font-medium text-white @2xl:h-9 @2xl:px-3.5 @2xl:text-sm">
-                <Plus className="h-4 w-4" />
-                New link
+              <Control className="hidden @lg:inline-flex">
+                <ListFilter className="h-3.5 w-3.5 text-slate-500" />
+                Filter
+              </Control>
+              <span className="ml-auto hidden items-center gap-1.5 text-xs text-slate-500 @3xl:inline-flex">
+                Updated just now
+                <RefreshCw className="h-3 w-3" />
+              </span>
+              <span className="ml-auto flex items-center gap-2 @3xl:ml-3">
+                <span className="relative h-5 w-9 shrink-0 rounded-full bg-slate-900">
+                  <span className="absolute right-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-xs" />
+                </span>
+                <span className="leading-4">
+                  <span className="block text-13 font-medium text-slate-900">Hide bots</span>
+                  <span className="block text-11 text-slate-500">{formatNumber(EXAMPLE_TOTALS.hidden)} hidden</span>
+                </span>
               </span>
             </div>
+
           </div>
+        </div>
 
-          <div className="mt-4 flex items-center gap-2 @3xl:mt-6">
-            <Control>
-              <CalendarDays className="h-3.5 w-3.5 text-slate-500" />
-              Last 30 days
-              <ChevronDown className="h-3.5 w-3.5 text-slate-500" />
-            </Control>
-            <Control className="hidden @lg:inline-flex">
-              <ListFilter className="h-3.5 w-3.5 text-slate-500" />
-              Filter
-            </Control>
-            <span className="ml-auto hidden items-center gap-1.5 text-xs text-slate-500 @3xl:inline-flex">
-              Updated just now
-              <RefreshCw className="h-3 w-3" />
-            </span>
-            <span className="ml-auto flex items-center gap-2 @3xl:ml-3">
-              <span className="relative h-5 w-9 shrink-0 rounded-full bg-slate-900">
-                <span className="absolute right-0.5 top-0.5 h-4 w-4 rounded-full bg-white shadow-xs" />
-              </span>
-              <span className="leading-4">
-                <span className="block text-13 font-medium text-slate-900">Hide bots</span>
-                <span className="block text-11 text-slate-500">{formatNumber(EXAMPLE_TOTALS.hidden)} hidden</span>
-              </span>
-            </span>
-          </div>
-
-          <Kpis />
-
-          <div className="mt-4 grid gap-4 @4xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-            <ClicksCard />
-            <CreatorsCard />
+        <div className="@container/hero">
+          <div className="px-3.5 pb-4 @3xl:px-8 @3xl:pb-8">
+            <Kpis />
+            <div className="mt-4 grid gap-4 @4xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+              <ClicksCard />
+              <CreatorsCard />
+            </div>
           </div>
         </div>
       </div>
-      <figcaption className="mt-4 text-xs text-slate-600">
+      <figcaption className="relative col-start-1 row-start-3 pb-12 pt-5 text-xs text-slate-900 selection:bg-white selection:text-slate-900 sm:pb-16">
         <span className="sr-only">
           A campaign page in Linkto: genuine clicks, unique visitors, purchases and revenue, clicks per day, and
           five creators ranked by revenue.{" "}
