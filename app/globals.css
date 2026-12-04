@@ -156,6 +156,15 @@ body {
 .bg-brand-deep :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline-color: var(--color-primary-300);
 }
+/*
+ * Selected text on the deep teal: the see-through highlight above blends with
+ * the teal to a mid cyan that white text loses (3.4:1). Use the light pages'
+ * look instead, a light cyan highlight under ink text (14:1).
+ */
+.bg-brand-deep ::selection {
+  background: var(--color-primary-200);
+  color: var(--color-slate-900);
+}
 
 @media (prefers-reduced-motion: reduce) {
   html {
