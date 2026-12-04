@@ -74,7 +74,7 @@ export function ForgotPassword() {
 
   if (sentTo) {
     return (
-      <AuthLayout>
+      <AuthLayout panelOnPhones={false}>
         <MailCheck className="h-6 w-6 text-slate-500" aria-hidden />
         <h1 ref={headingRef} tabIndex={-1} className="mt-4 text-2xl font-semibold tracking-tight text-slate-900 outline-none">
           Check your inbox
@@ -94,7 +94,7 @@ export function ForgotPassword() {
   }
 
   return (
-    <AuthLayout>
+    <AuthLayout panelOnPhones={false}>
       <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Reset your password</h1>
       <p className="mt-2 text-sm leading-6 text-slate-600">
         Enter the email you sign in with and we&apos;ll send you a link to choose a new password.
@@ -195,7 +195,7 @@ export function ResetPassword() {
 
   if (state === "checking") {
     return (
-      <AuthLayout>
+      <AuthLayout panelOnPhones={false}>
         <AuthFormSkeleton fields={2} />
       </AuthLayout>
     );
@@ -203,7 +203,7 @@ export function ResetPassword() {
 
   if (state === "invalid") {
     return (
-      <AuthLayout>
+      <AuthLayout panelOnPhones={false}>
         <KeyRound className="h-6 w-6 text-slate-500" aria-hidden />
         <h1 className="mt-4 text-2xl font-semibold tracking-tight text-slate-900">This reset link has expired</h1>
         <p className="mt-2 text-sm leading-6 text-slate-600">
@@ -218,7 +218,7 @@ export function ResetPassword() {
   }
 
   return (
-    <AuthLayout>
+    <AuthLayout panelOnPhones={false}>
       <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Choose a new password</h1>
       <p className="mt-2 text-sm leading-6 text-slate-600">You&apos;ll stay signed in on this device.</p>
       <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">

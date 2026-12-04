@@ -17,7 +17,8 @@ spent on data and status, not decoration.
    rest are secondary, ghost, or inside a "…" menu.
 3. **Quiet chrome, loud data.** White surfaces, hairline borders, gray text for
    everything that is not the number. The brand cyan appears on links, focus,
-   selection and data marks only.
+   selection and data marks only. (The public pages add one flat deep teal block
+   in three places; see Marketing pages.)
 4. **Genuine clicks by default.** Wherever a click count is shown, say whether
    bots are hidden ("Genuine clicks", "of 1,872 incl. bots").
 5. **Works at 360px.** No horizontal page scroll at any width; tables become
@@ -38,12 +39,13 @@ spent on data and status, not decoration.
 | `--funnel-1…4` | one cyan hue, light to dark | Clicks → visits → signups → purchases |
 | Success / warning / danger | Tailwind emerald / amber / rose | Status only, through `Badge` tones, `Delta` and states |
 | Canvas | `slate-50` | Page background |
+| Brand deep | `brand-deep` `#07363f`, the logo's teal darkened (between `primary-950` and `primary-900`); `bg-brand-deep` | Public pages only, as a flat block in three places (see Marketing pages). White text on it is 13:1 |
 | Surface | white, `border-slate-200`, `shadow-card`, `rounded-xl` | Every card (`Card` / `cardClasses`) |
 | Text | `slate-900` titles and values, `slate-700` body, `slate-600` secondary on tints, `slate-500` meta on white or `slate-50` | Never lighter than `slate-500` for text (4.5:1) |
-| Brand gradient | `.brand-gradient`, `.brand-gradient-text` | Logo and one marketing highlight per page. Never in the app UI |
-| Theme | Light only. Dark surfaces (marketing hero, footer, sign-in panel) are `slate-950` `#020617`, which is also the browser `theme-color` in dark mode and the manifest color | |
+| Brand gradient | Blue → cyan → green, drawn inside the logo mark only (`BrandLogo`, the favicon, the redirect pages) | Never a background, a text fill or a UI color |
+| Theme | Light only, public pages included. `slate-950` `#020617` is only the browser `theme-color` in dark mode and the manifest color | |
 | Font | Geist Sans, Geist Mono (`font-mono`) for URLs, codes and keys | |
-| Elevation | `shadow-xs` controls, `shadow-card` cards, `shadow-pop` menus and popovers, `shadow-dialog` dialogs | No other shadows |
+| Elevation | `shadow-xs` controls, `shadow-card` cards, `shadow-pop` menus and popovers, `shadow-dialog` dialogs; marketing only: `shadow-showcase` under the home page's product pictures where they fall on the canvas, and `shadow-showcase-deep`, darker and tighter, where they sit on the deep teal (never over the canvas, which it turns grey) | No other shadows |
 
 Chart colors were checked with the dataviz palette validator (color-blind
 separation, lightness band, contrast). Do not add hues; if a chart needs a
@@ -74,9 +76,12 @@ Weights are 400 / 500 / 600 only. Numbers in columns, tables and axes use
 dialogs `rounded-2xl`, badges `rounded-md`, avatars round.
 
 **Focus and motion.** `:focus-visible` draws a 2px primary outline on every
-interactive element. Motion is 150–250ms with `ease-out-quint`; menus and
-popovers use `animate-pop-in`. `prefers-reduced-motion` disables animation.
-Print styles hide `.print-hidden` (and every dialog, popover and tooltip) and
+interactive element; on the deep teal block (anything inside `bg-brand-deep`)
+it turns `primary-300`, since `primary-600` is only 2.9:1 there. Selected
+text there gets a solid `primary-200` highlight under ink text, since the
+see-through one blends with the teal and leaves white text at 3.4:1.
+Motion is 150–250ms with `ease-out-quint`; menus and popovers use
+`animate-pop-in`. `prefers-reduced-motion` disables animation. Print styles hide `.print-hidden` (and every dialog, popover and tooltip) and
 keep `.print-avoid-break` blocks together. Controls that only make sense on
 screen (Chart / Table, "Fit to data", "View all", search) carry `print-hidden`.
 
@@ -85,7 +90,7 @@ screen (Chart / Table, "Fit to data", "View all", search) carry `print-hidden`.
 | Component | Notes |
 | --- | --- |
 | `Button` | Variants `primary` (ink) · `secondary` · `ghost` · `subtle` · `danger`; sizes `sm` (32px) · `md` (36px) · `lg` (44px). `loading` shows a spinner and disables. Icon-only buttons **must** pass `label`, which becomes `aria-label` and a tooltip. |
-| `buttonClasses()` | Styles a `<Link>` or `<a>` like a `Button` (`variant`, `size`, `iconOnly`, `className`). Lives in `button-classes.ts`, a plain module, so server components (marketing pages, `not-found`) call it too. `tone: "dark"` inverts `primary` / `secondary` / `ghost` for dark surfaces (the hero, the footer). |
+| `buttonClasses()` | Styles a `<Link>` or `<a>` like a `Button` (`variant`, `size`, `iconOnly`, `className`). Lives in `button-classes.ts`, a plain module, so server components (marketing pages, `not-found`) call it too. |
 | `Card`, `CardHeader`, `cardClasses` | Standard surface. `CardHeader` takes `title`, `description`, `icon` (a quiet 16px glyph, not a colored tile) and `actions`. |
 | `PageHeader` | `eyebrow` (parent brand / project), `title`, `meta`, `description`, `icon`, right-aligned `actions` (stack under the title on phones). |
 | `Stat`, `StatGroup`, `Delta` | KPI row on one surface split by hairlines. `Stat` takes `label`, `value`, `delta`, `hint`, `trend`, and `href` to make the value a link to what it counts. `Delta` compares two counts and never relies on color alone. |
@@ -144,12 +149,127 @@ Every chart has a text or table view, values on hover and focus, and
   optional Print / Save PDF, "Powered by" footer).
 - `components/public/ReportPasswordGate`: the password screen in front of a
   protected shared report (`Field` + `PasswordInput`, inline errors).
-- `components/marketing/*`: the public pages' frame. `MarketingHeader` (light or
-  dark `tone`, `SkipLink`, `MobileMenu`), `MarketingFooter`, `MarketingShell`
-  (docs pages: `DocsHero`, `TableOfContents`, `Callout`, `proseClasses`) and
-  `AuthLayout` for sign in / sign up. `marketingContainer` (in `layout.ts`) is
-  the shared width and gutters (`max-w-6xl`).
+- `components/marketing/*`: the public pages' frame. `MarketingHeader` (with
+  `SkipLink` and the full-screen `MobileMenu`; while the menu is open, `#main`
+  and the footer are `inert`, so focus stays on the sheet and the header),
+  `MarketingFooter`, `MarketingShell` (docs pages: `DocsHero`,
+  `TableOfContents`, `Callout`, `proseClasses`), `ArrowLink` (the secondary
+  action), `MarketingLink` (paths go through `Link`; links to a section such as
+  `/#faq`, and `mailto:`, stay plain links so the browser moves the Tab start
+  to the section) and `AuthLayout` for sign in / sign up (the form on white,
+  the deep teal panel beside it on wide screens and under it, shorter, on
+  phones and tablets; wide screens only on the password pages). `marketingContainer` (in
+  `layout.ts`) is the shared width and gutters (`max-w-6xl`). Public pages pad
+  scrolling by the sticky header (`scroll-padding-top` on
+  `html:has([data-marketing-header])`), so sections need no `scroll-mt`.
 - `components/BrandLogo`: `LogoMark` (vector, `tile` or `plain`) and `Logo`.
+
+## Marketing pages
+
+The home page (`components/landing`) sells the product by showing it. It shares
+the app's tokens and components, so the page and the product look like one thing.
+
+- **A light canvas, three deep teal blocks.** `slate-50` from header to
+  footer, white surfaces with `slate-200` hairlines, and one flat brand colour
+  for presence: `bg-brand-deep`, in exactly three places.
+  1. The home page's hero. The band holds the headline, lead, link and
+     actions, and runs on behind the top of the product picture (drawn in
+     `HeroDashboard`, 42% of the picture's height, edge to edge), so the
+     picture hangs from the teal into the canvas. The caption stays on the
+     canvas.
+  2. The sign-in and sign-up panel (`AuthLayout`): the right half on wide
+     screens; under the form, shorter (titles only), on phones and tablets.
+     The password pages share the frame, so they carry the panel on wide
+     screens too, but not on phones (`panelOnPhones={false}`): someone
+     recovering an account there needs the form, not the pitch.
+  3. The home page's closing call to action, with the shared report rising
+     from its bottom edge.
+
+  The social card (`app/opengraph-image.tsx`) uses the same block. Nowhere
+  else: the header stays solid white on every page (a see-through header
+  would turn teal-grey over the hero), the footer stays light, and the docs
+  pages have none. The teal is only ever a flat fill: no gradients, gradient
+  text, glows, grid lines, noise or other textures, blurred shapes or neon, and
+  no second dark colour. On it, text is white (headings, titles, actions,
+  13:1), `white/75` (leads and body, 8:1) or `white/60` (the link's muted
+  part, 5.7:1); nothing dimmer. The logo's cyan appears on it only in small
+  details: icons (`primary-300`), the rule under the handle (`primary-400`)
+  and the focus ring (`primary-300`), never as a fill or a headline word.
+  Light pictures on it get a `slate-200` hairline (the crisp edge: 10:1 on
+  the teal) and `shadow-showcase-deep`. The hero picture straddles the band's
+  edge, so its teal shadow is drawn by a box clipped at that edge and its
+  canvas part keeps `shadow-showcase`; its caption is `slate-600`, since the
+  shadow under the picture greys the canvas a little.
+- **One left axis, one split.** The hero, every section title, the tables and
+  the lists start at the container's left edge; nothing is centred, and the
+  hero picture lines up with the headline above it. A section title sits left
+  with its one-sentence lead in the right half (`SectionHeader`), starting on
+  the title's first baseline. Every two-column block (section leads, the FAQ,
+  the closing call to action, the footer) splits at the same line:
+  `lg:grid-cols-2 gap-x-16`. Three-column rows in one section share their
+  columns and gutter.
+- **The product is the picture.** Visuals are drawn with the app's own pieces
+  (`LogoMark`, `Avatar`, `Sparkline`, `FunnelChart`, the KPI row, the chart's
+  hover state and tooltip, toggles), never a fake browser window. The hero's
+  campaign page lays itself out with container queries, so phones see the app's
+  phone layout. Visuals are `aria-hidden`; a caption or the text beside them
+  says what they show. Draw controls only as the app draws them, and none of
+  them work: a live control among pictures of controls invites dead clicks.
+- **The link is the signature.** The readable creator link in mono, with a
+  2px rule under the handle that gets the credit
+  (`linkto.in/acme/diwali/k3j9/asha`), appears under the hero's subhead, in
+  step 01, on the social card and on the sign-in panel. On the canvas the rule
+  is `primary-600` under an ink handle; on the deep teal it is `primary-400`
+  under a white handle, the rest of the link `white/60`.
+- **Example data, said once.** Every illustrative number lives in
+  `landing-data.ts`, and all the pictures show the same campaign, so the totals
+  agree wherever they appear (`tests/landing-data.test.ts` checks the sums, the
+  bot reasons against the classifier, and the links). One quiet caption under
+  the hero picture says the numbers are illustrative, for the whole page; no
+  pills, no repeats.
+- **Honest claims.** No customer logos, testimonials, counts, ratings or prices.
+  Platforms are plain text ("Works with Any website, Shopify, …"). Code samples
+  must be ones the product accepts (the server example carries a `click_id`).
+  The example QR code opens the home page, not the example link, which anyone
+  could claim, so its caption says "Example QR code". Claims about other tools
+  hold for all of them: the comparison is against a "Basic link shortener" and
+  says "usually" or "rarely" where some tools do more.
+- **Type.** H1 `text-[2.5rem]` → `lg:text-[4.5rem]`, semibold,
+  `tracking-[-0.04em]`, two lines on desktop. Section titles `text-[1.875rem]` →
+  `sm:text-[2.5rem]`, all at `tracking-[-0.025em]`. Card and step titles 18px.
+  Text is never double-spaced: the hero lead 18/28, section leads 16/26, body
+  and answers 15/24; measure under about 70 characters. No overlines or
+  uppercase eyebrows (a docs page's `DocsHero` may name its kind in quiet
+  sentence case, `text-sm text-slate-500`); step numbers are quiet mono
+  (`01`). URLs, code and what Linkto records (`click → asha`) are Geist Mono.
+  Marks that carry meaning (arrows, Partly / No icons) are at least
+  `slate-500`.
+- **Layout.** `marketingContainer` widths; sections `py-16 sm:py-20`. Frame
+  only what matters most: the two features everything rests on are cards
+  (`rounded-2xl border-slate-200 bg-white`, 32px padding, no shadow, no boxes
+  inside them); the others sit straight on the canvas as ruled columns under a
+  `slate-200` hairline, not as a bento of identical boxes. Rows sit on
+  hairlines, and code sits behind a 2px `slate-200` rule instead of in a grey
+  box. Columns side by side share rows (`grid-rows-subgrid`) so their pictures
+  start on one line. Cards and framed pictures have 16px corners (the hero
+  picture 12px on phones). The
+  comparison is a ruled table on the canvas with Linkto's column on white. The
+  closing call to action is a deep teal band whose report rises from its
+  bottom edge (the footer's top line), cropped just under a row's divider, in
+  the next row's empty padding, so the list reads as continuing below and no
+  letters are cut. The hero picture and that report alone get the showcase
+  shadows.
+- **Actions.** One ink `Start free` button per view; the second action is an
+  `ArrowLink` (ink text and an arrow, 44px tall), not a second button. On the
+  deep teal the button is white with ink text, tinting `primary-100` on hover
+  (`deepButtonClasses` in `components/marketing/layout.ts`), and the link is
+  white (`ArrowLink tone="light"`). The header's `Sign in` is a text link
+  like the nav links, and the phone menu adds only `Sign in`, since the header's `Start free` stays in view above it.
+- **Motion.** None on the home page beyond hover states. The animated explainer
+  (`HowItWorksPlayer`) lives on `/how-it-works`: text on white beside a
+  `slate-50` stage, no window chrome or dotted panels, events shown in the
+  record style (`purchase recorded ₹1,499 → asha`). With reduced motion it does
+  not play, and each scene appears complete.
 
 ## Patterns
 

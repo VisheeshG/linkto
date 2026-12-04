@@ -1,10 +1,15 @@
 import Link from "next/link";
 import { Logo } from "@/components/BrandLogo";
 import { cn } from "@/components/ui/cn";
+import { buttonClasses } from "@/components/ui/button-classes";
+import { marketingContainer } from "@/components/marketing/layout";
+import { MarketingLink } from "./MarketingLink";
 import { MARKETING_NAV, type MarketingNavId } from "./nav";
 import { MobileMenu } from "./MobileMenu";
-import { marketingContainer, type MarketingTone } from "@/components/marketing/layout";
-import { buttonClasses } from "@/components/ui/button-classes";
+
+/** The header's text links, Sign in among them: ink on hover, no pill. */
+const navLink =
+  "h-9 items-center rounded-lg px-3 text-sm font-medium text-slate-600 transition-colors hover:text-slate-900 aria-[current=page]:text-slate-900";
 
 /** Visually hidden until focused: lets keyboard users jump past the header. */
 export function SkipLink({ target = "main" }: { target?: string }) {
@@ -18,66 +23,41 @@ export function SkipLink({ target = "main" }: { target?: string }) {
   );
 }
 
-/**
- * Sticky header of the public pages. "dark" sits on the landing hero; "light"
- * on docs, legal and auth-adjacent pages. Same logo, links and buttons.
- */
-export function MarketingHeader({
-  tone = "light",
-  current,
-}: {
-  tone?: MarketingTone;
-  current?: MarketingNavId;
-}) {
-  const dark = tone === "dark";
+/** Sticky header of every public page: logo, the main links, sign in and sign up. */
+export function MarketingHeader({ current }: { current?: MarketingNavId }) {
   return (
     <>
       <SkipLink />
-      <header
-        className={cn(
-          "sticky top-0 z-50 border-b backdrop-blur-xl",
-          dark ? "border-white/10 bg-slate-950" : "border-slate-200 bg-white/90"
-        )}
-      >
-        <div className={cn(marketingContainer, "relative flex h-16 items-center gap-4")}>
-          <Link href="/" aria-label="Linkto home" className="rounded-lg">
-            <Logo
-              variant={dark ? "plain" : "tile"}
-              className={dark ? "text-white" : undefined}
-              wordmarkClassName={dark ? "text-white" : "text-slate-900"}
-            />
+      {/* Solid white on every page: a see-through header would turn teal-grey over the home page's hero. */}
+      <header data-marketing-header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white">
+        <div className={cn(marketingContainer, "flex h-16 items-center gap-4")}>
+          {/* A flex box, not an inline one: no line box under the logo, so it centres with the links. */}
+          <Link href="/" aria-label="Linkto home" className="flex rounded-lg">
+            <Logo wordmarkClassName="text-slate-900" />
           </Link>
           <nav aria-label="Main" className="ml-6 hidden md:block">
             <ul className="flex items-center gap-1">
               {MARKETING_NAV.map((item) => (
                 <li key={item.id}>
-                  <Link
+                  <MarketingLink
                     href={item.href}
                     aria-current={current === item.id ? "page" : undefined}
-                    className={cn(
-                      "inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium transition-colors",
-                      dark
-                        ? "text-slate-300 hover:bg-white/10 hover:text-white aria-[current=page]:text-white"
-                        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900 aria-[current=page]:text-slate-900"
-                    )}
+                    className={cn("inline-flex", navLink)}
                   >
                     {item.label}
-                  </Link>
+                  </MarketingLink>
                 </li>
               ))}
             </ul>
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <Link
-              href="/login"
-              className={buttonClasses({ variant: "ghost", tone, className: "hidden md:inline-flex" })}
-            >
+            <Link href="/login" className={cn("hidden md:inline-flex", navLink)}>
               Sign in
             </Link>
-            <Link href="/signup" className={buttonClasses({ variant: "primary", tone })}>
+            <Link href="/signup" className={buttonClasses()}>
               Start free
             </Link>
-            <MobileMenu tone={tone} current={current} />
+            <MobileMenu current={current} />
           </div>
         </div>
       </header>

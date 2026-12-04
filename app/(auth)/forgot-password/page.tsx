@@ -13,7 +13,7 @@ export default function ForgotPasswordPage() {
   return (
     <Suspense
       fallback={
-        <AuthLayout>
+        <AuthLayout panelOnPhones={false}>
           <AuthFormSkeleton fields={1} />
         </AuthLayout>
       }

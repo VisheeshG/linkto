@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ChevronDown } from "lucide-react";
+import { Plus } from "lucide-react";
 import { GuideSteps } from "@/components/guide/GuideSteps";
 import {
   Callout,
@@ -179,8 +179,8 @@ export default function GuidePage() {
                   <details key={item.q} className="group">
                     <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-4 py-3.5 text-[15px] font-medium text-slate-900 hover:text-slate-700 [&::-webkit-details-marker]:hidden">
                       <h3>{item.q}</h3>
-                      <ChevronDown
-                        className="h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 group-open:rotate-180"
+                      <Plus
+                        className="h-4 w-4 shrink-0 text-slate-500 transition-transform duration-200 group-open:rotate-45"
                         aria-hidden
                       />
                     </summary>
