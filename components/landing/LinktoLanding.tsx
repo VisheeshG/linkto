@@ -104,7 +104,7 @@ function ReportPreview() {
         </div>
         <p className="mt-5 text-sm font-semibold text-slate-900">Creators</p>
         <ul className="mt-1 text-13">
-          {EXAMPLE_CREATORS.slice(0, 4).map((c) => (
+          {EXAMPLE_CREATORS.slice(0, 5).map((c) => (
             <li key={c.handle} className="flex items-center gap-2 border-b border-slate-100 py-2.5">
               <Avatar name={c.handle} size="xs" />
               <span className="font-medium text-slate-900">{c.handle}</span>
@@ -149,10 +149,12 @@ function ClosingCta() {
         </div>
         {/*
           The report rises from the band's bottom edge, the footer's top line: it runs past this box, and the
-          section (which ends on that line) crops it there, through the middle of a creator's row, so it reads
-          as carrying on below. Nothing crops its sides, so its shadow shows on the teal.
+          section (which ends on that line) crops it there. The cut falls just under a row's divider, in the next
+          row's empty top padding, so no letters are sliced and the divider says the list carries on: under
+          meera's row when the report is full width (380px), under rohan's beside the text (422px). Rows are 41px.
+          Nothing crops its sides, so its shadow shows on the teal.
         */}
-        <div aria-hidden className="hidden h-[22rem] sm:block lg:h-[24.75rem]">
+        <div aria-hidden className="hidden h-[23.75rem] sm:block lg:h-[26.375rem]">
           <ReportPreview />
         </div>
       </div>

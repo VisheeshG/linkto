@@ -250,9 +250,10 @@ the app's tokens and components, so the page and the product look like one thing
   picture 12px on phones). The
   comparison is a ruled table on the canvas with Linkto's column on white. The
   closing call to action is a deep teal band whose report rises from its
-  bottom edge (the footer's top line), cropped through the middle of a row so
-  it reads as continuing below. The hero picture and that report alone get the
-  showcase shadows.
+  bottom edge (the footer's top line), cropped just under a row's divider, in
+  the next row's empty padding, so the list reads as continuing below and no
+  letters are cut. The hero picture and that report alone get the showcase
+  shadows.
 - **Actions.** One ink `Start free` button per view; the second action is an
   `ArrowLink` (ink text and an arrow, 44px tall), not a second button. On the
   deep teal the button is white with ink text (`deepButtonClasses` in
