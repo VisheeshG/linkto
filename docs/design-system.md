@@ -77,9 +77,11 @@ dialogs `rounded-2xl`, badges `rounded-md`, avatars round.
 
 **Focus and motion.** `:focus-visible` draws a 2px primary outline on every
 interactive element; on the deep teal block (anything inside `bg-brand-deep`)
-it turns `primary-300`, since `primary-600` is only 2.9:1 there. Motion is 150–250ms with `ease-out-quint`; menus and
-popovers use `animate-pop-in`. `prefers-reduced-motion` disables animation.
-Print styles hide `.print-hidden` (and every dialog, popover and tooltip) and
+it turns `primary-300`, since `primary-600` is only 2.9:1 there. Selected
+text there gets a solid `primary-200` highlight under ink text, since the
+see-through one blends with the teal and leaves white text at 3.4:1.
+Motion is 150–250ms with `ease-out-quint`; menus and popovers use
+`animate-pop-in`. `prefers-reduced-motion` disables animation. Print styles hide `.print-hidden` (and every dialog, popover and tooltip) and
 keep `.print-avoid-break` blocks together. Controls that only make sense on
 screen (Chart / Table, "Fit to data", "View all", search) carry `print-hidden`.
 
@@ -259,11 +261,10 @@ the app's tokens and components, so the page and the product look like one thing
   shadows.
 - **Actions.** One ink `Start free` button per view; the second action is an
   `ArrowLink` (ink text and an arrow, 44px tall), not a second button. On the
-  deep teal the button is white with ink text (`deepButtonClasses` in
-  `components/marketing/layout.ts`) and the link is white
-  (`ArrowLink tone="light"`). The
-  header's `Sign in` is a text link like the nav links, and the phone menu adds
-  only `Sign in`, since the header's `Start free` stays in view above it.
+  deep teal the button is white with ink text, tinting `primary-100` on hover
+  (`deepButtonClasses` in `components/marketing/layout.ts`), and the link is
+  white (`ArrowLink tone="light"`). The header's `Sign in` is a text link
+  like the nav links, and the phone menu adds only `Sign in`, since the header's `Start free` stays in view above it.
 - **Motion.** None on the home page beyond hover states. The animated explainer
   (`HowItWorksPlayer`) lives on `/how-it-works`: text on white beside a
   `slate-50` stage, no window chrome or dotted panels, events shown in the
