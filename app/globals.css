@@ -140,8 +140,24 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-::selection {
-  background: color-mix(in oklab, var(--color-primary-300) 55%, transparent);
+/*
+ * Selection colours sit in the base layer, so a `selection:` utility on an
+ * element (the hero's caption over the cyan field) can still set its own.
+ */
+@layer base {
+  ::selection {
+    background: color-mix(in oklab, var(--color-primary-300) 55%, transparent);
+  }
+  /*
+   * Selected text on the cyan field: the see-through cyan highlight above all
+   * but vanishes into it. A white highlight shows (2.4:1 against the cyan) and
+   * keeps ink text at 17:1.
+   */
+  :is(.bg-brand-field, .bleed-brand-field) ::selection,
+  :is(.bg-brand-field, .bleed-brand-field)::selection {
+    background: #ffffff;
+    color: var(--color-slate-900);
+  }
 }
 
 /* Visible keyboard focus everywhere (mouse clicks don't show it). */
@@ -153,16 +169,6 @@ body {
 /* On the cyan field primary-600 is only 1.9:1: the ring turns ink (7.5:1). */
 :is(.bg-brand-field, .bleed-brand-field) :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
   outline-color: var(--color-slate-900);
-}
-/*
- * Selected text on the cyan field: the see-through cyan highlight above all
- * but vanishes into it. A white highlight shows (2.4:1 against the cyan) and
- * keeps ink text at 17:1.
- */
-:is(.bg-brand-field, .bleed-brand-field) ::selection,
-:is(.bg-brand-field, .bleed-brand-field)::selection {
-  background: #ffffff;
-  color: var(--color-slate-900);
 }
 
 /*
