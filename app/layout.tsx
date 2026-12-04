@@ -72,7 +72,8 @@ export default function RootLayout({
       <body suppressHydrationWarning>
         <AuthProvider>{children}</AuthProvider>
         <AppToaster />
-        <Analytics />
+        {/* Vercel serves the analytics script; anywhere else (local runs, CI) it is a 404 in the console. */}
+        {process.env.VERCEL ? <Analytics /> : null}
       </body>
     </html>
   );
