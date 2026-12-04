@@ -90,7 +90,7 @@ const KPIS = [
 
 function Kpis() {
   return (
-    <div className="overflow-hidden rounded-xl border border-slate-200 bg-white">
+    <div className="mt-4 overflow-hidden rounded-xl border border-slate-200 bg-white">
       {/* Each cell draws its right and bottom hairline; the outer ones are clipped (as StatGroup). */}
       <div className="-mb-px -mr-px grid grid-cols-2 @2xl:grid-cols-4">
         {KPIS.map((kpi) => (
@@ -249,20 +249,21 @@ function CreatorsCard() {
  * hidden from assistive tech; the caption describes it. It lays itself out by
  * its own width, the way the app does at that size.
  *
- * It sits on the page's cyan field, which starts partway down it, level with
- * the top of its charts, and runs on under the caption. The figure is a grid
- * of three rows (the picture's top, its charts, the caption) and the picture
- * spans the first two as a subgrid, so the field's top edge meets the same
- * line in the picture at every width, whatever the picture's height.
+ * It sits on the page's cyan field, which starts just under its app bar and
+ * runs on under the caption, so only the app bar rests on the canvas and the
+ * field shows in the first screen of a laptop or phone. The figure is a grid
+ * of three rows (the app bar, the rest of the picture, the caption) and the
+ * picture spans the first two as a subgrid, so the field's top edge meets the
+ * app bar's bottom hairline at every width, whatever the picture's height.
  */
 export function HeroDashboard() {
   return (
     <figure className="m-0 grid grid-cols-1 grid-rows-[auto_auto_auto]">
-      {/* The cyan field, out to both page edges: behind the charts and under the caption. */}
+      {/* The cyan field, out to both page edges: behind the picture below its app bar and under the caption. */}
       <div aria-hidden className="bleed-brand-field relative col-start-1 row-span-2 row-start-2" />
       {/*
-        The picture's shadow on the cyan, in the cyan's own dark: a box the size of the charts row, clipped at the
-        field's top edge so it never spills onto the canvas above.
+        The picture's shadow on the cyan, in the cyan's own dark: a box the size of the picture below its app bar,
+        clipped at the field's top edge so it never spills onto the canvas above.
       */}
       <div
         aria-hidden
@@ -278,7 +279,10 @@ export function HeroDashboard() {
       >
         <div className="@container/hero">
           <AppBar />
-          <div className="px-3.5 pb-4 pt-4 @3xl:px-8 @3xl:pt-7">
+        </div>
+
+        <div className="@container/hero">
+          <div className="px-3.5 pb-4 pt-4 @3xl:px-8 @3xl:pb-8 @3xl:pt-7">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 {/* Narrow cards already name the brand in the back link above. */}
@@ -323,12 +327,8 @@ export function HeroDashboard() {
               </span>
             </div>
 
-          </div>
-        </div>
-
-        <div className="@container/hero">
-          <div className="px-3.5 pb-4 @3xl:px-8 @3xl:pb-8">
             <Kpis />
+
             <div className="mt-4 grid gap-4 @4xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
               <ClicksCard />
               <CreatorsCard />
@@ -336,7 +336,7 @@ export function HeroDashboard() {
           </div>
         </div>
       </div>
-      <figcaption className="relative col-start-1 row-start-3 pb-12 pt-5 text-xs text-slate-900 selection:bg-white selection:text-slate-900 sm:pb-16">
+      <figcaption className="relative col-start-1 row-start-3 text-pretty pb-12 pt-5 text-xs text-slate-900 selection:bg-white selection:text-slate-900 sm:pb-16">
         <span className="sr-only">
           A campaign page in Linkto: genuine clicks, unique visitors, purchases and revenue, clicks per day, and
           five creators ranked by revenue.{" "}

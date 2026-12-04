@@ -71,9 +71,9 @@ function Hero() {
 /**
  * What the closing call to action promises: the client's live report, drawn
  * like the shared report page and cut off by the footer's top line. It spans
- * its frame's two rows as a subgrid, the name of the report in the first and
- * its numbers in the second, so the cyan field behind it can start level with
- * its KPI row, as the hero's does.
+ * its frame's two rows as a subgrid, its app bar in the first and the report
+ * itself in the second, so the cyan field behind it starts just under the app
+ * bar, as the hero's does.
  */
 function ReportPreview() {
   const kpis = [
@@ -83,26 +83,21 @@ function ReportPreview() {
   ];
   return (
     <div className="relative col-start-1 row-span-2 row-start-1 grid select-none grid-rows-subgrid rounded-t-2xl border-x border-t border-slate-900/10 bg-white">
-      <div>
-        <div className="flex items-center gap-2 border-b border-slate-200/80 px-5 py-3">
-          <LogoMark size={20} />
-          <span className="text-13 font-semibold text-slate-900">Linkto</span>
-          <span className="border-l border-slate-200 pl-2 text-13 text-slate-500">Shared report</span>
-        </div>
-        <div className="px-5 pb-5 pt-5 sm:px-6">
-          <p className="text-xl font-semibold tracking-tight text-slate-900">Diwali sale</p>
-          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            Live report · updated just now
-            <RefreshCw className="h-3 w-3" />
-          </p>
-        </div>
+      <div className="flex items-center gap-2 border-b border-slate-200/80 px-5 py-3">
+        <LogoMark size={20} />
+        <span className="text-13 font-semibold text-slate-900">Linkto</span>
+        <span className="border-l border-slate-200 pl-2 text-13 text-slate-500">Shared report</span>
       </div>
-      <div className="px-5 pb-6 sm:px-6">
-        {/* Phones keep purchases and revenue: three columns there would cut the labels short. */}
-        <div className="grid grid-cols-2 divide-x divide-slate-200 rounded-lg border border-slate-200 sm:grid-cols-3">
-          {kpis.map(([label, value], i) => (
-            <div key={label} className={cn("min-w-0 px-3.5 py-3", i === 0 && "hidden sm:block")}>
+      <div className="px-5 pb-6 pt-5 sm:px-6">
+        <p className="text-xl font-semibold tracking-tight text-slate-900">Diwali sale</p>
+        <p className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500">
+          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+          Live report · updated just now
+          <RefreshCw className="h-3 w-3" />
+        </p>
+        <div className="mt-5 grid grid-cols-3 divide-x divide-slate-200 rounded-lg border border-slate-200">
+          {kpis.map(([label, value]) => (
+            <div key={label} className="min-w-0 px-3.5 py-3">
               <p className="truncate text-xs text-slate-500">{label}</p>
               <p className="mt-0.5 text-lg font-semibold tracking-tight text-slate-900">{value}</p>
             </div>
@@ -130,7 +125,7 @@ function ClosingCta() {
   return (
     <section aria-labelledby="cta-title" className="overflow-hidden">
       <div className={cn(marketingContainer, "grid gap-x-16 gap-y-12 pt-16 sm:pt-20 lg:grid-cols-2 lg:items-end")}>
-        <div className="lg:self-center lg:pb-20">
+        <div className="pb-16 sm:pb-0 lg:self-center lg:pb-20">
           <h2
             id="cta-title"
             className="max-w-lg text-balance text-[1.875rem] font-semibold leading-[1.15] tracking-[-0.025em] text-slate-900 sm:text-[2.5rem] sm:leading-[1.1]"
@@ -153,13 +148,18 @@ function ClosingCta() {
           The report rises from the footer's top line: it runs past this frame, and the section (which ends on
           that line) crops it there. The cut falls just under a row's divider, in the next row's empty top
           padding, so no letters are sliced and the divider says the list carries on: under meera's row when the
-          report is full width (380px), under rohan's beside the text (422px). Rows are 41px.
-          Behind it, from its KPI row down to the footer, the cyan field echoes the hero: out to both page edges
-          while the report sits under the words, and from the middle of the page to its right edge beside them,
-          so the words always stay on the canvas.
+          report is under the words (380px), under rohan's beside them (422px). Rows are 41px.
+          Behind it, from under its app bar down to the footer, the cyan field echoes the hero. Under the words
+          (tablets) the report is narrower and centred, so the field shows as a block on both sides out to the
+          page edges; beside them (wide screens) the field fills the right half only, from the column gap, so
+          the words always stay on the canvas. Phones have no room for both and end on the words, as in the
+          light page: their cyan is the hero's.
         */}
-        <div aria-hidden className="relative grid h-[23.75rem] grid-rows-[auto_minmax(0,1fr)] lg:h-[26.375rem]">
-          <div className="bleed-brand-field relative col-start-1 row-start-2 lg:[clip-path:inset(0_-100vmax_0_-2rem)]" />
+        <div
+          aria-hidden
+          className="relative hidden h-[23.75rem] w-full grid-rows-[auto_minmax(0,1fr)] sm:mx-auto sm:grid sm:max-w-md lg:mx-0 lg:h-[26.375rem] lg:max-w-none"
+        >
+          <div className="bleed-brand-field relative col-start-1 row-start-2 lg:[clip-path:inset(0_-100vmax_0_-2rem)] xl:[clip-path:inset(0_-100vmax_0_-4rem)]" />
           <div className="relative col-start-1 row-start-2 shadow-showcase-field [clip-path:inset(0_-6rem_0_-6rem)]" />
           <ReportPreview />
         </div>
