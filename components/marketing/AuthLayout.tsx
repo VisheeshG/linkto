@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BarChart3, Link2, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/BrandLogo";
 import { Skeleton } from "@/components/ui/States";
+import { cn } from "@/components/ui/cn";
 
 const PROOF_POINTS = [
   {
@@ -27,9 +28,11 @@ const PROOF_POINTS = [
  * deep teal block. Wide screens put the form column (logo, form, footer) on
  * the left and the panel in the right half. Phones and tablets stack logo,
  * form, a shorter panel (titles only) and the footer, the form centred in
- * the first screen.
+ * the first screen. The password pages pass `panelOnPhones={false}`: someone
+ * recovering an account on a phone needs the form, not the pitch, so there the
+ * panel shows on wide screens only.
  */
-export function AuthLayout({ children }: { children: ReactNode }) {
+export function AuthLayout({ children, panelOnPhones = true }: { children: ReactNode; panelOnPhones?: boolean }) {
   return (
     <div className="grid min-h-svh grid-cols-1 grid-rows-[auto_1fr_auto_auto] bg-white lg:min-h-screen lg:grid-cols-2 lg:grid-rows-[auto_1fr_auto]">
       <div className="px-4 pt-5 sm:px-8 lg:px-12">
@@ -45,7 +48,10 @@ export function AuthLayout({ children }: { children: ReactNode }) {
 
       <aside
         aria-label="About Linkto"
-        className="bg-brand-deep px-4 py-10 sm:px-8 sm:py-12 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:flex lg:flex-col lg:justify-center lg:px-0 lg:py-0"
+        className={cn(
+          "bg-brand-deep px-4 py-10 sm:px-8 sm:py-12 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:flex lg:flex-col lg:justify-center lg:px-0 lg:py-0",
+          !panelOnPhones && "hidden"
+        )}
       >
         <div className="mx-auto w-full max-w-sm lg:max-w-md lg:px-12 lg:py-16">
           <p className="text-balance text-2xl font-semibold leading-tight tracking-[-0.025em] text-white lg:text-3xl">

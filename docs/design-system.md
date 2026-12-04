@@ -156,7 +156,7 @@ Every chart has a text or table view, values on hover and focus, and
   `/#faq`, and `mailto:`, stay plain links so the browser moves the Tab start
   to the section) and `AuthLayout` for sign in / sign up (the form on white,
   the deep teal panel beside it on wide screens and under it, shorter, on
-  phones and tablets). `marketingContainer` (in
+  phones and tablets; wide screens only on the password pages). `marketingContainer` (in
   `layout.ts`) is the shared width and gutters (`max-w-6xl`). Public pages pad
   scrolling by the sticky header (`scroll-padding-top` on
   `html:has([data-marketing-header])`), so sections need no `scroll-mt`.
@@ -177,6 +177,9 @@ the app's tokens and components, so the page and the product look like one thing
      canvas.
   2. The sign-in and sign-up panel (`AuthLayout`): the right half on wide
      screens; under the form, shorter (titles only), on phones and tablets.
+     The password pages share the frame, so they carry the panel on wide
+     screens too, but not on phones (`panelOnPhones={false}`): someone
+     recovering an account there needs the form, not the pitch.
   3. The home page's closing call to action, with the shared report rising
      from its bottom edge.
 
