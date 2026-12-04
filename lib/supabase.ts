@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { authStorageKey } from "@/lib/supabase-session-hint";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -7,7 +8,11 @@ if (!supabaseUrl || !supabaseAnonKey) {
   throw new Error("Missing Supabase environment variables");
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+// The storage key is supabase-js's own default, spelled out so the home page
+// can look for a saved session without loading this module.
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  auth: { storageKey: authStorageKey(supabaseUrl) },
+});
 
 export type Profile = {
   id: string;

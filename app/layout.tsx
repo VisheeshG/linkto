@@ -3,7 +3,6 @@ import { Analytics } from "@vercel/analytics/next";
 import { GeistSans } from "geist/font/sans";
 import { GeistMono } from "geist/font/mono";
 import "./globals.css";
-import { AuthProvider } from "@/contexts/AuthContext";
 import { AppToaster } from "@/components/ui/Toaster";
 import { defaultTitle, siteConfig } from "@/lib/site-config";
 
@@ -70,7 +69,7 @@ export default function RootLayout({
       suppressHydrationWarning
     >
       <body suppressHydrationWarning>
-        <AuthProvider>{children}</AuthProvider>
+        {children}
         <AppToaster />
         <Analytics />
       </body>
