@@ -236,7 +236,7 @@ only, never individual events, customer IDs or order IDs.
 | `lib/rate-limit.ts` | In-memory rate limiter for the events endpoint |
 | `lib/conversions.ts`, `lib/conversion-source.ts` | Funnel maths and data loading |
 | `components/analytics/ConversionsPanel.tsx` | Funnel + per-creator table |
-| `components/integration/*`, `app/dashboard/integration` | Integration page |
+| `components/integration/*`, `app/(auth)/dashboard/integration` | Integration page |
 | `lib/integration-snippets.ts` | Copy-paste code for every platform |
 | `app/guide`, `components/guide` | Public integration guide |
 | `components/landing/HowItWorksPlayer.tsx`, `app/how-it-works` | Animated explainer |
