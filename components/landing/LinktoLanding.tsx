@@ -99,9 +99,10 @@ function ReportPreview() {
         </div>
       </div>
       <div className="px-5 pb-6 sm:px-6">
-        <div className="grid grid-cols-3 divide-x divide-slate-200 rounded-lg border border-slate-200">
-          {kpis.map(([label, value]) => (
-            <div key={label} className="min-w-0 px-3.5 py-3">
+        {/* Phones keep purchases and revenue: three columns there would cut the labels short. */}
+        <div className="grid grid-cols-2 divide-x divide-slate-200 rounded-lg border border-slate-200 sm:grid-cols-3">
+          {kpis.map(([label, value], i) => (
+            <div key={label} className={cn("min-w-0 px-3.5 py-3", i === 0 && "hidden sm:block")}>
               <p className="truncate text-xs text-slate-500">{label}</p>
               <p className="mt-0.5 text-lg font-semibold tracking-tight text-slate-900">{value}</p>
             </div>
@@ -129,7 +130,7 @@ function ClosingCta() {
   return (
     <section aria-labelledby="cta-title" className="overflow-hidden">
       <div className={cn(marketingContainer, "grid gap-x-16 gap-y-12 pt-16 sm:pt-20 lg:grid-cols-2 lg:items-end")}>
-        <div className="pb-16 sm:pb-0 lg:self-center lg:pb-20">
+        <div className="lg:self-center lg:pb-20">
           <h2
             id="cta-title"
             className="max-w-lg text-balance text-[1.875rem] font-semibold leading-[1.15] tracking-[-0.025em] text-slate-900 sm:text-[2.5rem] sm:leading-[1.1]"
@@ -157,7 +158,7 @@ function ClosingCta() {
           while the report sits under the words, and from the middle of the page to its right edge beside them,
           so the words always stay on the canvas.
         */}
-        <div aria-hidden className="relative hidden h-[23.75rem] grid-rows-[auto_minmax(0,1fr)] sm:grid lg:h-[26.375rem]">
+        <div aria-hidden className="relative grid h-[23.75rem] grid-rows-[auto_minmax(0,1fr)] lg:h-[26.375rem]">
           <div className="bleed-brand-field relative col-start-1 row-start-2 lg:[clip-path:inset(0_-100vmax_0_-2rem)]" />
           <div className="relative col-start-1 row-start-2 shadow-showcase-field [clip-path:inset(0_-6rem_0_-6rem)]" />
           <ReportPreview />
