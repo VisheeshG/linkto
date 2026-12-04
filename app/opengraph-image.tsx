@@ -14,7 +14,7 @@ const FONTS = join(process.cwd(), "node_modules/geist/dist/fonts");
 
 /** The home page's headline, one entry per line. */
 const HEADLINE = ["See which creators drive", "signups and sales"];
-const keepTogether = (text: string) => text.replace(/ /g, " ");
+const keepTogether = (text: string) => text.replace(/ /g, "\u00a0");
 
 /** The parts of a creator's link; the creator's handle is the one that is credited. */
 const LINK = ["linkto.in/", "acme/", "diwali/", "k3j9/"];
