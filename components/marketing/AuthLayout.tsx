@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BarChart3, Link2, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/BrandLogo";
 import { Skeleton } from "@/components/ui/States";
+import { cn } from "@/components/ui/cn";
 
 const PROOF_POINTS = [
   {
@@ -23,61 +24,72 @@ const PROOF_POINTS = [
 ];
 
 /**
- * Sign-in and sign-up frame: the form on white on the left, and on wide
- * screens a quiet panel on the page's light canvas with what Linkto does.
- * One column on phones.
+ * Sign-in and sign-up frame: the form on white, and what Linkto does on the
+ * deep teal block. Wide screens put the form column (logo, form, footer) on
+ * the left and the panel in the right half. Phones and tablets stack logo,
+ * form, a shorter panel (titles only) and the footer, the form centred in
+ * the first screen. The password pages pass `panelOnPhones={false}`: someone
+ * recovering an account on a phone needs the form, not the pitch, so there the
+ * panel shows on wide screens only.
  */
-export function AuthLayout({ children }: { children: ReactNode }) {
+export function AuthLayout({ children, panelOnPhones = true }: { children: ReactNode; panelOnPhones?: boolean }) {
   return (
-    <div className="grid min-h-screen bg-white lg:grid-cols-2">
-      <div className="flex min-w-0 flex-col px-4 py-5 sm:px-8 lg:px-12">
+    <div className="grid min-h-svh grid-cols-1 grid-rows-[auto_1fr_auto_auto] bg-white lg:min-h-screen lg:grid-cols-2 lg:grid-rows-[auto_1fr_auto]">
+      <div className="px-4 pt-5 sm:px-8 lg:px-12">
         <div className="flex h-10 items-center">
           <Link href="/" aria-label="Linkto home" className="flex rounded-lg">
             <Logo wordmarkClassName="text-slate-900" />
           </Link>
         </div>
-        <main id="main" className="flex flex-1 items-center justify-center py-10 sm:py-16">
-          <div className="w-full max-w-sm">{children}</div>
-        </main>
-        <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-slate-500 lg:justify-start">
-          <span>© {new Date().getFullYear()} Linkto</span>
-          <Link href="/privacy" className="inline-flex min-h-8 items-center hover:text-slate-800">
-            Privacy
-          </Link>
-          <Link href="/terms" className="inline-flex min-h-8 items-center hover:text-slate-800">
-            Terms
-          </Link>
-          <Link href="/guide" className="inline-flex min-h-8 items-center hover:text-slate-800">
-            Integration guide
-          </Link>
-        </footer>
       </div>
+      <main id="main" className="flex min-w-0 items-center justify-center px-4 py-10 sm:px-8 sm:py-16 lg:px-12">
+        <div className="w-full max-w-sm">{children}</div>
+      </main>
 
       <aside
         aria-label="About Linkto"
-        className="hidden border-l border-slate-200 bg-slate-50 lg:flex lg:flex-col lg:justify-center"
+        className={cn(
+          "bg-brand-deep px-4 py-10 sm:px-8 sm:py-12 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:flex lg:flex-col lg:justify-center lg:px-0 lg:py-0",
+          !panelOnPhones && "hidden"
+        )}
       >
-        <div className="mx-auto w-full max-w-md px-12 py-16">
-          <p className="text-balance text-3xl font-semibold leading-tight tracking-[-0.025em] text-slate-900">
+        <div className="mx-auto w-full max-w-sm lg:max-w-md lg:px-12 lg:py-16">
+          <p className="text-balance text-2xl font-semibold leading-tight tracking-[-0.025em] text-white lg:text-3xl">
             Know which creators drive sales, not just clicks.
           </p>
-          <ul className="mt-10 space-y-6">
+          <ul className="mt-6 space-y-3 lg:mt-10 lg:space-y-6">
             {PROOF_POINTS.map((point) => (
-              <li key={point.title} className="flex gap-4">
-                <point.icon className="mt-0.5 h-5 w-5 shrink-0 text-slate-500" aria-hidden />
+              <li key={point.title} className="flex gap-3 lg:gap-4">
+                <point.icon className="mt-0.5 h-5 w-5 shrink-0 text-primary-300" aria-hidden />
                 <div>
-                  <p className="text-[15px] font-medium text-slate-900">{point.title}</p>
-                  <p className="mt-1 text-sm leading-6 text-slate-600">{point.body}</p>
+                  <p className="text-[15px] font-medium text-white">{point.title}</p>
+                  <p className="mt-1 hidden text-sm leading-6 text-white/75 lg:block">{point.body}</p>
                 </div>
               </li>
             ))}
           </ul>
-          <p className="mt-10 border-t border-slate-200 pt-6 font-mono text-13 text-slate-500" translate="no">
+          <p
+            className="mt-8 border-t border-white/15 pt-5 font-mono text-13 text-white/60 lg:mt-10 lg:pt-6"
+            translate="no"
+          >
             linkto.in/acme/diwali/k3j9/
-            <span className="border-b-2 border-primary-600 pb-0.5 text-slate-900">asha</span>
+            <span className="border-b-2 border-primary-400 pb-0.5 text-white">asha</span>
           </p>
         </div>
       </aside>
+
+      <footer className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-5 text-xs text-slate-500 sm:px-8 lg:justify-start lg:px-12 lg:pt-0">
+        <span>© {new Date().getFullYear()} Linkto</span>
+        <Link href="/privacy" className="inline-flex min-h-8 items-center hover:text-slate-800">
+          Privacy
+        </Link>
+        <Link href="/terms" className="inline-flex min-h-8 items-center hover:text-slate-800">
+          Terms
+        </Link>
+        <Link href="/guide" className="inline-flex min-h-8 items-center hover:text-slate-800">
+          Integration guide
+        </Link>
+      </footer>
     </div>
   );
 }
