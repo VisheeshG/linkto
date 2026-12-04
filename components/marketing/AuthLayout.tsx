@@ -25,7 +25,7 @@ const PROOF_POINTS = [
 
 /**
  * Sign-in and sign-up frame: the form on white, and what Linkto does on the
- * deep teal block. Wide screens put the form column (logo, form, footer) on
+ * cyan field, in dark text. Wide screens put the form column (logo, form, footer) on
  * the left and the panel in the right half. Phones and tablets stack logo,
  * form, a shorter panel (titles only) and the footer, the form centred in
  * the first screen. The password pages pass `panelOnPhones={false}`: someone
@@ -49,31 +49,31 @@ export function AuthLayout({ children, panelOnPhones = true }: { children: React
       <aside
         aria-label="About Linkto"
         className={cn(
-          "bg-brand-deep px-4 py-10 sm:px-8 sm:py-12 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:flex lg:flex-col lg:justify-center lg:px-0 lg:py-0",
+          "bg-brand-field px-4 py-10 sm:px-8 sm:py-12 lg:col-start-2 lg:row-span-3 lg:row-start-1 lg:flex lg:flex-col lg:justify-center lg:px-0 lg:py-0",
           !panelOnPhones && "hidden"
         )}
       >
         <div className="mx-auto w-full max-w-sm lg:max-w-md lg:px-12 lg:py-16">
-          <p className="text-balance text-2xl font-semibold leading-tight tracking-[-0.025em] text-white lg:text-3xl">
+          <p className="text-balance text-2xl font-semibold leading-tight tracking-[-0.025em] text-slate-900 lg:text-3xl">
             Know which creators drive sales, not just clicks.
           </p>
           <ul className="mt-6 space-y-3 lg:mt-10 lg:space-y-6">
             {PROOF_POINTS.map((point) => (
               <li key={point.title} className="flex gap-3 lg:gap-4">
-                <point.icon className="mt-0.5 h-5 w-5 shrink-0 text-primary-300" aria-hidden />
+                <point.icon className="mt-0.5 h-5 w-5 shrink-0 text-slate-900" aria-hidden />
                 <div>
-                  <p className="text-[15px] font-medium text-white">{point.title}</p>
-                  <p className="mt-1 hidden text-sm leading-6 text-white/75 lg:block">{point.body}</p>
+                  <p className="text-[15px] font-medium text-slate-900">{point.title}</p>
+                  <p className="mt-1 hidden text-sm leading-6 text-slate-800 lg:block">{point.body}</p>
                 </div>
               </li>
             ))}
           </ul>
           <p
-            className="mt-8 border-t border-white/15 pt-5 font-mono text-13 text-white/60 lg:mt-10 lg:pt-6"
+            className="mt-8 border-t border-slate-900/15 pt-5 font-mono text-13 text-slate-800 lg:mt-10 lg:pt-6"
             translate="no"
           >
             linkto.in/acme/diwali/k3j9/
-            <span className="border-b-2 border-primary-400 pb-0.5 text-white">asha</span>
+            <span className="border-b-2 border-slate-900 pb-0.5 text-slate-900">asha</span>
           </p>
         </div>
       </aside>

@@ -9,9 +9,9 @@
  * - semantic: success / warning / danger map onto Tailwind's emerald / amber /
  *             rose and are only used for status, through components/ui.
  * - surfaces: canvas slate-50, cards white, hairlines slate-200.
- * - brand-deep: the logo's teal, darkened. Public pages only, as a flat block
- *             in three places (home hero, closing call to action, sign-in
- *             panel). White text on it is 13:1.
+ * - brand-field: the logo's bright cyan, as one flat field. Public pages
+ *             only, behind the product pictures and as the sign-in panel.
+ *             Text on it is always dark: ink is 7.5:1, white only 2.4:1.
  */
 @theme {
   --color-primary-50: #f0fbfe;
@@ -26,8 +26,8 @@
   --color-primary-900: #043f4b;
   --color-primary-950: #012932;
 
-  /* Between primary-950 and primary-900. Never a gradient, glow or texture. */
-  --color-brand-deep: #07363f;
+  /* Between primary-400 and primary-500. Never a gradient, glow or texture. */
+  --color-brand-field: #16b8d4;
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif,
@@ -50,15 +50,13 @@
     0 4px 10px -4px rgb(15 23 42 / 0.08);
   --shadow-dialog: 0 0 0 1px rgb(15 23 42 / 0.06), 0 28px 64px -16px rgb(15 23 42 / 0.35);
   /*
-   * Marketing only, the home page's product pictures. showcase falls on the
-   * light canvas (under the hero picture); showcase-deep is the same lift for
-   * the parts that sit on the deep teal block, drawn darker and tighter so it
-   * reads there. Never put showcase-deep over the canvas: it turns it grey.
+   * Marketing only: the lift under the home page's product pictures where
+   * they sit on the cyan field, drawn in the cyan's own dark (primary-950) so
+   * it reads as a shadow on colour, not a grey smudge. Never over the canvas,
+   * which it tints; there the pictures keep only their hairline.
    */
-  --shadow-showcase: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 12px 32px -12px rgb(15 23 42 / 0.12),
-    0 48px 96px -32px rgb(15 23 42 / 0.2);
-  --shadow-showcase-deep: 0 1px 2px 0 rgb(0 0 0 / 0.2), 0 8px 24px -4px rgb(1 14 18 / 0.5),
-    0 24px 56px -12px rgb(1 14 18 / 0.6);
+  --shadow-showcase-field: 0 1px 2px 0 rgb(1 41 50 / 0.14), 0 10px 24px -6px rgb(1 41 50 / 0.3),
+    0 28px 56px -16px rgb(1 41 50 / 0.38);
 
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 
@@ -142,8 +140,26 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-::selection {
-  background: color-mix(in oklab, var(--color-primary-300) 55%, transparent);
+/*
+ * Selection colours sit in the base layer, so a `selection:` utility on an
+ * element can still set its own.
+ */
+@layer base {
+  ::selection {
+    background: color-mix(in oklab, var(--color-primary-300) 55%, transparent);
+  }
+  /*
+   * Selected text on the cyan field: the see-through cyan highlight above all
+   * but vanishes into it. A white highlight shows (2.4:1 against the cyan) and
+   * keeps ink text at 17:1. `bleed-brand-field` boxes are empty, drawn behind
+   * their content, so content laid over one from outside (the hero's caption)
+   * carries the `on-brand-field` marker class instead.
+   */
+  :is(.bg-brand-field, .on-brand-field) ::selection,
+  :is(.bg-brand-field, .on-brand-field)::selection {
+    background: #ffffff;
+    color: var(--color-slate-900);
+  }
 }
 
 /* Visible keyboard focus everywhere (mouse clicks don't show it). */
@@ -152,18 +168,20 @@ body {
   outline-offset: 2px;
   border-radius: 6px;
 }
-/* On the deep teal block primary-600 is only 2.9:1: the ring turns light cyan (9:1). */
-.bg-brand-deep :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-  outline-color: var(--color-primary-300);
+/* On the cyan field primary-600 is only 1.9:1: the ring turns ink (7.5:1). See `on-brand-field` above. */
+:is(.bg-brand-field, .on-brand-field) :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline-color: var(--color-slate-900);
 }
+
 /*
- * Selected text on the deep teal: the see-through highlight above blends with
- * the teal to a mid cyan that white text loses (3.4:1). Use the light pages'
- * look instead, a light cyan highlight under ink text (14:1).
+ * The cyan field run out to both edges of the page from an element that sits
+ * in the page's container: the colour is painted past the sides by a shadow,
+ * which never scrolls the page, and cut flush at the top and bottom.
  */
-.bg-brand-deep ::selection {
-  background: var(--color-primary-200);
-  color: var(--color-slate-900);
+@utility bleed-brand-field {
+  background-color: var(--color-brand-field);
+  box-shadow: 0 0 0 100vmax var(--color-brand-field);
+  clip-path: inset(0 -100vmax);
 }
 
 @media (prefers-reduced-motion: reduce) {
