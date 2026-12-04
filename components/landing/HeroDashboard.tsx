@@ -261,9 +261,18 @@ export function HeroDashboard() {
         aria-hidden
         className="relative left-1/2 col-start-1 row-start-1 h-[42%] w-screen -translate-x-1/2 bg-brand-deep"
       />
+      {/*
+        The picture's shadow on the teal: the darker showcase-deep, drawn by a box the size of the picture's top
+        42% and clipped at the band's bottom edge, so it never spills onto the canvas. Below the band the picture's
+        own shadow-showcase, made for the canvas, takes over.
+      */}
       <div
         aria-hidden
-        className="@container/hero relative col-start-1 row-start-1 select-none overflow-hidden rounded-xl bg-slate-50 text-left shadow-showcase ring-1 ring-slate-900/[0.08] sm:rounded-2xl"
+        className="relative col-start-1 row-start-1 h-[42%] rounded-t-xl shadow-showcase-deep [clip-path:inset(-6rem_-6rem_0_-6rem)] sm:rounded-t-2xl"
+      />
+      <div
+        aria-hidden
+        className="@container/hero relative col-start-1 row-start-1 select-none overflow-hidden rounded-xl bg-slate-50 text-left shadow-showcase ring-1 ring-slate-200 sm:rounded-2xl"
       >
         <AppBar />
         <div className="px-3.5 pb-4 pt-4 @3xl:px-8 @3xl:pb-8 @3xl:pt-7">
@@ -319,7 +328,7 @@ export function HeroDashboard() {
           </div>
         </div>
       </div>
-      <figcaption className="mt-4 text-xs text-slate-500">
+      <figcaption className="mt-4 text-xs text-slate-600">
         <span className="sr-only">
           A campaign page in Linkto: genuine clicks, unique visitors, purchases and revenue, clicks per day, and
           five creators ranked by revenue.{" "}

@@ -50,11 +50,15 @@
     0 4px 10px -4px rgb(15 23 42 / 0.08);
   --shadow-dialog: 0 0 0 1px rgb(15 23 42 / 0.06), 0 28px 64px -16px rgb(15 23 42 / 0.35);
   /*
-   * Marketing only: the product pictures on the home page, which sit on the
-   * deep teal block. Shadow in a near-black teal so it still reads on the teal.
+   * Marketing only, the home page's product pictures. showcase falls on the
+   * light canvas (under the hero picture); showcase-deep is the same lift for
+   * the parts that sit on the deep teal block, drawn darker and tighter so it
+   * reads there. Never put showcase-deep over the canvas: it turns it grey.
    */
-  --shadow-showcase: 0 1px 2px 0 rgb(1 22 27 / 0.1), 0 16px 40px -16px rgb(1 22 27 / 0.35),
-    0 56px 112px -40px rgb(1 22 27 / 0.45);
+  --shadow-showcase: 0 1px 2px 0 rgb(15 23 42 / 0.04), 0 12px 32px -12px rgb(15 23 42 / 0.12),
+    0 48px 96px -32px rgb(15 23 42 / 0.2);
+  --shadow-showcase-deep: 0 1px 2px 0 rgb(0 0 0 / 0.2), 0 8px 24px -4px rgb(1 14 18 / 0.5),
+    0 24px 56px -12px rgb(1 14 18 / 0.6);
 
   --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
 

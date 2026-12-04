@@ -81,7 +81,7 @@ function ReportPreview() {
     ["Revenue", `₹${formatNumber(EXAMPLE_TOTALS.revenue)}`],
   ];
   return (
-    <div className="select-none rounded-t-2xl border-x border-t border-slate-200 bg-white shadow-showcase">
+    <div className="select-none rounded-t-2xl border-x border-t border-slate-200 bg-white shadow-showcase-deep">
       <div className="flex items-center gap-2 border-b border-slate-200/80 px-5 py-3">
         <LogoMark size={20} />
         <span className="text-13 font-semibold text-slate-900">Linkto</span>
@@ -150,7 +150,7 @@ function ClosingCta() {
         {/*
           The report rises from the band's bottom edge, the footer's top line: it runs past this box, and the
           section (which ends on that line) crops it there, through the middle of a creator's row, so it reads
-          as carrying on below. Nothing crops its sides, so it keeps the hero picture's shadow.
+          as carrying on below. Nothing crops its sides, so its shadow shows on the teal.
         */}
         <div aria-hidden className="hidden h-[22rem] sm:block lg:h-[24.75rem]">
           <ReportPreview />

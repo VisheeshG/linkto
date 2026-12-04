@@ -45,7 +45,7 @@ spent on data and status, not decoration.
 | Brand gradient | Blue → cyan → green, drawn inside the logo mark only (`BrandLogo`, the favicon, the redirect pages) | Never a background, a text fill or a UI color |
 | Theme | Light only, public pages included. `slate-950` `#020617` is only the browser `theme-color` in dark mode and the manifest color | |
 | Font | Geist Sans, Geist Mono (`font-mono`) for URLs, codes and keys | |
-| Elevation | `shadow-xs` controls, `shadow-card` cards, `shadow-pop` menus and popovers, `shadow-dialog` dialogs; marketing only: `shadow-showcase` under the home page's product pictures, drawn in a near-black teal so it reads on the deep teal | No other shadows |
+| Elevation | `shadow-xs` controls, `shadow-card` cards, `shadow-pop` menus and popovers, `shadow-dialog` dialogs; marketing only: `shadow-showcase` under the home page's product pictures where they fall on the canvas, and `shadow-showcase-deep`, darker and tighter, where they sit on the deep teal (never over the canvas, which it turns grey) | No other shadows |
 
 Chart colors were checked with the dataviz palette validator (color-blind
 separation, lightness band, contrast). Do not add hues; if a chart needs a
@@ -190,7 +190,11 @@ the app's tokens and components, so the page and the product look like one thing
   part, 5.7:1); nothing dimmer. The logo's cyan appears on it only in small
   details: icons (`primary-300`), the rule under the handle (`primary-400`)
   and the focus ring (`primary-300`), never as a fill or a headline word.
-  Light pictures on it keep their crisp edge and `shadow-showcase`.
+  Light pictures on it get a `slate-200` hairline (the crisp edge: 10:1 on
+  the teal) and `shadow-showcase-deep`. The hero picture straddles the band's
+  edge, so its teal shadow is drawn by a box clipped at that edge and its
+  canvas part keeps `shadow-showcase`; its caption is `slate-600`, since the
+  shadow under the picture greys the canvas a little.
 - **One left axis, one split.** The hero, every section title, the tables and
   the lists start at the container's left edge; nothing is centred, and the
   hero picture lines up with the headline above it. A section title sits left
@@ -247,8 +251,8 @@ the app's tokens and components, so the page and the product look like one thing
   comparison is a ruled table on the canvas with Linkto's column on white. The
   closing call to action is a deep teal band whose report rises from its
   bottom edge (the footer's top line), cropped through the middle of a row so
-  it reads as continuing below. The hero picture and that report alone get
-  `shadow-showcase`.
+  it reads as continuing below. The hero picture and that report alone get the
+  showcase shadows.
 - **Actions.** One ink `Start free` button per view; the second action is an
   `ArrowLink` (ink text and an arrow, 44px tall), not a second button. On the
   deep teal the button is white with ink text (`deepButtonClasses` in
