@@ -18,14 +18,26 @@ const keepTogether = (text: string) => text.replace(/ /g, "\u00a0");
 const LINK = ["linkto.in/", "acme/", "diwali/", "k3j9/"];
 const LINK_PART = { display: "flex", borderBottom: "4px solid transparent", paddingBottom: 2 } as const;
 
-/** Social sharing card (WhatsApp, LinkedIn, X, Slack link previews), in the home page's light style. */
+/**
+ * The home page hero's colours. The renderer takes no CSS variables, so the deep teal repeats
+ * `--color-brand-deep` (app/globals.css), and the lighter text is white at 75% and 60% on it, worked out.
+ */
+const COLOR = {
+  deep: "#07363f",
+  lead: "#c1cdcf", // white/75 on the teal: 8.0:1
+  muted: "#9cafb2", // white/60 on the teal: 5.7:1
+  cyan: "#1bcff0", // primary-400, the underline under the creator's handle
+} as const;
+
+/** Social sharing card (WhatsApp, LinkedIn, X, Slack link previews): the home page's hero, a flat deep teal block. */
 export default async function OpenGraphImage() {
   const [regular, semibold, mono] = await Promise.all([
     readFile(join(FONTS, "geist-sans/Geist-Regular.ttf")),
     readFile(join(FONTS, "geist-sans/Geist-SemiBold.ttf")),
     readFile(join(FONTS, "geist-mono/GeistMono-Regular.ttf")),
   ]);
-  const logo = logoMarkDataUrl({ radius: 7 });
+  // The mark without its dark tile, which would sink into the teal.
+  const logo = logoMarkDataUrl({ background: null });
   return new ImageResponse(
     (
       <div
@@ -36,13 +48,13 @@ export default async function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "64px 72px",
-          background: "#f8fafc",
-          color: "#0f172a",
+          background: COLOR.deep,
+          color: "#ffffff",
           fontFamily: "Geist",
         }}
       >
         <div style={{ display: "flex", alignItems: "center" }}>
-          <img src={logo} width={56} height={56} alt="" style={{ borderRadius: 12 }} />
+          <img src={logo} width={56} height={56} alt="" />
           <div style={{ display: "flex", marginLeft: 16, fontSize: 34, fontWeight: 600, letterSpacing: -0.5 }}>
             {siteConfig.name}
           </div>
@@ -66,7 +78,7 @@ export default async function OpenGraphImage() {
               </div>
             ))}
           </div>
-          <div style={{ display: "flex", marginTop: 28, fontSize: 32, color: "#475569" }}>
+          <div style={{ display: "flex", marginTop: 28, fontSize: 32, color: COLOR.lead }}>
             {keepTogether("Branded creator links, tracked from the click to the purchase.")}
           </div>
         </div>
@@ -74,11 +86,11 @@ export default async function OpenGraphImage() {
         {/* Every part carries the same 4px underline box, so the baselines line up. */}
         <div style={{ display: "flex", fontFamily: "Geist Mono", fontSize: 30 }}>
           {LINK.map((part) => (
-            <div key={part} style={{ ...LINK_PART, color: "#64748b" }}>
+            <div key={part} style={{ ...LINK_PART, color: COLOR.muted }}>
               {part}
             </div>
           ))}
-          <div style={{ ...LINK_PART, color: "#0f172a", borderBottomColor: "#0a8298" }}>asha</div>
+          <div style={{ ...LINK_PART, color: "#ffffff", borderBottomColor: COLOR.cyan }}>asha</div>
         </div>
       </div>
     ),
