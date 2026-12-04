@@ -28,7 +28,7 @@ export function MarketingHeader({ current }: { current?: MarketingNavId }) {
   return (
     <>
       <SkipLink />
-      {/* Solid white on every page: a see-through header would turn teal-grey over the home page's hero. */}
+      {/* Solid white on every page: a see-through header would tint cyan over the home page's cyan field. */}
       <header data-marketing-header className="sticky top-0 z-50 border-b border-slate-200/80 bg-white">
         <div className={cn(marketingContainer, "flex h-16 items-center gap-4")}>
           {/* A flex box, not an inline one: no line box under the logo, so it centres with the links. */}
