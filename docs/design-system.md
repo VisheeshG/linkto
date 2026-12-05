@@ -101,7 +101,8 @@ them). Never redraw it, retype the wordmark in a font, or copy its paths
 elsewhere.
 
 - **Mark.** The k on a 64-unit grid: stem and leg in ink, the arm in cyan. The
-  grid around the k (10 units each side, 6 above and below) is its clear space.
+  grid around the k (10 units each side, 6 above and below) is padding for
+  icons and favicons; clear space is the rule below.
 - **Wordmark.** Custom lowercase "linkto", the k's arm running into the t's
   crossbar in cyan. Its accessible name is "Linkto"; in running text the name
   stays "Linkto", capital L.
@@ -127,8 +128,9 @@ elsewhere.
 - **Colour.** Ink `#0B1220` (`brand-ink`) and cyan `#16B8D4` (`brand-field`),
   nothing else. On dark grounds the ink turns white and the cyan stays (in
   React, set `text-white` on `LogoMark variant="plain"` or `Logo`). One-colour
-  versions are all ink or all white, arm included. On the cyan field use only
-  the cyan app icon: the colour logo's arm vanishes there.
+  versions are all ink or all white, arm included. On the cyan field never
+  place the colour k, wordmark or lockup directly (the arm vanishes); use an
+  app icon (ink or cyan tile) or the all-ink one-colour version.
 - **Clear space.** At least half the logo's height on every side.
 - **Minimum sizes.** The k 16px; the lockup with the k 16px tall (`Logo
   size={20}`, as in the comparison table and the closing report); the wordmark

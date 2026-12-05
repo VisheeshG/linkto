@@ -40,9 +40,11 @@ except the app icons, which carry their tile. The favicons are an SVG and an
 | `pages-favicon.svg` / `.ico` | The p snapped to whole pixels at 16 px, as `linkto-favicon` | Linkto Pages browser tab icons |
 | `pages-app-icon` | White stem, cyan bowl on an ink rounded square | Linkto Pages app icon; the Pages auth emails show it |
 
-The marks keep their 64-unit grid (the clear space is built in); lockups and
-wordmarks are cropped to the drawing, so their left edge is the k's (or p's)
-stem and they align with text.
+`*-reversed` is white with the cyan arm (or bowl), for dark grounds;
+`*-mono-white` is all white. The marks keep their 64-unit grid, which is
+padding for icons, not the clear space: keep the clear space below around
+them. Lockups and wordmarks are cropped to the drawing, so their left edge is
+the k's (or p's) stem and they align with text.
 
 ## Rules
 
@@ -50,8 +52,9 @@ stem and they align with text.
   turns white and the cyan stays. One-colour versions are all ink (or all
   white). Never a gradient, an outline, a shadow, another colour, or the arm in
   any colour but cyan (or the one colour).
-- **On cyan**, use `linkto-app-icon-cyan` only: the colour logo's arm vanishes
-  into cyan.
+- **On cyan**, never place the colour k, wordmark or lockup directly (the arm
+  vanishes into cyan); use an app icon (ink or cyan tile) or the all-ink
+  one-colour version.
 - **Clear space.** Keep at least half the logo's height free on every side.
 - **Minimum sizes.** The k: 16 px (the favicon is snapped to that grid). The
   lockup: k 16 px tall. The wordmark: 16 px tall. App icons: 32 px; below

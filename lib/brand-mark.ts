@@ -22,7 +22,7 @@ export const PAGES_GREY_ON_INK = "#B6B8BC";
 const MARK_INK = "M10 6L20.8 6L20.8 58L10 58ZM25.7 32.66L52.58 58L37.42 58L21.44 42.94Z";
 const MARK_ARM =
   "M20.8 31.69L22.31 28.04A11.4 11.4 0 0 1 32.84 21L54 21L54 30.8L32.84 30.8A1.6 1.6 0 0 0 31.37 31.79L20.8 57.31Z";
-/** The k's own box inside the grid. The grid around it is the mark's clear space. */
+/** The k's own box inside the grid. The grid around it is padding for icons, not the clear space (see the docs). */
 export const MARK_BOX = { left: 10, top: 6, right: 54, bottom: 58 } as const;
 
 /** The Linkto Pages sibling: the same cyan stroke leaves the stem and closes into the bowl of a p. */
