@@ -26,7 +26,7 @@ except the app icons, which carry their tile. The favicons are an SVG and an
 | `linkto-mark-mono` | All ink | One-colour use |
 | `linkto-mark-mono-white` | All white (the founder's sheet calls this "reversed") | One-colour use on dark grounds |
 | `linkto-favicon.svg` / `.ico` | The k snapped to whole pixels at 16 px; the SVG turns white in dark browser chrome; the .ico is the ink app icon at 16, 32 and 48 px (a raster icon cannot turn white, and the ink k vanishes on dark tab bars) | Browser tab icons |
-| `linkto-app-icon` | White k with cyan arm on an ink rounded square | App and profile icons, integrations, Slack/Supabase/Stripe logos; the Linkto auth emails show it |
+| `linkto-app-icon` | White k with cyan arm on an ink rounded square | App and profile icons, integrations, Slack/Supabase/Stripe logos; the Linkto and Linkto Pages auth emails show it (Pages loads its own copy from pages.linkto.in) |
 | `linkto-app-icon-cyan` | Ink k with white arm on a cyan rounded square | Second app icon where ink would disappear (dark UIs) |
 | `linkto-app-icon-maskable` | The ink tile, square and full-bleed | Web manifest "maskable" icon (Android crops it to its own shape) |
 | `pages-lockup` | p mark + "linkto" + "Pages" (Geist Medium, outlined) | Linkto Pages headers on light grounds |
@@ -38,7 +38,7 @@ except the app icons, which carry their tile. The favicons are an SVG and an
 | `pages-mark-mono` | All ink | One-colour use |
 | `pages-mark-mono-white` | All white | One-colour use on dark grounds |
 | `pages-favicon.svg` / `.ico` | The p snapped to whole pixels at 16 px, as `linkto-favicon` | Linkto Pages browser tab icons |
-| `pages-app-icon` | White stem, cyan bowl on an ink rounded square | Linkto Pages app icon; the Pages auth emails show it |
+| `pages-app-icon` | White stem, cyan bowl on an ink rounded square | Linkto Pages app icon (not in use: Linkto Pages shows the Linkto k) |
 
 `*-reversed` is white with the cyan arm (or bowl), for dark grounds;
 `*-mono-white` is all white. The marks keep their 64-unit grid, which is
