@@ -21,6 +21,8 @@ const APPS = {
     siteLabel: "linkto.in",
     tagline: "Creator links tracked from click to purchase.",
     secureUrl: "https://www.linkto.in/forgot-password",
+    // app/apple-icon.tsx: the Linkto app icon, a 180px square (the email rounds its corners).
+    logo: "https://www.linkto.in/apple-icon",
   },
   pages: {
     name: "Linkto Pages",
@@ -29,11 +31,10 @@ const APPS = {
     siteLabel: "pages.linkto.in",
     tagline: "Part of Linkto.",
     secureUrl: "https://pages.linkto.in",
+    // public/brand/pages-app-icon.png: the Linkto Pages app icon (512px), served by the Linkto site.
+    logo: "https://www.linkto.in/brand/pages-app-icon.png",
   },
 };
-
-// Served by app/apple-icon.tsx on the live site (180×180 PNG of the mark).
-const LOGO_URL = "https://www.linkto.in/apple-icon";
 
 const C = {
   page: "#020617",
@@ -48,9 +49,8 @@ const C = {
   link: "#0b6677",
   footer: "#94a3b8",
   footerDim: "#64748b",
-  from: "#3aa0d2",
-  via: "#06c3d4",
-  to: "#12dd9d",
+  // The logo's cyan (brand-field on the site), one flat fill like the site's cyan panels.
+  band: "#16b8d4",
 };
 const FONT = "Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 
@@ -123,11 +123,11 @@ function page(app, t) {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${C.page}" style="background-color:${C.page};">
 <tr><td align="center" class="wrap" style="padding:32px 16px 40px 16px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;">
-<tr><td bgcolor="${C.via}" style="background-color:${C.via};background-image:linear-gradient(150deg,${C.from} 0%,${C.via} 52%,${C.to} 100%);border-radius:30px;padding:0 0 20px 0;">
+<tr><td bgcolor="${C.band}" style="background-color:${C.band};border-radius:30px;padding:0 0 20px 0;">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
   <tr><td class="px" style="padding:30px 38px 0 38px;font-family:${FONT};">
     <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-      <td style="padding:0 12px 0 0;line-height:0;font-size:0;"><img src="${LOGO_URL}" width="40" height="40" alt="" style="display:block;width:40px;height:40px;border:0;outline:none;text-decoration:none;border-radius:11px;"></td>
+      <td style="padding:0 12px 0 0;line-height:0;font-size:0;"><img src="${app.logo}" width="40" height="40" alt="" style="display:block;width:40px;height:40px;border:0;outline:none;text-decoration:none;border-radius:11px;"></td>
       <td style="font-size:20px;line-height:24px;font-weight:800;letter-spacing:-0.4px;color:${C.ink};">${app.name}</td>
     </tr></table>
   </td></tr>
@@ -381,8 +381,15 @@ ${rows}
 Notes
 - Every link template uses \`{{ .ConfirmationURL }}\`, so it works with both the
   PKCE flow and the implicit flow. Reauthentication shows a code (\`{{ .Token }}\`).
-- The logo loads from \`${LOGO_URL}\` (app/apple-icon.tsx), so it needs the
-  Linkto site to be live. If it doesn't load, the emails still read fine.
+- The logo loads from the Linkto site, so it needs the site to be live; if it
+  doesn't load, the emails still read fine. Linkto: \`${APPS.linkto.logo}\`
+  (app/apple-icon.tsx). Pages: \`${APPS.pages.logo}\` (public/brand).
+- After the "Hinge" logo change deploys, paste the templates again: **the
+  Pages templates into the Pages project** (they now show the Linkto Pages app
+  icon instead of the Linkto one), and the Linkto templates into the Linkto
+  project (the header band is now flat cyan instead of the old logo's
+  gradient). The Linkto icon itself updates on its own, since its URL is the
+  same. Deploy the site first, or the Pages icon URL will 404 in the emails.
 - The 7 "Security" templates are notifications. Each has its own on/off switch
   in Supabase. Turn on "Password changed" and "Email address changed"; turn on
   the others only if the app uses phone numbers, linked sign-in methods or
