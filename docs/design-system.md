@@ -106,12 +106,20 @@ elsewhere.
 - **Wordmark.** Custom lowercase "linkto", the k's arm running into the t's
   crossbar in cyan. Its accessible name is "Linkto"; in running text the name
   stays "Linkto", capital L.
-- **Lockup** (`Logo`). The k, then the wordmark: the k as tall as the l, 31.76
-  grid units between them, cropped so the k's stem sits on the left axis. In
-  the headers (`MarketingHeader`, `AuthLayout`, `AppHeader`, `PublicShell`) and
-  the footer at its default 28px box (the k 22px tall); the signed-in header
-  shows the k alone on phones (`wordmarkClassName`). Below 64px the wordmark's
-  baseline sits on a whole pixel, like the k's foot.
+- **Page logo** (`Logo`). The wordmark alone, on every page: the headers
+  (`MarketingHeader`, `AuthLayout`, `AppHeader`, `PublicShell`), the footer and
+  the landing page. The k is not set beside it (the wordmark already carries
+  the k, and the browser tab shows the mark), not even on phones: the wordmark
+  is about 70px wide at the default 28px box. Below 64px its baseline sits on
+  a whole pixel. The k + wordmark lockup stays in the brand kit
+  (`public/brand/linkto-lockup.*`) and the social card only.
+- **Loading k** (`LogoLoader`, `PageLoader`). The k draws itself: the stem
+  rises, the cyan arm opens out on its hinge, the leg kicks down, then it fades
+  and draws again (`logo-loader` in `globals.css`). Only where a whole page or
+  panel waits with nothing to show yet and its next state is unknown: opening
+  the dashboard from sign in / sign up when already signed in, checking a
+  password-reset link. Buttons keep their spinner; content keeps its
+  skeleton. With reduced motion the k is drawn, still.
 - **App icon** (`LogoMark variant="tile"`). White k, cyan arm, on an ink
   square with 14/64 corners, the k at 64% of the tile. A second icon puts an
   ink k with a white arm on cyan, for dark UIs. iOS and Android round their own
@@ -132,9 +140,8 @@ elsewhere.
   place the colour k, wordmark or lockup directly (the arm vanishes); use an
   app icon (ink or cyan tile) or the all-ink one-colour version.
 - **Clear space.** At least half the logo's height on every side.
-- **Minimum sizes.** The k 16px; the lockup with the k 16px tall (`Logo
-  size={20}`, as in the comparison table and the closing report); the wordmark
-  16px tall; the app icon 32px (below that, the bare k), except the raster
+- **Minimum sizes.** The k 16px; the wordmark 16px tall (`Logo size={20}`, as
+  in the comparison table and the closing report); the app icon 32px (below that, the bare k), except the raster
   favicons, which keep the tile down to 16px so they show on dark tab bars.
 - **Linkto Pages.** The same cyan stroke leaves the stem and closes into the
   bowl of a p. Lockup: the p, the wordmark, then "Pages" in Geist Medium
@@ -218,9 +225,9 @@ Every chart has a text or table view, values on hover and focus, and
   `layout.ts`) is the shared width and gutters (`max-w-6xl`). Public pages pad
   scrolling by the sticky header (`scroll-padding-top` on
   `html:has([data-marketing-header])`), so sections need no `scroll-mt`.
-- `components/BrandLogo`: `Logo` (the header lockup: k + wordmark, accessible
+- `components/BrandLogo`: `Logo` (the page logo: the wordmark, accessible
   name "Linkto") and `LogoMark` (`tile`, the app icon, or `plain`, the k in the
-  current text colour). See Logo.
+  current text colour). `components/LogoLoader`: the loading k. See Logo.
 
 ## Marketing pages
 

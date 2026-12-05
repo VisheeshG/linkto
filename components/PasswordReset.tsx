@@ -6,7 +6,8 @@ import NextLink from "next/link";
 import { KeyRound, MailCheck } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { Button, Field, Input, PasswordInput, buttonClasses } from "@/components/ui";
-import { AuthFormSkeleton, AuthLayout } from "@/components/marketing/AuthLayout";
+import { AuthLayout } from "@/components/marketing/AuthLayout";
+import { LogoLoader } from "@/components/LogoLoader";
 import { MIN_PASSWORD_LENGTH, describeAuthError } from "@/components/marketing/auth-messages";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -193,10 +194,13 @@ export function ResetPassword() {
     router.replace("/dashboard");
   };
 
+  // Checking the reset link: it may open the form or say the link has expired.
   if (state === "checking") {
     return (
       <AuthLayout panelOnPhones={false}>
-        <AuthFormSkeleton fields={2} />
+        <div className="flex min-h-72 items-center justify-center">
+          <LogoLoader label="Checking your reset link" />
+        </div>
       </AuthLayout>
     );
   }

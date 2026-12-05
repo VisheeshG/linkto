@@ -36,8 +36,8 @@ function HeaderSkeleton() {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md print-hidden">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 lg:px-8">
-        <Link href="/dashboard" className="relative flex shrink-0 items-center rounded-lg after:absolute after:inset-y-0 after:left-1/2 after:w-7 after:-translate-x-1/2 after:content-['']" aria-label="Linkto dashboard">
-          <Logo wordmarkClassName="hidden sm:block" />
+        <Link href="/dashboard" className="flex shrink-0 items-center rounded-lg" aria-label="Linkto dashboard">
+          <Logo />
         </Link>
         <div className="ml-auto flex items-center gap-2">
           <Skeleton className="hidden h-5 w-20 md:block" />

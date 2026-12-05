@@ -13,9 +13,9 @@ except the app icons, which carry their tile. The favicons are an SVG and an
 
 | File | What it is | Use it for |
 | --- | --- | --- |
-| `linkto-lockup` | k mark + "linkto" wordmark, ink and cyan | Headers, documents, slides on white or light grounds |
+| `linkto-lockup` | k mark + "linkto" wordmark, ink and cyan | Documents, slides and the social card on white or light grounds (site headers show the wordmark alone) |
 | `linkto-lockup-reversed` | White k and letters, cyan arm | The same on ink or dark grounds |
-| `linkto-wordmark` | "linkto" alone, cyan ligature | Where the k already appears nearby, or space is wide and short |
+| `linkto-wordmark` | "linkto" alone, cyan ligature | The site headers and footer; where the k already appears nearby, or space is wide and short |
 | `linkto-wordmark-reversed` | White letters, cyan ligature | Wordmark on dark grounds |
 | `linkto-wordmark-mono` | All ink | One-colour printing, embossing, single-colour contexts |
 | `linkto-wordmark-mono-white` | All white | One-colour work on dark grounds |
@@ -29,8 +29,10 @@ except the app icons, which carry their tile. The favicons are an SVG and an
 | `linkto-app-icon` | White k with cyan arm on an ink rounded square | App and profile icons, integrations, Slack/Supabase/Stripe logos; the Linkto and Linkto Pages auth emails show it (Pages loads its own copy from pages.linkto.in) |
 | `linkto-app-icon-cyan` | Ink k with white arm on a cyan rounded square | Second app icon where ink would disappear (dark UIs) |
 | `linkto-app-icon-maskable` | The ink tile, square and full-bleed | Web manifest "maskable" icon (Android crops it to its own shape) |
-| `pages-lockup` | p mark + "linkto" + "Pages" (Geist Medium, outlined) | Linkto Pages headers on light grounds |
-| `pages-lockup-reversed` | White p stem and letters, cyan bowl, light grey "Pages" | Linkto Pages headers on dark grounds |
+| `pages-lockup` | p mark + "linkto" + "Pages" (Geist Medium, outlined) | Linkto Pages documents and slides on light grounds |
+| `pages-lockup-reversed` | White p stem and letters, cyan bowl, light grey "Pages" | The same on dark grounds |
+| `pages-wordmark` | "linkto" + "Pages" without the p | The pages.linkto.in header (a copy lives in the Pagedesk repo) |
+| `pages-wordmark-reversed` | White letters, cyan ligature, light grey "Pages" | The same on dark grounds |
 | `pages-lockup-mono` | All ink, "Pages" included | One-colour printing; on the cyan field |
 | `pages-lockup-mono-white` | All white | One-colour work on dark grounds |
 | `pages-mark` | The p: ink stem, cyan bowl | Avatars and large square spaces on light grounds (for favicons use `pages-favicon.*`) |
