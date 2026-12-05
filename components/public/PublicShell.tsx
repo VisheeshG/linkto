@@ -45,7 +45,7 @@ export function PublicShell({
             className="flex items-center rounded-md"
             aria-label={`${siteConfig.name} home`}
           >
-            <Logo size={26} />
+            <Logo />
           </a>
           <span aria-hidden className="h-5 w-px bg-slate-200" />
           <span className="text-sm text-slate-600">Shared report</span>

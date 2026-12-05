@@ -50,8 +50,8 @@ export function AppHeader({ crumbs = [] }: { crumbs?: Crumb[] }) {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md print-hidden">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 lg:px-8">
-        {/* min-w-7: with the wordmark hidden, the k alone still gets a 28px target. */}
-        <Link href="/dashboard" className="flex min-w-7 shrink-0 items-center rounded-lg" aria-label="Linkto dashboard">
+        {/* With the wordmark hidden, the k is 19px wide: the ::after square keeps a 28px target without widening the link. */}
+        <Link href="/dashboard" className="relative flex shrink-0 items-center rounded-lg after:absolute after:inset-y-0 after:left-1/2 after:w-7 after:-translate-x-1/2 after:content-['']" aria-label="Linkto dashboard">
           <Logo wordmarkClassName={crumbs.length > 0 ? "hidden lg:block" : "hidden sm:block"} />
         </Link>
 

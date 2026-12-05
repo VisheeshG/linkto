@@ -97,6 +97,11 @@ export function Logo({
   const wordStart =
     variant === "tile" ? size * 1.25 : (MARK_BOX.right - MARK_BOX.left + LOCKUP_GAP) * unit;
   const gap = Math.round(wordStart - (variant === "tile" ? size : markWidth));
+  // Below 64px the wordmark's baseline (y 160) moves, by under half a pixel, onto a
+  // whole pixel, as the k's foot does, so the letters' feet are crisp too.
+  const wordScale = size / WORD_SPAN;
+  const baseline = (160 - LOCKUP_TOP) * wordScale;
+  const wordTop = size >= 64 ? LOCKUP_TOP : 160 - Math.round(baseline) / wordScale;
   return (
     <span role="img" aria-label="Linkto" className={cn("inline-flex shrink-0 items-center", INK, className)}>
       {variant === "tile" ? (
@@ -116,7 +121,7 @@ export function Logo({
       <svg
         width={(WORD_WIDTH / WORD_SPAN) * size}
         height={size}
-        viewBox={`0 ${LOCKUP_TOP} ${WORD_WIDTH} ${WORD_SPAN}`}
+        viewBox={`0 ${wordTop} ${WORD_WIDTH} ${WORD_SPAN}`}
         className={cn("shrink-0", wordmarkClassName)}
         style={{ marginLeft: gap }}
         aria-hidden

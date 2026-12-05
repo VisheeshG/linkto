@@ -108,8 +108,9 @@ elsewhere.
 - **Lockup** (`Logo`). The k, then the wordmark: the k as tall as the l, 31.76
   grid units between them, cropped so the k's stem sits on the left axis. In
   the headers (`MarketingHeader`, `AuthLayout`, `AppHeader`, `PublicShell`) and
-  the footer at its default 28px box (the k 23px tall); the signed-in header
-  shows the k alone on phones (`wordmarkClassName`).
+  the footer at its default 28px box (the k 22px tall); the signed-in header
+  shows the k alone on phones (`wordmarkClassName`). Below 64px the wordmark's
+  baseline sits on a whole pixel, like the k's foot.
 - **App icon** (`LogoMark variant="tile"`). White k, cyan arm, on an ink
   square with 14/64 corners, the k at 64% of the tile. A second icon puts an
   ink k with a white arm on cyan, for dark UIs. iOS and Android round their own
