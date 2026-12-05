@@ -1,7 +1,9 @@
 # Supabase auth email templates
 
-Branded templates for Supabase Auth (Authentication → Emails → Templates), in
-the same layout as Game of Creators' templates, in Linkto's colours.
+Branded templates for Supabase Auth (Authentication → Emails → Templates): a
+white card on a light grey page with the Linkto app icon, one ink button and
+small print under a hairline. They follow the reader's dark mode in Apple Mail,
+iOS Mail and Outlook; Gmail's apps darken them on their own.
 
 - `linkto/` goes into the Linkto project (`zgwngociohvmiirroocg`).
 - `pages/` goes into the Linkto Pages project (`fchuewnsahhzcdculalw`).
@@ -30,13 +32,11 @@ Notes
   PKCE flow and the implicit flow. Reauthentication shows a code (`{{ .Token }}`).
 - The logo loads from the Linkto site, so it needs the site to be live; if it
   doesn't load, the emails still read fine. Linkto: `https://www.linkto.in/brand/linkto-app-icon.png`;
-  Pages: `https://www.linkto.in/brand/linkto-app-icon.png` (both from public/brand, with the logo's 14/64
+  Pages: `https://www.linkto.in/brand/linkto-app-icon.png` (from public/brand, with the logo's 14/64
   corners drawn in, so they match in clients that ignore border-radius).
-- After the "Hinge" logo change deploys, paste the templates again: **the
-  Pages templates into the Pages project** and the Linkto templates into the
-  Linkto project. Both now show the Linkto app icon (the k) from public/brand,
-  and the header band is flat cyan instead of the old logo's gradient. Deploy the site first, or
-  the icon URLs will 404 in the emails.
+- Paste both sets again after this design ships: **the Pages templates into
+  the Pages project** and the Linkto templates into the Linkto project. Both
+  show the Linkto app icon (the k), which is already live on linkto.in.
 - The 7 "Security" templates are notifications. Each has its own on/off switch
   in Supabase. Turn on "Password changed" and "Email address changed"; turn on
   the others only if the app uses phone numbers, linked sign-in methods or
