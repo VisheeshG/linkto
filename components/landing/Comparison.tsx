@@ -1,5 +1,5 @@
 import { Check, Minus, X } from "lucide-react";
-import { LogoMark } from "@/components/BrandLogo";
+import { Logo } from "@/components/BrandLogo";
 import { cn } from "@/components/ui/cn";
 import { marketingContainer } from "@/components/marketing/layout";
 import { SectionHeader } from "./SectionHeader";
@@ -66,11 +66,8 @@ export function Comparison() {
                       : "font-medium text-slate-500"
                   )}
                 >
-                  {/* One fixed line box in every header cell, so the logo cannot lift Linkto's label. */}
-                  <span className="flex h-6 items-center gap-2">
-                    {i === 0 && <LogoMark size={20} />}
-                    {col}
-                  </span>
+                  {/* One fixed line box in every header cell, so Linkto's logo cannot lift the row. */}
+                  <span className="flex h-6 items-center">{i === 0 ? <Logo size={20} /> : col}</span>
                 </th>
               ))}
             </tr>
