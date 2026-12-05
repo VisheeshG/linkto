@@ -16,6 +16,7 @@ import { computeVisitorHash } from "@/lib/visitor";
 import { applyUtmParameters } from "@/lib/utm";
 import { appendClickId, generateClickId } from "@/lib/click-id";
 import type { ResolvedLink } from "@/lib/link-resolution";
+import { markSvg } from "@/lib/brand-mark";
 
 export type { ResolvedLink, ResolveResult } from "@/lib/link-resolution";
 export {
@@ -54,6 +55,9 @@ export function isLinkExpired(link: Pick<ResolvedLink, "expires_at">, now = new 
   return !!link.expires_at && new Date(link.expires_at).getTime() <= now.getTime();
 }
 
+/** The Linkto k above the message, ink on light, white in dark mode (the page's `.ink` rule). */
+const MARK = markSvg({ px: 40, inline: true, label: null });
+
 function messagePage(status: number, title: string, body: string, ownHint?: string): NextResponse {
   // What the visitor can do about it, by status.
   const hint =
@@ -72,12 +76,13 @@ function messagePage(status: number, title: string, body: string, ownHint?: stri
 <meta name="color-scheme" content="light dark">
 <title>${title} · Linkto</title>
 <style>
-:root{--bg:#f8fafc;--card:#fff;--line:#e2e8f0;--ink:#0f172a;--text:#475569;--meta:#64748b;--link:#0b6677}
-@media (prefers-color-scheme:dark){:root{--bg:#020617;--card:#0f172a;--line:#1e293b;--ink:#f1f5f9;--text:#cbd5e1;--meta:#94a3b8;--link:#67e8f9}}
+:root{--bg:#f8fafc;--card:#fff;--line:#e2e8f0;--ink:#0f172a;--text:#475569;--meta:#64748b;--link:#0b6677;--mark:#0b1220}
+@media (prefers-color-scheme:dark){:root{--bg:#020617;--card:#0f172a;--line:#1e293b;--ink:#f1f5f9;--text:#cbd5e1;--meta:#94a3b8;--link:#67e8f9;--mark:#fff}}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;background:var(--bg);color:var(--text);font:15px/1.55 ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 main{width:100%;max-width:400px;padding:32px 24px;text-align:center;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgb(15 23 42/.06)}
 svg{display:block;margin:0 auto 20px}
+.ink{fill:var(--mark)}
 h1{margin:0 0 6px;color:var(--ink);font-size:20px;line-height:1.3;font-weight:600;letter-spacing:-.01em}
 p{margin:0}
 .hint{margin-top:8px;color:var(--meta);font-size:14px}
@@ -88,7 +93,7 @@ a:focus-visible{outline:2px solid var(--link);outline-offset:3px}
 </head>
 <body>
 <main>
-<svg width="40" height="40" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="g" x1="8" y1="24" x2="24" y2="8" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3aa0d2"/><stop offset=".5" stop-color="#06c3d4"/><stop offset="1" stop-color="#12dd9d"/></linearGradient><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="32" height="32"><rect width="32" height="32" fill="#fff"/><path d="M10.2 21.8 22 10M16.2 9.5h6.3v6.3" fill="none" stroke="#000" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round"/></mask></defs><rect width="32" height="32" rx="8" fill="#0b1220"/><g fill="none" stroke="#fff" stroke-opacity=".94" stroke-width="2.1" mask="url(#m)"><rect x="4.6" y="14.3" width="14.4" height="9.4" rx="4.7" transform="rotate(-40 11.8 19)"/><rect x="13" y="8.3" width="14.4" height="9.4" rx="4.7" transform="rotate(-40 20.2 13)"/></g><path d="M10.2 21.8 22 10M16.2 9.5h6.3v6.3" fill="none" stroke="url(#g)" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+${MARK}
 <h1>${title}</h1>
 <p>${body}</p>
 <p class="hint">${hint}</p>

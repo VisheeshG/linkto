@@ -1,0 +1,58 @@
+# Linkto brand files
+
+The Linkto logo ("Hinge"): one stroke serves two letters. The arm of the k
+rises, turns flat and becomes the crossbar of the t, so "link" runs into "to"
+without a break. The mark is that k. Linkto Pages uses the same cyan stroke,
+closing into the bowl of a p.
+
+Served from https://www.linkto.in/brand/ (pages.linkto.in, a separate
+repository, uses these too). Every file is an SVG with a PNG beside it; PNGs
+are 512 px wide (512 × 512 for the square ones) with transparent backgrounds,
+except the app icons, which carry their tile.
+
+| File | What it is | Use it for |
+| --- | --- | --- |
+| `linkto-lockup` | k mark + "linkto" wordmark, ink and cyan | Headers, documents, slides on white or light grounds |
+| `linkto-lockup-reversed` | White k and letters, cyan arm | The same on ink or dark grounds |
+| `linkto-wordmark` | "linkto" alone, cyan ligature | Where the k already appears nearby, or space is wide and short |
+| `linkto-wordmark-reversed` | White letters, cyan ligature | Wordmark on dark grounds |
+| `linkto-wordmark-mono` | All ink | One-colour printing, embossing, single-colour contexts |
+| `linkto-mark` | The k: ink stem and leg, cyan arm | Avatars, favicons, small square spaces on light grounds |
+| `linkto-mark-reversed` | White k, cyan arm | The k on dark grounds |
+| `linkto-mark-mono` | All ink | One-colour use |
+| `linkto-app-icon` | White k with cyan arm on an ink rounded square | App and profile icons, integrations, Slack/Supabase/Stripe logos |
+| `linkto-app-icon-cyan` | Ink k with white arm on a cyan rounded square | Second app icon where ink would disappear (dark UIs) |
+| `pages-lockup` | p mark + "linkto" + "Pages" (Geist Medium, outlined) | Linkto Pages headers on light grounds |
+| `pages-lockup-reversed` | White p stem and letters, cyan bowl, light grey "Pages" | Linkto Pages headers on dark grounds |
+| `pages-mark` | The p: ink stem, cyan bowl | Linkto Pages favicon and avatars on light grounds |
+| `pages-mark-reversed` | White stem, cyan bowl | The p on dark grounds |
+| `pages-mark-mono` | All ink | One-colour use |
+| `pages-app-icon` | White stem, cyan bowl on an ink rounded square | Linkto Pages app icon; the Pages auth emails show it |
+
+The marks keep their 64-unit grid (the clear space is built in); lockups and
+wordmarks are cropped to the drawing, so their left edge is the k's (or p's)
+stem and they align with text.
+
+## Rules
+
+- **Colours.** Ink `#0B1220` and cyan `#16B8D4` only. On dark grounds the ink
+  turns white and the cyan stays. One-colour versions are all ink (or all
+  white). Never a gradient, an outline, a shadow, another colour, or the arm in
+  any colour but cyan (or the one colour).
+- **On cyan**, use `linkto-app-icon-cyan` only: the colour logo's arm vanishes
+  into cyan.
+- **Clear space.** Keep at least half the logo's height free on every side.
+- **Minimum sizes.** The k: 16 px (the favicon is snapped to that grid). The
+  lockup: k 16 px tall. The wordmark: 16 px tall. App icons: 32 px; below
+  that use the bare k.
+- **Do not** redraw, stretch, rotate or re-space anything, set "linkto" in a
+  font instead of the wordmark, or move the cyan stroke. "Linkto" in running
+  text stays plain text with a capital L.
+
+## Changing them
+
+The drawings live in `lib/brand-mark.ts` (the site draws its logo from the same
+module). Change them there, then run `npx tsx scripts/build-brand-assets.ts`,
+which rewrites this folder, `public/favicon.svg`, `public/logo.svg`,
+`public/logo.png`, `public/apple-touch-icon.png`, `app/icon1.svg` and
+`app/favicon.ico`.

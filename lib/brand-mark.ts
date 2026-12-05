@@ -145,23 +145,32 @@ export const MARK_COLORS = {
   monoWhite: { ink: "#FFFFFF", arm: "#FFFFFF" },
 } satisfies Record<string, MarkColors>;
 
-/** The k alone on its 64-unit grid, transparent. `px` snaps it to the pixels of that size (favicons). */
+/**
+ * The k alone on its 64-unit grid, transparent. `px` snaps it to the pixels of
+ * that size (favicons); `inline` also sets that width and height and hides it
+ * from screen readers, for drawing it inside an HTML page. The ink path has the
+ * class "ink", so a page can recolour it.
+ */
 export function markSvg({
   colors = MARK_COLORS.color,
   px,
   label = "Linkto",
   darkInk,
+  inline = false,
 }: {
   colors?: MarkColors;
   px?: number;
   label?: string | null;
   /** Ink for dark browser chrome (`prefers-color-scheme: dark`), for the favicon. */
   darkInk?: string;
+  inline?: boolean;
 } = {}): string {
   const k = markPaths(px);
   const style = darkInk ? `<style>@media (prefers-color-scheme:dark){.ink{fill:${darkInk}}}</style>` : "";
   return [
-    svgOpen("0 0 64 64", label),
+    inline && px
+      ? `<svg width="${px}" height="${px}" viewBox="0 0 64 64" aria-hidden="true">`
+      : svgOpen("0 0 64 64", label),
     style,
     `<path class="ink" fill="${colors.ink}" d="${k.ink}"/>`,
     `<path fill="${colors.arm}" d="${k.arm}"/>`,
