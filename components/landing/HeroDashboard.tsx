@@ -45,7 +45,7 @@ function AppBar() {
         ))}
         <li className="flex items-center font-medium text-slate-900">
           <span className="mx-1.5 font-normal text-slate-300">/</span>
-          Diwali sale
+          Christmas sale
         </li>
       </ol>
       <span className="flex items-center gap-0.5 text-13 font-medium text-slate-700 @xl:hidden">
@@ -286,7 +286,7 @@ export function HeroDashboard() {
               <div className="min-w-0">
                 {/* Narrow cards already name the brand in the back link above. */}
                 <p className="hidden text-13 font-medium text-primary-700 @xl:block">Acme</p>
-                <p className="mt-0.5 text-xl font-semibold tracking-tight text-slate-900 @3xl:text-2xl">Diwali sale</p>
+                <p className="mt-0.5 text-xl font-semibold tracking-tight text-slate-900 @3xl:text-2xl">Christmas sale</p>
                 <p className="mt-1 hidden text-sm text-slate-600 @2xl:block">Festive launch with five creators.</p>
               </div>
               <div className="flex shrink-0 items-center gap-2">

@@ -291,7 +291,7 @@ the app's tokens and components, so the page and the product look like one thing
   them work: a live control among pictures of controls invites dead clicks.
 - **The link is the signature.** The readable creator link in mono, with a
   2px rule under the handle that gets the credit
-  (`linkto.in/acme/diwali/k3j9/asha`), appears under the hero's subhead, in
+  (`linkto.in/acme/christmas/k3j9/emma`), appears under the hero's subhead, in
   step 01, on the social card and on the sign-in panel. On the canvas the rule
   is `primary-600` under an ink handle; on the cyan panel it is `slate-900`
   under an ink handle, the rest of the link `slate-800`.
@@ -315,7 +315,7 @@ the app's tokens and components, so the page and the product look like one thing
   and answers 15/24; measure under about 70 characters. No overlines or
   uppercase eyebrows (a docs page's `DocsHero` may name its kind in quiet
   sentence case, `text-sm text-slate-500`); step numbers are quiet mono
-  (`01`). URLs, code and what Linkto records (`click → asha`) are Geist Mono.
+  (`01`). URLs, code and what Linkto records (`click → emma`) are Geist Mono.
   Marks that carry meaning (arrows, Partly / No icons) are at least
   `slate-500`.
 - **Layout.** `marketingContainer` widths; sections `py-16 sm:py-20`. Frame
@@ -339,7 +339,7 @@ the app's tokens and components, so the page and the product look like one thing
 - **Motion.** None on the home page beyond hover states. The animated explainer
   (`HowItWorksPlayer`) lives on `/how-it-works`: text on white beside a
   `slate-50` stage, no window chrome or dotted panels, events shown in the
-  record style (`purchase recorded ₹1,499 → asha`). With reduced motion it does
+  record style (`purchase recorded ₹1,499 → emma`). With reduced motion it does
   not play, and each scene appears complete.
 
 ## Patterns

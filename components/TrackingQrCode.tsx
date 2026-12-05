@@ -62,7 +62,7 @@ export function TrackingQrCode({
             <Input
               value={creator}
               onChange={(e) => setCreator(e.target.value)}
-              placeholder="e.g. asha.cooks"
+              placeholder="e.g. emma.cooks"
               autoCapitalize="off"
               autoCorrect="off"
               spellCheck={false}

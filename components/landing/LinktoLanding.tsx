@@ -88,7 +88,7 @@ function ReportPreview() {
         <span className="ml-1 border-l border-slate-200 pl-3 text-13 text-slate-500">Shared report</span>
       </div>
       <div className="px-5 pb-6 pt-5 sm:px-6">
-        <p className="text-xl font-semibold tracking-tight text-slate-900">Diwali sale</p>
+        <p className="text-xl font-semibold tracking-tight text-slate-900">Christmas sale</p>
         <p className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
           Live report · updated just now
