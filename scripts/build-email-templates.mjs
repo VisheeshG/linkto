@@ -32,8 +32,8 @@ const APPS = {
     siteLabel: "pages.linkto.in",
     tagline: "Part of Linkto.",
     secureUrl: "https://pages.linkto.in",
-    // public/brand/pages-app-icon.png: the Linkto Pages app icon (512px), served by the Linkto site.
-    logo: "https://www.linkto.in/brand/pages-app-icon.png",
+    // Linkto Pages uses the Linkto app icon (the k), the same as Linkto's emails.
+    logo: "https://www.linkto.in/brand/linkto-app-icon.png",
   },
 };
 
