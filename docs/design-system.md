@@ -115,10 +115,13 @@ elsewhere.
   ink k with a white arm on cyan, for dark UIs. iOS and Android round their own
   corners (`app/apple-icon.tsx` is square).
 - **Browser tab.** The bare k, its straight edges snapped to the 16px grid
-  (`markPaths` moves each by at most half a pixel), so the stem and arm are
-  solid 3px lines. `app/icon1.svg` turns it white in dark browser chrome;
-  `app/icon.tsx` (32px) and `app/favicon.ico` (16, 32, 48) are the raster
-  copies. `LogoMark` and `Logo` snap the same way at whatever size they draw.
+  (`markPaths` moves each by less than a pixel and keeps each stroke's weight),
+  so the stem and arm are solid 3px lines. `app/icon1.svg` turns it white in
+  dark browser chrome. A raster icon cannot, and the ink k vanishes on a dark
+  tab bar, so the raster copies are the ink app icon, its k snapped too:
+  `app/icon.tsx` (32px, for browsers without SVG icons, such as Safari) and
+  `app/favicon.ico` (16, 32, 48). `LogoMark` and `Logo` snap the same way at
+  whatever size they draw. The Linkto Pages pair is `public/brand/pages-favicon.*`.
 - **Colour.** Ink `#0B1220` (`brand-ink`) and cyan `#16B8D4` (`brand-field`),
   nothing else. On dark grounds the ink turns white and the cyan stays (in
   React, set `text-white` on `LogoMark variant="plain"` or `Logo`). One-colour
@@ -127,7 +130,8 @@ elsewhere.
 - **Clear space.** At least half the logo's height on every side.
 - **Minimum sizes.** The k 16px; the lockup with the k 16px tall (`Logo
   size={20}`, as in the comparison table and the closing report); the wordmark
-  16px tall; the app icon 32px (below that, the bare k).
+  16px tall; the app icon 32px (below that, the bare k), except the raster
+  favicons, which keep the tile down to 16px so they show on dark tab bars.
 - **Linkto Pages.** The same cyan stroke leaves the stem and closes into the
   bowl of a p. Lockup: the p, the wordmark, then "Pages" in Geist Medium
   (`#5B6472`, `#B6B8BC` on ink). Its app icon is a white stem and cyan bowl on

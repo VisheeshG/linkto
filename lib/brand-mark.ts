@@ -66,19 +66,53 @@ export const LOCKUP_GAP = 31.76;
 
 export type MarkPaths = { ink: string; arm: string };
 
-/** The k's straight edges: stem left and right and the arm's end; the top, the arm's top and bottom, the baseline. */
-const MARK_X_EDGES = [10, 20.8, 54];
-const MARK_Y_EDGES = [6, 21, 30.8, 58];
+/**
+ * A glyph's straight edges on one axis, in order. A pair is the two sides of
+ * one stroke, snapped together so the stroke keeps its weight; a single is an
+ * outer edge (a top, a baseline, the arm's end).
+ */
+type EdgeGroups = readonly (readonly [number] | readonly [number, number])[];
 
-/** Maps grid units so each edge lands on a whole pixel (ties go up and left); everything between follows in proportion. */
-function snapAxis(edges: number[], unit: number, origin: number): (v: number) => number {
+/** The k: across, the stem, then the arm's end; down, the top, the arm's flat run, the baseline. */
+const MARK_EDGES: { x: EdgeGroups; y: EdgeGroups } = { x: [[10, 20.8], [54]], y: [[6], [21, 30.8], [58]] };
+/** The p: across, the stem, then the bowl's right side; down, the bowl's top stroke (the stem's top), its bottom stroke, the foot. */
+const PAGES_EDGES: { x: EdgeGroups; y: EdgeGroups } = {
+  x: [[10.8, 21.6], [43.4, 53.2]],
+  y: [[9.5, 19.3], [31.1, 40.9], [54.5]],
+};
+
+/**
+ * Maps grid units so each edge lands on a whole pixel; everything between
+ * follows in proportion. An outer edge goes to the nearest pixel (ties up and
+ * left). A stroke's two sides each go to the pixel below or above them, and of
+ * those four placements the one that best keeps the drawn width wins (width
+ * error plus half the distance moved), so no edge moves a whole pixel and a
+ * stroke never gains or loses a pixel to rounding alone.
+ */
+function snapAxis(groups: EdgeGroups, unit: number, origin: number): (v: number) => number {
   const knots: [number, number][] = [];
   let previous = -Infinity;
-  for (const edge of edges) {
-    let px = Math.ceil(origin + edge * unit - 0.5);
-    if (px <= previous) px = previous + 1; // never collapse a stem below one pixel
+  const place = (edge: number, px: number) => {
+    if (px <= previous) px = previous + 1; // never collapse a stroke below one pixel
     previous = px;
     knots.push([edge, (px - origin) / unit]);
+  };
+  const choices = (v: number) => (Number.isInteger(v) ? [v] : [Math.floor(v), Math.ceil(v)]);
+  for (const group of groups) {
+    const [a, b] = group.map((edge) => origin + edge * unit);
+    if (group.length === 1) {
+      place(group[0], Math.ceil(a - 0.5));
+      continue;
+    }
+    let best = { from: Math.ceil(a - 0.5), to: Math.ceil(a - 0.5) + 1, cost: Infinity };
+    for (const from of choices(a))
+      for (const to of choices(b)) {
+        if (to - from < 1) continue;
+        const cost = Math.abs(to - from - (b - a)) + (Math.abs(from - a) + Math.abs(to - b)) / 2;
+        if (cost < best.cost - 1e-9) best = { from, to, cost };
+      }
+    place(group[0], best.from);
+    place(group[1], best.to);
   }
   return (v) => {
     const i = knots.findIndex(([edge]) => v <= edge);
@@ -92,20 +126,43 @@ function snapAxis(edges: number[], unit: number, origin: number): (v: number) =>
 
 const round = (v: number) => String(Math.round(v * 100) / 100);
 
-/** Moves every point of an absolute M/L/A/Z path (the only commands drawn here). */
+/**
+ * Moves every point of an absolute M/L/A/Z path (the only commands drawn
+ * here). An arc's radii stretch as its endpoints do, so a quarter turn stays a
+ * quarter turn and meets its straight edges without a kink.
+ */
 function mapPath(d: string, fx: (v: number) => number, fy: (v: number) => number): string {
+  let x = 0;
+  let y = 0;
   return d.replace(/([MLA])([^MLAZ]+)/g, (_, cmd: string, args: string) => {
     const n = args.trim().split(/[\s,]+/).map(Number);
-    if (cmd !== "A") return `${cmd}${round(fx(n[0]))} ${round(fy(n[1]))}`;
-    return `A${n[0]} ${n[1]} ${n[2]} ${n[3]} ${n[4]} ${round(fx(n[5]))} ${round(fy(n[6]))}`;
+    if (cmd !== "A") {
+      [x, y] = n;
+      return `${cmd}${round(fx(x))} ${round(fy(y))}`;
+    }
+    const [rx, ry, rotation, large, sweep, ex, ey] = n;
+    const sx = ex === x ? 1 : (fx(ex) - fx(x)) / (ex - x);
+    const sy = ey === y ? 1 : (fy(ey) - fy(y)) / (ey - y);
+    [x, y] = [ex, ey];
+    return `A${round(rx * sx)} ${round(ry * sy)} ${rotation} ${large} ${sweep} ${round(fx(ex))} ${round(fy(ey))}`;
   });
+}
+
+/** A glyph's paths snapped to the pixels of `px` (see markPaths); the master from 64px up. */
+function snapGlyph(paths: string[], edges: { x: EdgeGroups; y: EdgeGroups }, px: number, originX: number, originY: number) {
+  if (px >= 64) return paths;
+  const unit = px / 64;
+  const fx = snapAxis(edges.x, unit, originX);
+  const fy = snapAxis(edges.y, unit, originY);
+  return paths.map((d) => mapPath(d, fx, fy));
 }
 
 /**
  * The k's paths for drawing at a given size. Below 64px its straight edges move
- * to the nearest whole pixel (by at most half a pixel; the diagonals and curves
- * follow), so the favicon and the header mark are crisp instead of grey-edged;
- * at 16px that makes the stem and the arm 3px each. From 64px up, the master.
+ * to whole pixels (by less than a pixel, keeping each stroke's weight; the
+ * diagonals and curves follow), so the favicon and the header mark are crisp
+ * instead of grey-edged; at 16px that makes the stem and the arm 3px each.
+ * From 64px up, the master.
  *
  * @param px the rendered size of the 64-unit grid, in pixels
  * @param originX where the grid's x 0 falls, in pixels from a pixel boundary
@@ -114,17 +171,20 @@ function mapPath(d: string, fx: (v: number) => number, fy: (v: number) => number
  * @param originY the same for y (a mark inset in a tile).
  */
 export function markPaths(px = 64, originX = 0, originY = 0): MarkPaths {
-  if (px >= 64) return { ink: MARK_INK, arm: MARK_ARM };
-  const unit = px / 64;
-  const fx = snapAxis(MARK_X_EDGES, unit, originX);
-  const fy = snapAxis(MARK_Y_EDGES, unit, originY);
-  return { ink: mapPath(MARK_INK, fx, fy), arm: mapPath(MARK_ARM, fx, fy) };
+  const [ink, arm] = snapGlyph([MARK_INK, MARK_ARM], MARK_EDGES, px, originX, originY);
+  return { ink, arm };
+}
+
+/** The Linkto Pages p, snapped the same way: its stem and its cyan bowl. */
+export function pagesMarkPaths(px = 64, originX = 0, originY = 0): { ink: string; bowl: string } {
+  const [ink, bowl] = snapGlyph([PAGES_INK, PAGES_BOWL], PAGES_EDGES, px, originX, originY);
+  return { ink, bowl };
 }
 
 /** The k's left and right edges at a given size, after snapping (see markPaths). */
 export function markEdges(px = 64, originX = 0): { left: number; right: number } {
   if (px >= 64) return { left: MARK_BOX.left, right: MARK_BOX.right };
-  const fx = snapAxis(MARK_X_EDGES, px / 64, originX);
+  const fx = snapAxis(MARK_EDGES.x, px / 64, originX);
   return { left: fx(MARK_BOX.left), right: fx(MARK_BOX.right) };
 }
 
@@ -178,12 +238,20 @@ export function markSvg({
   ].join("");
 }
 
-/** The Linkto Pages p on its 64-unit grid. */
-export function pagesMarkSvg({ colors = MARK_COLORS.color, label = "Linkto Pages" }: { colors?: MarkColors; label?: string | null } = {}) {
+/** The Linkto Pages p on its 64-unit grid; `px` and `darkInk` as for markSvg (the Pages favicon). */
+export function pagesMarkSvg({
+  colors = MARK_COLORS.color,
+  px,
+  label = "Linkto Pages",
+  darkInk,
+}: { colors?: MarkColors; px?: number; label?: string | null; darkInk?: string } = {}) {
+  const p = pagesMarkPaths(px);
+  const style = darkInk ? `<style>@media (prefers-color-scheme:dark){.ink{fill:${darkInk}}}</style>` : "";
   return [
     svgOpen("0 0 64 64", label),
-    `<path fill="${colors.ink}" d="${PAGES_INK}"/>`,
-    `<path fill="${colors.arm}" d="${PAGES_BOWL}"/>`,
+    style,
+    `<path class="ink" fill="${colors.ink}" d="${p.ink}"/>`,
+    `<path fill="${colors.arm}" d="${p.bowl}"/>`,
     `</svg>`,
   ].join("");
 }
@@ -196,18 +264,25 @@ export type AppIconTone = "ink" | "cyan";
 /**
  * App icon on its tile: white k with a cyan arm on ink, or ink k with a white
  * arm on cyan. `product: "pages"` draws the Linkto Pages p (ink tile only).
+ * `px` snaps the glyph to the pixels of a tile that size (the raster favicons).
  */
 export function appIconSvg({
   product = "linkto",
   tone = "ink",
   rounded = true,
+  px,
   label = product === "pages" ? "Linkto Pages" : "Linkto",
-}: { product?: "linkto" | "pages"; tone?: AppIconTone; rounded?: boolean; label?: string | null } = {}): string {
+}: { product?: "linkto" | "pages"; tone?: AppIconTone; rounded?: boolean; px?: number; label?: string | null } = {}): string {
   const tile = tone === "ink" ? BRAND_INK : BRAND_CYAN;
   const ink = tone === "ink" ? "#FFFFFF" : BRAND_INK;
   const arm = tone === "ink" ? BRAND_CYAN : "#FFFFFF";
   const inset = (64 * (1 - APP_ICON.markScale)) / 2;
-  const [inkPath, armPath] = product === "pages" ? [PAGES_INK, PAGES_BOWL] : [MARK_INK, MARK_ARM];
+  // With px, the glyph's grid is markScale × px pixels, starting that many pixels into the tile.
+  const glyphPx = px ? px * APP_ICON.markScale : 64;
+  const glyphInset = px ? (px * (1 - APP_ICON.markScale)) / 2 : 0;
+  const k = markPaths(glyphPx, glyphInset, glyphInset);
+  const p = pagesMarkPaths(glyphPx, glyphInset, glyphInset);
+  const [inkPath, armPath] = product === "pages" ? [p.ink, p.bowl] : [k.ink, k.arm];
   return [
     svgOpen("0 0 64 64", label),
     `<rect width="64" height="64"${rounded ? ` rx="${APP_ICON.radius}"` : ""} fill="${tile}"/>`,

@@ -3,7 +3,7 @@
 //   npx tsx scripts/build-brand-assets.ts
 //
 // public/favicon.svg, public/logo.svg, public/logo.png, public/apple-touch-icon.png,
-// app/favicon.ico (16, 32 and 48px) and public/brand/ (see its README.md).
+// app/icon1.svg, app/favicon.ico (16, 32 and 48px) and public/brand/ (see its README.md).
 // PNGs are drawn with next/og (the renderer behind app/icon.tsx), so nothing
 // else needs installing. Change a drawing in lib/brand-mark.ts, run this, commit.
 
@@ -86,6 +86,19 @@ const BRAND_FILES: [string, string][] = [
   ["pages-app-icon", appIconSvg({ product: "pages" })],
 ];
 
+/**
+ * A favicon .ico: the ink app icon at 16, 32 and 48px, its glyph snapped to each
+ * size's pixels. A raster icon cannot turn white in dark browser chrome as the
+ * SVG does, and the bare ink glyph vanishes on a dark tab bar; the tile reads on both.
+ */
+async function faviconIco(product: "linkto" | "pages"): Promise<Buffer> {
+  const frames = [];
+  for (const size of [16, 32, 48]) {
+    frames.push({ size, data: await png(appIconSvg({ product, px: size }), { width: size, height: size }) });
+  }
+  return ico(frames);
+}
+
 async function main() {
   for (const [name, svg] of BRAND_FILES) {
     write(`public/brand/${name}.svg`, svg + "\n");
@@ -93,13 +106,18 @@ async function main() {
   }
 
   // Browser tab: the k alone, snapped to the 16px grid (crisp at 16 and 32), white in dark browser chrome.
-  // app/icon1.svg is the copy Next links (with a cache-busting hash) beside app/icon.tsx.
+  // app/icon1.svg is the copy Next links (with a cache-busting hash) beside app/icon.tsx;
+  // public/favicon.svg answers tools that ask for /favicon.svg. The .ico is for browsers without SVG.
   const favicon = markSvg({ px: 16, darkInk: "#FFFFFF" }) + "\n";
+  const faviconIcon = await faviconIco("linkto");
   write("public/favicon.svg", favicon);
   write("app/icon1.svg", favicon);
-  const frames = [];
-  for (const size of [16, 32, 48]) frames.push({ size, data: await png(markSvg({ px: size }), { width: size, height: size }) });
-  write("app/favicon.ico", ico(frames));
+  write("app/favicon.ico", faviconIcon);
+  // The same pair for other sites, and the Linkto Pages one (pages.linkto.in).
+  write("public/brand/linkto-favicon.svg", favicon);
+  write("public/brand/linkto-favicon.ico", faviconIcon);
+  write("public/brand/pages-favicon.svg", pagesMarkSvg({ px: 16, darkInk: "#FFFFFF" }) + "\n");
+  write("public/brand/pages-favicon.ico", await faviconIco("pages"));
 
   // The app icon for anything that asks for "the logo" (web manifest, link previews of /logo.png).
   write("public/logo.svg", appIconSvg() + "\n");
