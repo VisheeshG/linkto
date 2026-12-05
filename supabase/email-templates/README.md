@@ -28,8 +28,16 @@ run it, and paste the changed files into Supabase. Don't edit the HTML by hand.
 Notes
 - Every link template uses `{{ .ConfirmationURL }}`, so it works with both the
   PKCE flow and the implicit flow. Reauthentication shows a code (`{{ .Token }}`).
-- The logo loads from `https://www.linkto.in/apple-icon` (app/apple-icon.tsx), so it needs the
-  Linkto site to be live. If it doesn't load, the emails still read fine.
+- The logo loads from the Linkto site, so it needs the site to be live; if it
+  doesn't load, the emails still read fine. Linkto: `https://www.linkto.in/brand/linkto-app-icon.png`;
+  Pages: `https://www.linkto.in/brand/pages-app-icon.png` (both from public/brand, with the logo's 14/64
+  corners drawn in, so they match in clients that ignore border-radius).
+- After the "Hinge" logo change deploys, paste the templates again: **the
+  Pages templates into the Pages project** (they now show the Linkto Pages app
+  icon instead of the Linkto one), and the Linkto templates into the Linkto
+  project (the header band is now flat cyan instead of the old logo's
+  gradient, and the icon loads from public/brand). Deploy the site first, or
+  the icon URLs will 404 in the emails.
 - The 7 "Security" templates are notifications. Each has its own on/off switch
   in Supabase. Turn on "Password changed" and "Email address changed"; turn on
   the others only if the app uses phone numbers, linked sign-in methods or

@@ -33,7 +33,7 @@ export function MarketingHeader({ current }: { current?: MarketingNavId }) {
         <div className={cn(marketingContainer, "flex h-16 items-center gap-4")}>
           {/* A flex box, not an inline one: no line box under the logo, so it centres with the links. */}
           <Link href="/" aria-label="Linkto home" className="flex rounded-lg">
-            <Logo wordmarkClassName="text-slate-900" />
+            <Logo />
           </Link>
           <nav aria-label="Main" className="ml-6 hidden md:block">
             <ul className="flex items-center gap-1">

@@ -1,3 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" role="img" aria-label="Linkto">
-  <image width="512" height="512" preserveAspectRatio="xMidYMid meet" xlink:href="/logo.png" href="/logo.png" />
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Linkto"><title>Linkto</title><rect width="64" height="64" rx="14" fill="#0B1220"/><g transform="translate(11.52 11.52) scale(0.64)"><path fill="#FFFFFF" d="M10 6L20.8 6L20.8 58L10 58ZM25.7 32.66L52.58 58L37.42 58L21.44 42.94Z"/><path fill="#16B8D4" d="M20.8 31.69L22.31 28.04A11.4 11.4 0 0 1 32.84 21L54 21L54 30.8L32.84 30.8A1.6 1.6 0 0 0 31.37 31.79L20.8 57.31Z"/></g></svg>

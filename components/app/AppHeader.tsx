@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { BookOpen, ChevronLeft, LayoutDashboard, LogOut, Search, Settings, Target } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
-import { LogoMark } from "@/components/BrandLogo";
+import { Logo } from "@/components/BrandLogo";
 import { Avatar, DropdownMenu, Kbd, cn } from "@/components/ui";
 import { CommandPalette } from "./CommandPalette";
 
@@ -50,20 +50,9 @@ export function AppHeader({ crumbs = [] }: { crumbs?: Crumb[] }) {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md print-hidden">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 lg:px-8">
-        <Link
-          href="/dashboard"
-          className="flex shrink-0 items-center gap-2 rounded-lg"
-          aria-label="Linkto dashboard"
-        >
-          <LogoMark size={28} />
-          <span
-            className={cn(
-              "text-[17px] font-semibold tracking-tight text-slate-900",
-              crumbs.length > 0 ? "hidden lg:inline" : "hidden sm:inline"
-            )}
-          >
-            Linkto
-          </span>
+        {/* With the wordmark hidden, the k is 19px wide: the ::after square keeps a 28px target without widening the link. */}
+        <Link href="/dashboard" className="relative flex shrink-0 items-center rounded-lg after:absolute after:inset-y-0 after:left-1/2 after:w-7 after:-translate-x-1/2 after:content-['']" aria-label="Linkto dashboard">
+          <Logo wordmarkClassName={crumbs.length > 0 ? "hidden lg:block" : "hidden sm:block"} />
         </Link>
 
         {crumbs.length > 0 && (

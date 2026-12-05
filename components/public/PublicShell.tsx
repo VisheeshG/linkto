@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Printer } from "lucide-react";
-import { LogoMark } from "@/components/BrandLogo";
+import { Logo } from "@/components/BrandLogo";
 import { Button, cn } from "@/components/ui";
 import { siteConfig } from "@/lib/site-config";
 
@@ -42,13 +42,10 @@ export function PublicShell({
         <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4 lg:px-8 print:h-10 print:px-0">
           <a
             href={siteConfig.url}
-            className="flex items-center gap-2 rounded-md text-slate-900"
+            className="flex items-center rounded-md"
             aria-label={`${siteConfig.name} home`}
           >
-            <LogoMark size={26} />
-            <span className="text-[15px] font-semibold tracking-tight" aria-hidden>
-              {siteConfig.name}
-            </span>
+            <Logo />
           </a>
           <span aria-hidden className="h-5 w-px bg-slate-200" />
           <span className="text-sm text-slate-600">Shared report</span>
