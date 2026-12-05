@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { EXAMPLE_TOTALS } from "@/components/landing/landing-data";
 import { formatNumber } from "@/lib/format";
-import { logoMarkDataUrl } from "@/lib/favicon-image";
+import { lockupSvg, svgDataUrl } from "@/lib/brand-mark";
 import { siteConfig } from "@/lib/site-config";
 
 export const alt = "Linkto: see which creators drive signups and sales";
@@ -53,7 +53,7 @@ export default async function OpenGraphImage() {
     readFile(join(FONTS, "geist-sans/Geist-SemiBold.ttf")),
     readFile(join(FONTS, "geist-mono/GeistMono-Regular.ttf")),
   ]);
-  const logo = logoMarkDataUrl({ radius: 7 });
+  const logo = svgDataUrl(lockupSvg({ label: null }));
   return new ImageResponse(
     (
       <div
@@ -75,12 +75,8 @@ export default async function OpenGraphImage() {
 
         <div style={{ display: "flex", flexDirection: "column", padding: "56px 72px 0" }}>
           <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-            <div style={{ display: "flex", alignItems: "center" }}>
-              <img src={logo} width={48} height={48} alt="" style={{ borderRadius: 10 }} />
-              <div style={{ display: "flex", marginLeft: 14, fontSize: 30, fontWeight: 600, letterSpacing: -0.5 }}>
-                {siteConfig.name}
-              </div>
-            </div>
+            {/* The header lockup (k + wordmark), cropped to the drawing: 671.85 × 147.47 units. */}
+            <img src={logo} width={164} height={36} alt={siteConfig.name} />
             {/* Every part carries the same 3px underline box, so the baselines line up. */}
             <div style={{ display: "flex", fontFamily: "Geist Mono", fontSize: 24 }}>
               {LINK.map((part) => (

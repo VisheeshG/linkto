@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { RefreshCw } from "lucide-react";
-import { LogoMark } from "@/components/BrandLogo";
+import { Logo } from "@/components/BrandLogo";
 import { Avatar } from "@/components/ui/Avatar";
 import { cn } from "@/components/ui/cn";
 import { buttonClasses } from "@/components/ui/button-classes";
@@ -84,9 +84,8 @@ function ReportPreview() {
   return (
     <div className="relative col-start-1 row-span-2 row-start-1 grid select-none grid-rows-subgrid rounded-t-2xl border-x border-t border-slate-900/10 bg-white">
       <div className="flex items-center gap-2 border-b border-slate-200/80 px-5 py-3">
-        <LogoMark size={20} />
-        <span className="text-13 font-semibold text-slate-900">Linkto</span>
-        <span className="border-l border-slate-200 pl-2 text-13 text-slate-500">Shared report</span>
+        <Logo size={20} />
+        <span className="ml-1 border-l border-slate-200 pl-3 text-13 text-slate-500">Shared report</span>
       </div>
       <div className="px-5 pb-6 pt-5 sm:px-6">
         <p className="text-xl font-semibold tracking-tight text-slate-900">Diwali sale</p>

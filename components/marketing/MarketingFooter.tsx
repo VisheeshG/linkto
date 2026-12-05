@@ -44,7 +44,7 @@ export function MarketingFooter() {
         <div className="grid gap-y-10 lg:grid-cols-2 lg:gap-x-16">
           <div className="max-w-xs">
             <Link href="/" aria-label="Linkto home" className="inline-flex rounded-lg">
-              <Logo wordmarkClassName="text-slate-900" />
+              <Logo />
             </Link>
             <p className="mt-4 text-sm leading-6">Branded creator links, tracked from the click to the purchase.</p>
           </div>

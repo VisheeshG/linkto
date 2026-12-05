@@ -9,7 +9,7 @@ import {
   Search,
   Share2,
 } from "lucide-react";
-import { LogoMark } from "@/components/BrandLogo";
+import { Logo } from "@/components/BrandLogo";
 import { Avatar } from "@/components/ui/Avatar";
 import { Sparkline } from "@/components/ui/Sparkline";
 import { cn } from "@/components/ui/cn";
@@ -35,8 +35,7 @@ function Control({ className, children }: { className?: string; children: React.
 function AppBar() {
   return (
     <div className="flex h-12 items-center gap-2 border-b border-slate-200/80 bg-white px-3 @3xl:h-14 @3xl:px-6">
-      <LogoMark size={24} />
-      <span className="hidden text-[15px] font-semibold tracking-tight text-slate-900 @5xl:inline">Linkto</span>
+      <Logo size={24} wordmarkClassName="hidden @5xl:block" />
       <ol className="hidden min-w-0 items-center text-13 @xl:flex">
         {["Dashboard", "Acme"].map((crumb) => (
           <li key={crumb} className="flex items-center text-slate-500">

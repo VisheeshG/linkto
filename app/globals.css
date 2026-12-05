@@ -3,7 +3,7 @@
 /*
  * Design tokens (see docs/design-system.md).
  *
- * - primary:  Linkto cyan, taken from the logo's gradient. Used for links,
+ * - primary:  Linkto cyan, the logo's cyan family. Used for links,
  *             selection, focus and data. 600 carries white text at 4.5:1.
  * - ink:      slate-900 is the action color (primary buttons, active tabs).
  * - semantic: success / warning / danger map onto Tailwind's emerald / amber /
@@ -12,6 +12,8 @@
  * - brand-field: the logo's bright cyan, as one flat field. Public pages
  *             only, behind the product pictures and as the sign-in panel.
  *             Text on it is always dark: ink is 7.5:1, white only 2.4:1.
+ * - brand-ink: the logo's ink (components/BrandLogo). The logo only; text and
+ *             buttons stay slate-900.
  */
 @theme {
   --color-primary-50: #f0fbfe;
@@ -28,6 +30,8 @@
 
   /* Between primary-400 and primary-500. Never a gradient, glow or texture. */
   --color-brand-field: #16b8d4;
+  /* The logo's ink (lib/brand-mark.ts), for the logo alone. */
+  --color-brand-ink: #0b1220;
 
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
     "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif,

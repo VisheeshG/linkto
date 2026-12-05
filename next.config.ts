@@ -1,6 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [
+      // The old logo's social card lived here; links to it now get the current card
+      // (otherwise the [projectSlug] page would answer this path with HTML).
+      { source: "/og-image.png", destination: "/opengraph-image", permanent: true },
+    ];
+  },
   async headers() {
     return [
       {

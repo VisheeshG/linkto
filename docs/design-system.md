@@ -42,10 +42,12 @@ spent on data and status, not decoration.
 | Brand field | `brand-field` `#16b8d4`, the logo's bright cyan (between `primary-400` and `primary-500`); `bg-brand-field`, and `bleed-brand-field` to run it out to both page edges from inside the container | Public pages only, as a flat field behind the product pictures and as the sign-in panel (see Marketing pages). Text on it is dark: `slate-900` 7.5:1, `slate-800` 6.2:1; white is only 2.4:1, never |
 | Surface | white, `border-slate-200`, `shadow-card`, `rounded-xl` | Every card (`Card` / `cardClasses`) |
 | Text | `slate-900` titles and values, `slate-700` body, `slate-600` secondary on tints, `slate-500` meta on white or `slate-50` | Never lighter than `slate-500` for text (4.5:1) |
-| Brand gradient | Blue → cyan → green, drawn inside the logo mark only (`BrandLogo`, the favicon, the redirect pages) | Never a background, a text fill or a UI color |
+| Brand ink | `brand-ink` `#0b1220`, the logo's ink | The logo only (see Logo); text and buttons stay `slate-900` |
 | Theme | Light only, public pages included. `slate-950` `#020617` is only the browser `theme-color` in dark mode and the manifest color | |
 | Font | Geist Sans, Geist Mono (`font-mono`) for URLs, codes and keys | |
 | Elevation | `shadow-xs` controls, `shadow-card` cards, `shadow-pop` menus and popovers, `shadow-dialog` dialogs; marketing only: `shadow-showcase-field` under the home page's product pictures where they sit on the cyan field, drawn in the cyan's own dark (`primary-950`), never over the canvas, which it tints | No other shadows |
+
+The brand has no gradient: the old logo's blue-to-green one is retired, emails included.
 
 Chart colors were checked with the dataviz palette validator (color-blind
 separation, lightness band, contrast). Do not add hues; if a chart needs a
@@ -87,6 +89,57 @@ Motion is 150–250ms with `ease-out-quint`; menus and popovers use
 `animate-pop-in`. `prefers-reduced-motion` disables animation. Print styles hide `.print-hidden` (and every dialog, popover and tooltip) and
 keep `.print-avoid-break` blocks together. Controls that only make sense on
 screen (Chart / Table, "Fit to data", "View all", search) carry `print-hidden`.
+
+## Logo
+
+The logo is "Hinge": one stroke serves two letters. The arm of the k rises,
+turns flat and becomes the crossbar of the t, so "link" runs into "to". The
+drawings live in `lib/brand-mark.ts`, the one source for the page logo, the
+icons, the social card, the redirect pages and `public/brand/` (whose
+`README.md` lists every file; `npx tsx scripts/build-brand-assets.ts` rewrites
+them). Never redraw it, retype the wordmark in a font, or copy its paths
+elsewhere.
+
+- **Mark.** The k on a 64-unit grid: stem and leg in ink, the arm in cyan. The
+  grid around the k (10 units each side, 6 above and below) is padding for
+  icons and favicons; clear space is the rule below.
+- **Wordmark.** Custom lowercase "linkto", the k's arm running into the t's
+  crossbar in cyan. Its accessible name is "Linkto"; in running text the name
+  stays "Linkto", capital L.
+- **Lockup** (`Logo`). The k, then the wordmark: the k as tall as the l, 31.76
+  grid units between them, cropped so the k's stem sits on the left axis. In
+  the headers (`MarketingHeader`, `AuthLayout`, `AppHeader`, `PublicShell`) and
+  the footer at its default 28px box (the k 22px tall); the signed-in header
+  shows the k alone on phones (`wordmarkClassName`). Below 64px the wordmark's
+  baseline sits on a whole pixel, like the k's foot.
+- **App icon** (`LogoMark variant="tile"`). White k, cyan arm, on an ink
+  square with 14/64 corners, the k at 64% of the tile. A second icon puts an
+  ink k with a white arm on cyan, for dark UIs. iOS and Android round their own
+  corners (`app/apple-icon.tsx` is square, and the web manifest's maskable icon
+  is the square, full-bleed `public/brand/linkto-app-icon-maskable.png`).
+- **Browser tab.** The bare k, its straight edges snapped to the 16px grid
+  (`markPaths` moves each by less than a pixel and keeps each stroke's weight),
+  so the stem and arm are solid 3px lines. `app/icon1.svg` turns it white in
+  dark browser chrome. A raster icon cannot, and the ink k vanishes on a dark
+  tab bar, so the raster copies are the ink app icon, its k snapped too:
+  `app/icon.tsx` (32px, for browsers without SVG icons, such as Safari) and
+  `app/favicon.ico` (16, 32, 48). `LogoMark` and `Logo` snap the same way at
+  whatever size they draw. The Linkto Pages pair is `public/brand/pages-favicon.*`.
+- **Colour.** Ink `#0B1220` (`brand-ink`) and cyan `#16B8D4` (`brand-field`),
+  nothing else. On dark grounds the ink turns white and the cyan stays (in
+  React, set `text-white` on `LogoMark variant="plain"` or `Logo`). One-colour
+  versions are all ink or all white, arm included. On the cyan field never
+  place the colour k, wordmark or lockup directly (the arm vanishes); use an
+  app icon (ink or cyan tile) or the all-ink one-colour version.
+- **Clear space.** At least half the logo's height on every side.
+- **Minimum sizes.** The k 16px; the lockup with the k 16px tall (`Logo
+  size={20}`, as in the comparison table and the closing report); the wordmark
+  16px tall; the app icon 32px (below that, the bare k), except the raster
+  favicons, which keep the tile down to 16px so they show on dark tab bars.
+- **Linkto Pages.** The same cyan stroke leaves the stem and closes into the
+  bowl of a p. Lockup: the p, the wordmark, then "Pages" in Geist Medium
+  (`#5B6472`, `#B6B8BC` on ink). Its app icon is a white stem and cyan bowl on
+  ink. Files in `public/brand/pages-*`; pages.linkto.in uses them.
 
 ## Components (`components/ui`)
 
@@ -165,7 +218,9 @@ Every chart has a text or table view, values on hover and focus, and
   `layout.ts`) is the shared width and gutters (`max-w-6xl`). Public pages pad
   scrolling by the sticky header (`scroll-padding-top` on
   `html:has([data-marketing-header])`), so sections need no `scroll-mt`.
-- `components/BrandLogo`: `LogoMark` (vector, `tile` or `plain`) and `Logo`.
+- `components/BrandLogo`: `Logo` (the header lockup: k + wordmark, accessible
+  name "Linkto") and `LogoMark` (`tile`, the app icon, or `plain`, the k in the
+  current text colour). See Logo.
 
 ## Marketing pages
 
@@ -228,7 +283,7 @@ the app's tokens and components, so the page and the product look like one thing
   `lg:grid-cols-2 gap-x-16`. Three-column rows in one section share their
   columns and gutter.
 - **The product is the picture.** Visuals are drawn with the app's own pieces
-  (`LogoMark`, `Avatar`, `Sparkline`, `FunnelChart`, the KPI row, the chart's
+  (`Logo`, `Avatar`, `Sparkline`, `FunnelChart`, the KPI row, the chart's
   hover state and tooltip, toggles), never a fake browser window. The hero's
   campaign page lays itself out with container queries, so phones see the app's
   phone layout. Visuals are `aria-hidden`; a caption or the text beside them

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { SearchX } from "lucide-react";
 import { AppHeader, type Crumb } from "./AppHeader";
 import { EmptyState, LoadingBlock, Skeleton, buttonClasses, cardClasses, cn } from "@/components/ui";
-import { LogoMark } from "@/components/BrandLogo";
+import { Logo } from "@/components/BrandLogo";
 import { useAuth } from "@/contexts/AuthContext";
 
 /** Width and gutters shared by every signed-in page. */
@@ -36,9 +36,8 @@ function HeaderSkeleton() {
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/85 backdrop-blur-md print-hidden">
       <div className="mx-auto flex h-14 max-w-7xl items-center gap-2 px-4 lg:px-8">
-        <Link href="/dashboard" className="flex shrink-0 items-center gap-2 rounded-lg" aria-label="Linkto dashboard">
-          <LogoMark size={28} />
-          <span className="hidden text-[17px] font-semibold tracking-tight text-slate-900 sm:inline">Linkto</span>
+        <Link href="/dashboard" className="relative flex shrink-0 items-center rounded-lg after:absolute after:inset-y-0 after:left-1/2 after:w-7 after:-translate-x-1/2 after:content-['']" aria-label="Linkto dashboard">
+          <Logo wordmarkClassName="hidden sm:block" />
         </Link>
         <div className="ml-auto flex items-center gap-2">
           <Skeleton className="hidden h-5 w-20 md:block" />

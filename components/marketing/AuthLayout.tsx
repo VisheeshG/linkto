@@ -38,7 +38,7 @@ export function AuthLayout({ children, panelOnPhones = true }: { children: React
       <div className="px-4 pt-5 sm:px-8 lg:px-12">
         <div className="flex h-10 items-center">
           <Link href="/" aria-label="Linkto home" className="flex rounded-lg">
-            <Logo wordmarkClassName="text-slate-900" />
+            <Logo />
           </Link>
         </div>
       </div>
