@@ -92,6 +92,9 @@ const BRAND_FILES: [string, string][] = [
   ["pages-lockup-reversed", lockupSvg({ product: "pages", tone: "reversed" })],
   ["pages-lockup-mono", lockupSvg({ product: "pages", tone: "mono" })],
   ["pages-lockup-mono-white", lockupSvg({ product: "pages", tone: "monoWhite" })],
+  // "linkto Pages" without the p: pages.linkto.in's header (the tab shows the mark).
+  ["pages-wordmark", lockupSvg({ product: "pages", mark: false })],
+  ["pages-wordmark-reversed", lockupSvg({ product: "pages", tone: "reversed", mark: false })],
   ["pages-app-icon", appIconSvg({ product: "pages" })],
 ];
 

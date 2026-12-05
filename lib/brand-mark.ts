@@ -19,7 +19,9 @@ export const PAGES_GREY_ON_INK = "#B6B8BC";
 /* ---------------------------------------------------------------- drawings */
 
 /** The k on a 64-unit grid: stem and leg (ink), then the arm (cyan). */
-const MARK_INK = "M10 6L20.8 6L20.8 58L10 58ZM25.7 32.66L52.58 58L37.42 58L21.44 42.94Z";
+const MARK_STEM = "M10 6L20.8 6L20.8 58L10 58Z";
+const MARK_LEG = "M25.7 32.66L52.58 58L37.42 58L21.44 42.94Z";
+const MARK_INK = MARK_STEM + MARK_LEG;
 const MARK_ARM =
   "M20.8 31.69L22.31 28.04A11.4 11.4 0 0 1 32.84 21L54 21L54 30.8L32.84 30.8A1.6 1.6 0 0 0 31.37 31.79L20.8 57.31Z";
 /** The k's own box inside the grid. The grid around it is padding for icons, not the clear space (see the docs). */
@@ -308,6 +310,8 @@ export const WORDMARK_COLORS = {
 export const WORDMARK_PATHS = { ink: WORD_INK, ligature: WORD_LIGATURE } as const;
 /** The mark's master paths, for drawing inline at large sizes. */
 export const MARK_PATHS: MarkPaths = { ink: MARK_INK, arm: MARK_ARM };
+/** The k in its three strokes, for the loading animation (components/LogoLoader), which draws them one by one. */
+export const MARK_STROKES = { stem: MARK_STEM, leg: MARK_LEG, arm: MARK_ARM } as const;
 
 /** The wordmark alone, cropped to its letters (x 0–457, the l's top to the o's foot). */
 export function wordmarkSvg({ colors = WORDMARK_COLORS.color, label = "Linkto" }: { colors?: WordmarkColors; label?: string | null } = {}) {
@@ -330,18 +334,26 @@ export function lockupSvg({
   product = "linkto",
   tone = "color",
   label = product === "pages" ? "Linkto Pages" : "Linkto",
-}: { product?: "linkto" | "pages"; tone?: "color" | "reversed" | "mono" | "monoWhite"; label?: string | null } = {}) {
+  mark = true,
+}: {
+  product?: "linkto" | "pages";
+  tone?: "color" | "reversed" | "mono" | "monoWhite";
+  label?: string | null;
+  /** false: the words alone ("linkto Pages" without the p), as pages.linkto.in's header shows them. */
+  mark?: boolean;
+} = {}) {
   const ink = tone === "color" || tone === "mono" ? BRAND_INK : "#FFFFFF";
   const cyan = tone === "mono" || tone === "monoWhite" ? ink : BRAND_CYAN;
   const grey = { color: PAGES_GREY, reversed: PAGES_GREY_ON_INK, mono: ink, monoWhite: ink }[tone];
   const markX = -(LOCKUP_GAP + MARK_BOX.right) * LOCKUP_SCALE;
   const [markInk, markArm, box] =
     product === "pages" ? [PAGES_INK, PAGES_BOWL, { left: 10.8, top: 9.5 }] : [MARK_INK, MARK_ARM, MARK_BOX];
-  const left = markX + box.left * LOCKUP_SCALE;
-  const top = Math.min(17, LOCKUP_TOP + box.top * LOCKUP_SCALE);
+  const left = mark ? markX + box.left * LOCKUP_SCALE : 0;
+  const top = mark ? Math.min(17, LOCKUP_TOP + box.top * LOCKUP_SCALE) : 17;
   // Pages: the s's right side and the g's descender; Linkto: the o, and the k's foot.
   const right = product === "pages" ? 943.07 + 495 * PAGES_GLYPH_SCALE : WORD_WIDTH;
-  const bottom = product === "pages" ? 160 + 162 * PAGES_GLYPH_SCALE : LOCKUP_TOP + MARK_BOX.bottom * LOCKUP_SCALE;
+  const bottom =
+    product === "pages" ? 160 + 162 * PAGES_GLYPH_SCALE : mark ? LOCKUP_TOP + MARK_BOX.bottom * LOCKUP_SCALE : 162.2;
   const viewBox = [left, top, right - left, bottom - top].map(round).join(" ");
   const pages =
     product === "pages"
@@ -351,8 +363,10 @@ export function lockupSvg({
       : "";
   return [
     svgOpen(viewBox, label),
-    `<g transform="translate(${round(markX)} ${LOCKUP_TOP}) scale(${LOCKUP_SCALE})">`,
-    `<path fill="${ink}" d="${markInk}"/><path fill="${cyan}" d="${markArm}"/></g>`,
+    mark
+      ? `<g transform="translate(${round(markX)} ${LOCKUP_TOP}) scale(${LOCKUP_SCALE})">` +
+        `<path fill="${ink}" d="${markInk}"/><path fill="${cyan}" d="${markArm}"/></g>`
+      : "",
     `<path fill="${ink}" d="${WORD_INK}"/><path fill="${cyan}" d="${WORD_LIGATURE}"/>`,
     pages,
     `</svg>`,

@@ -35,7 +35,7 @@ function Control({ className, children }: { className?: string; children: React.
 function AppBar() {
   return (
     <div className="flex h-12 items-center gap-2 border-b border-slate-200/80 bg-white px-3 @3xl:h-14 @3xl:px-6">
-      <Logo size={24} wordmarkClassName="hidden @5xl:block" />
+      <Logo size={24} />
       <ol className="hidden min-w-0 items-center text-13 @xl:flex">
         {["Dashboard", "Acme"].map((crumb) => (
           <li key={crumb} className="flex items-center text-slate-500">

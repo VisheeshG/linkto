@@ -240,6 +240,82 @@ dialog.ui-dialog[open] {
   }
 }
 
+/* The loading k (components/LogoLoader): the stem rises, the cyan arm opens out
+   from it on its hinge, the leg kicks down, then the k fades and draws again.
+   Each stroke turns about its joint with the stem. At rest (no animation, as
+   with reduced motion) the k is simply drawn. */
+.logo-loader {
+  overflow: visible;
+  animation: logo-loader-fade 1.9s ease-in-out infinite;
+}
+.logo-loader path {
+  transform-box: fill-box;
+}
+.logo-loader-stem {
+  transform-origin: 50% 100%;
+  animation: logo-loader-stem 1.9s cubic-bezier(0.3, 0.7, 0.2, 1) infinite;
+}
+.logo-loader-arm {
+  transform-origin: 0% 100%;
+  animation: logo-loader-arm 1.9s cubic-bezier(0.3, 0.7, 0.2, 1) infinite;
+}
+.logo-loader-leg {
+  transform-origin: 0% 0%;
+  animation: logo-loader-leg 1.9s cubic-bezier(0.3, 0.7, 0.2, 1) infinite;
+}
+@keyframes logo-loader-stem {
+  0% {
+    transform: scaleY(0);
+  }
+  22%,
+  100% {
+    transform: scaleY(1);
+  }
+}
+@keyframes logo-loader-arm {
+  0%,
+  14% {
+    opacity: 0;
+    transform: rotate(-58deg) scale(0.55);
+  }
+  24% {
+    opacity: 1;
+  }
+  44% {
+    transform: rotate(4deg) scale(1);
+  }
+  52%,
+  100% {
+    opacity: 1;
+    transform: rotate(0) scale(1);
+  }
+}
+@keyframes logo-loader-leg {
+  0%,
+  36% {
+    opacity: 0;
+    transform: scale(0);
+  }
+  44% {
+    opacity: 1;
+  }
+  58%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes logo-loader-fade {
+  0%,
+  80% {
+    opacity: 1;
+  }
+  94%,
+  100% {
+    opacity: 0;
+  }
+}
+
 /* Loading placeholder with a slow sheen instead of a pulse. */
 .ui-skeleton {
   background-color: #e9eef4;
