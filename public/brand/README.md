@@ -18,17 +18,25 @@ except the app icons, which carry their tile. The favicons are an SVG and an
 | `linkto-wordmark` | "linkto" alone, cyan ligature | Where the k already appears nearby, or space is wide and short |
 | `linkto-wordmark-reversed` | White letters, cyan ligature | Wordmark on dark grounds |
 | `linkto-wordmark-mono` | All ink | One-colour printing, embossing, single-colour contexts |
+| `linkto-wordmark-mono-white` | All white | One-colour work on dark grounds |
+| `linkto-lockup-mono` | All ink, arm included | One-colour printing; on the cyan field |
+| `linkto-lockup-mono-white` | All white, arm included | One-colour work on dark grounds |
 | `linkto-mark` | The k: ink stem and leg, cyan arm | Avatars and large square spaces on light grounds (for favicons use `linkto-favicon.*`) |
 | `linkto-mark-reversed` | White k, cyan arm | The k on dark grounds |
 | `linkto-mark-mono` | All ink | One-colour use |
+| `linkto-mark-mono-white` | All white (the founder's sheet calls this "reversed") | One-colour use on dark grounds |
 | `linkto-favicon.svg` / `.ico` | The k snapped to whole pixels at 16 px; the SVG turns white in dark browser chrome; the .ico is the ink app icon at 16, 32 and 48 px (a raster icon cannot turn white, and the ink k vanishes on dark tab bars) | Browser tab icons |
 | `linkto-app-icon` | White k with cyan arm on an ink rounded square | App and profile icons, integrations, Slack/Supabase/Stripe logos |
 | `linkto-app-icon-cyan` | Ink k with white arm on a cyan rounded square | Second app icon where ink would disappear (dark UIs) |
+| `linkto-app-icon-maskable` | The ink tile, square and full-bleed | Web manifest "maskable" icon (Android crops it to its own shape) |
 | `pages-lockup` | p mark + "linkto" + "Pages" (Geist Medium, outlined) | Linkto Pages headers on light grounds |
 | `pages-lockup-reversed` | White p stem and letters, cyan bowl, light grey "Pages" | Linkto Pages headers on dark grounds |
+| `pages-lockup-mono` | All ink, "Pages" included | One-colour printing; on the cyan field |
+| `pages-lockup-mono-white` | All white | One-colour work on dark grounds |
 | `pages-mark` | The p: ink stem, cyan bowl | Avatars and large square spaces on light grounds (for favicons use `pages-favicon.*`) |
 | `pages-mark-reversed` | White stem, cyan bowl | The p on dark grounds |
 | `pages-mark-mono` | All ink | One-colour use |
+| `pages-mark-mono-white` | All white | One-colour use on dark grounds |
 | `pages-favicon.svg` / `.ico` | The p snapped to whole pixels at 16 px, as `linkto-favicon` | Linkto Pages browser tab icons |
 | `pages-app-icon` | White stem, cyan bowl on an ink rounded square | Linkto Pages app icon; the Pages auth emails show it |
 

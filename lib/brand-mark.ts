@@ -197,7 +197,10 @@ const svgOpen = (viewBox: string, label: string | null) =>
 
 export type MarkColors = { ink: string; arm: string };
 
-/** Colour (ink k, cyan arm), reversed (white k, cyan arm, for dark grounds) or one colour. */
+/**
+ * Colour (ink k, cyan arm), reversed (white k, cyan arm, for dark grounds), or
+ * one colour: all ink, or all white (the sheet's "REVERSED" tile).
+ */
 export const MARK_COLORS = {
   color: { ink: BRAND_INK, arm: BRAND_CYAN },
   reversed: { ink: "#FFFFFF", arm: BRAND_CYAN },
@@ -298,13 +301,13 @@ export const WORDMARK_COLORS = {
   color: { ink: BRAND_INK, ligature: BRAND_CYAN },
   reversed: { ink: "#FFFFFF", ligature: BRAND_CYAN },
   mono: { ink: BRAND_INK, ligature: BRAND_INK },
+  monoWhite: { ink: "#FFFFFF", ligature: "#FFFFFF" },
 } satisfies Record<string, WordmarkColors>;
 
 /** The wordmark's two paths, for drawing inline (React, next/og). */
 export const WORDMARK_PATHS = { ink: WORD_INK, ligature: WORD_LIGATURE } as const;
 /** The mark's master paths, for drawing inline at large sizes. */
 export const MARK_PATHS: MarkPaths = { ink: MARK_INK, arm: MARK_ARM };
-export const PAGES_MARK_PATHS = { ink: PAGES_INK, bowl: PAGES_BOWL } as const;
 
 /** The wordmark alone, cropped to its letters (x 0–457, the l's top to the o's foot). */
 export function wordmarkSvg({ colors = WORDMARK_COLORS.color, label = "Linkto" }: { colors?: WordmarkColors; label?: string | null } = {}) {
@@ -319,15 +322,18 @@ export function wordmarkSvg({ colors = WORDMARK_COLORS.color, label = "Linkto" }
 /**
  * Header lockup: the mark, then the wordmark; Linkto Pages adds "Pages" in
  * Geist Medium. Cropped to the drawing (the k's stem on the left edge; for
- * Pages, the g's descender at the bottom). `tone: "reversed"` is for dark grounds.
+ * Pages, the g's descender at the bottom). `tone: "reversed"` is for dark
+ * grounds; "mono" and "monoWhite" draw everything, arm and "Pages" included,
+ * in ink or in white.
  */
 export function lockupSvg({
   product = "linkto",
   tone = "color",
   label = product === "pages" ? "Linkto Pages" : "Linkto",
-}: { product?: "linkto" | "pages"; tone?: "color" | "reversed"; label?: string | null } = {}) {
-  const ink = tone === "color" ? BRAND_INK : "#FFFFFF";
-  const grey = tone === "color" ? PAGES_GREY : PAGES_GREY_ON_INK;
+}: { product?: "linkto" | "pages"; tone?: "color" | "reversed" | "mono" | "monoWhite"; label?: string | null } = {}) {
+  const ink = tone === "color" || tone === "mono" ? BRAND_INK : "#FFFFFF";
+  const cyan = tone === "mono" || tone === "monoWhite" ? ink : BRAND_CYAN;
+  const grey = { color: PAGES_GREY, reversed: PAGES_GREY_ON_INK, mono: ink, monoWhite: ink }[tone];
   const markX = -(LOCKUP_GAP + MARK_BOX.right) * LOCKUP_SCALE;
   const [markInk, markArm, box] =
     product === "pages" ? [PAGES_INK, PAGES_BOWL, { left: 10.8, top: 9.5 }] : [MARK_INK, MARK_ARM, MARK_BOX];
@@ -346,8 +352,8 @@ export function lockupSvg({
   return [
     svgOpen(viewBox, label),
     `<g transform="translate(${round(markX)} ${LOCKUP_TOP}) scale(${LOCKUP_SCALE})">`,
-    `<path fill="${ink}" d="${markInk}"/><path fill="${BRAND_CYAN}" d="${markArm}"/></g>`,
-    `<path fill="${ink}" d="${WORD_INK}"/><path fill="${BRAND_CYAN}" d="${WORD_LIGATURE}"/>`,
+    `<path fill="${ink}" d="${markInk}"/><path fill="${cyan}" d="${markArm}"/></g>`,
+    `<path fill="${ink}" d="${WORD_INK}"/><path fill="${cyan}" d="${WORD_LIGATURE}"/>`,
     pages,
     `</svg>`,
   ].join("");

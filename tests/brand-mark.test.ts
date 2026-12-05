@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   APP_ICON,
+  BRAND_CYAN,
   MARK_PATHS,
   appIconSvg,
   lockupSvg,
@@ -96,6 +97,14 @@ describe("pagesMarkPaths", () => {
 });
 
 describe("lockupSvg", () => {
+  it.each(["mono", "monoWhite"] as const)("draws the %s lockup in one colour, arm included", (tone) => {
+    for (const product of ["linkto", "pages"] as const) {
+      const fills = new Set([...lockupSvg({ product, tone }).matchAll(/fill="([^"]+)"/g)].map((m) => m[1]));
+      expect(fills.size).toBe(1);
+      expect(fills.has(BRAND_CYAN)).toBe(false);
+    }
+  });
+
   it("crops the Linkto Pages lockup below the g's descender", () => {
     const [, y, , h] = /viewBox="([^"]+)"/.exec(lockupSvg({ product: "pages" }))![1].split(" ").map(Number);
     expect(y + h).toBeGreaterThanOrEqual(160 + 162 * 0.18797 - 0.01);

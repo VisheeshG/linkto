@@ -113,7 +113,8 @@ elsewhere.
 - **App icon** (`LogoMark variant="tile"`). White k, cyan arm, on an ink
   square with 14/64 corners, the k at 64% of the tile. A second icon puts an
   ink k with a white arm on cyan, for dark UIs. iOS and Android round their own
-  corners (`app/apple-icon.tsx` is square).
+  corners (`app/apple-icon.tsx` is square, and the web manifest's maskable icon
+  is the square, full-bleed `public/brand/linkto-app-icon-maskable.png`).
 - **Browser tab.** The bare k, its straight edges snapped to the 16px grid
   (`markPaths` moves each by less than a pixel and keeps each stroke's weight),
   so the stem and arm are solid 3px lines. `app/icon1.svg` turns it white in
