@@ -66,7 +66,7 @@ const FUNNEL = [
   { label: "Purchase", icon: ShoppingBag, from: 4 },
 ] as const;
 
-/** What Linkto writes down, in the home page's record style: "visit → asha". */
+/** What Linkto writes down, in the home page's record style: "visit → emma". */
 function Recorded({ event, amount }: { event: string; amount?: string }) {
   return (
     <p className="hiw-pop inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 font-mono text-xs text-slate-500 shadow-xs ring-1 ring-slate-200">
@@ -78,7 +78,7 @@ function Recorded({ event, amount }: { event: string; amount?: string }) {
           →
         </span>
         <span className="sr-only"> credited to </span>
-        <span className="font-medium text-slate-900">asha</span>
+        <span className="font-medium text-slate-900">emma</span>
       </span>
     </p>
   );
@@ -104,7 +104,7 @@ function Scene({ index }: { index: number }) {
               A
             </span>
             <div>
-              <p className="text-sm font-semibold">asha.cooks</p>
+              <p className="text-sm font-semibold">emma.cooks</p>
               <p className="text-xs text-slate-600">Sponsored by Acme</p>
             </div>
           </div>
@@ -112,11 +112,11 @@ function Scene({ index }: { index: number }) {
             className="mt-3 flex h-24 items-end rounded-lg bg-primary-50 p-3 text-sm font-semibold tracking-tight text-primary-900"
             aria-hidden
           >
-            Acme · Diwali sale
+            Acme · Christmas sale
           </div>
           <p className="mt-3 text-sm">My festive picks are live. Link below.</p>
           <p className="hiw-pop mt-2 truncate rounded-lg bg-primary-50 px-2.5 py-2 font-mono text-xs text-primary-800 ring-1 ring-primary-200">
-            linkto.in/acme/diwali/k3j9/<span className="font-semibold text-slate-900">asha</span>
+            linkto.in/acme/christmas/k3j9/<span className="font-semibold text-slate-900">emma</span>
           </p>
           <div className="mt-3 flex gap-4 text-slate-500" aria-hidden>
             <Heart className="h-4 w-4" />
@@ -129,11 +129,11 @@ function Scene({ index }: { index: number }) {
       return (
         <div className="flex w-full max-w-md flex-col items-center gap-4">
           <p className="w-full truncate rounded-lg border border-slate-200 bg-white px-3 py-3 text-center font-mono text-sm text-slate-700 shadow-xs">
-            linkto.in/acme/diwali/k3j9/asha
+            linkto.in/acme/christmas/k3j9/emma
           </p>
           <div className="hiw-pop flex items-center gap-2 text-xs font-medium text-primary-800">
             <MousePointerClick className="h-4 w-4" aria-hidden />
-            Click recorded for asha
+            Click recorded for emma
           </div>
           <span className="h-6 w-px bg-slate-300" aria-hidden />
           <p className="hiw-pop-late w-full truncate rounded-lg border border-primary-200 bg-white px-3 py-3 text-center font-mono text-sm text-slate-900 shadow-xs">
@@ -149,7 +149,7 @@ function Scene({ index }: { index: number }) {
       return (
         <div className="flex w-full flex-col items-center gap-4">
           <Browser url="acme.com/sale">
-            <p className="text-sm font-semibold">Acme · Diwali sale</p>
+            <p className="text-sm font-semibold">Acme · Christmas sale</p>
             <div className="mt-3 grid grid-cols-3 gap-2" aria-hidden>
               {[0, 1, 2].map((i) => (
                 <div key={i} className="h-14 rounded-lg bg-slate-100" />
@@ -192,7 +192,7 @@ function Scene({ index }: { index: number }) {
       return (
         <div className="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white text-slate-900 shadow-raised">
           <p className="border-b border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-900">
-            Diwali sale · results by creator
+            Christmas sale · results by creator
           </p>
           <table className="w-full text-xs sm:text-sm">
             <thead>

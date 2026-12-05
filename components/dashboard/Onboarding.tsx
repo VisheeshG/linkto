@@ -12,7 +12,7 @@ import { buildTrackingUrlTemplate } from "@/lib/tracking-url";
 const EXAMPLE_URL = buildTrackingUrlTemplate({
   baseUrl: siteConfig.url,
   brandSlug: "yourbrand",
-  projectSlug: "diwali-launch",
+  projectSlug: "christmas-launch",
   shortCode: "insta",
 });
 
@@ -159,7 +159,7 @@ export function FirstRunPanel({
               <dd>The brand (optional), so the URL looks like theirs.</dd>
             </div>
             <div className="flex gap-2">
-              <dt className="w-28 shrink-0 font-mono text-xs leading-5 text-slate-700">diwali-launch</dt>
+              <dt className="w-28 shrink-0 font-mono text-xs leading-5 text-slate-700">christmas-launch</dt>
               <dd>The project: one campaign.</dd>
             </div>
             <div className="flex gap-2">

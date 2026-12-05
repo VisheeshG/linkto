@@ -78,7 +78,7 @@ function SnippetVisual() {
 }
 
 const TRAIL = [
-  { icon: MousePointerClick, label: "Click", detail: "asha's link", time: "7:02 pm" },
+  { icon: MousePointerClick, label: "Click", detail: "emma's link", time: "7:02 pm" },
   { icon: Eye, label: "Visit", detail: "acme.com/sale", time: "7:02 pm" },
   { icon: UserPlus, label: "Signup", detail: "New account", time: "7:05 pm" },
   { icon: ShoppingBag, label: "Purchase", detail: "₹1,499", time: "7:09 pm" },
@@ -115,7 +115,7 @@ function Record({ event, children }: { event: string; children?: ReactNode }) {
         →
       </span>
       <span className="sr-only"> credited to </span>
-      <span className="font-medium text-slate-900">asha</span>
+      <span className="font-medium text-slate-900">emma</span>
     </p>
   );
 }
@@ -135,7 +135,7 @@ const STEPS = [
   },
   {
     title: "Each click is followed to the sale",
-    body: `The snippet keeps the click for ${ATTRIBUTION_WINDOW_DAYS} days, so a purchase days later still counts for asha. Each order counts once.`,
+    body: `The snippet keeps the click for ${ATTRIBUTION_WINDOW_DAYS} days, so a purchase days later still counts for emma. Each order counts once.`,
     visual: <TrailVisual />,
     record: (
       <Record event="purchase">

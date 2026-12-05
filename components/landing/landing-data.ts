@@ -65,15 +65,15 @@ export const EXAMPLE_HIDDEN_REASONS = [
 /** The parts of a creator's link, left to right. */
 export const URL_SEGMENTS = [
   { key: "brand", label: "Brand", value: "acme" },
-  { key: "campaign", label: "Campaign", value: "diwali" },
+  { key: "campaign", label: "Campaign", value: "christmas" },
   { key: "code", label: "Code", value: "k3j9" },
-  { key: "creator", label: "Creator", value: "asha" },
+  { key: "creator", label: "Creator", value: "emma" },
 ] as const;
 
 export const EXAMPLE_LINK = `linkto.in/${URL_SEGMENTS.map((s) => s.value).join("/")}`;
 
 /** The campaign's live report lives at the project's slug (the campaign part of the link). */
-export const EXAMPLE_REPORT_LINK = "linkto.in/diwali";
+export const EXAMPLE_REPORT_LINK = "linkto.in/christmas";
 
 /**
  * What the example QR code opens. Not the example link itself: anyone could

@@ -149,7 +149,7 @@ export function NewProjectDialog({
               setName(e.target.value);
               if (errors.name) setErrors((current) => ({ ...current, name: undefined }));
             }}
-            placeholder="e.g. Diwali launch 2026"
+            placeholder="e.g. Christmas launch 2026"
             maxLength={120}
           />
         </Field>
@@ -188,7 +188,7 @@ export function NewProjectDialog({
                 setCustomSlug(e.target.value.toLowerCase().replace(/\s+/g, "-"));
                 if (errors.slug) setErrors((current) => ({ ...current, slug: undefined }));
               }}
-              placeholder={slugMode === "auto" ? "Generating…" : "e.g. diwali-launch"}
+              placeholder={slugMode === "auto" ? "Generating…" : "e.g. christmas-launch"}
               className="min-w-0 flex-1 font-mono"
               maxLength={48}
               autoCapitalize="none"

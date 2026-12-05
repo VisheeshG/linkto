@@ -17,7 +17,7 @@ const HEADLINE = ["See which creators drive", "signups and sales"];
 const keepTogether = (text: string) => text.replace(/ /g, "\u00a0");
 
 /** The parts of a creator's link; the creator's handle is the one that is credited. */
-const LINK = ["linkto.in/", "acme/", "diwali/", "k3j9/"];
+const LINK = ["linkto.in/", "acme/", "christmas/", "k3j9/"];
 const LINK_PART = { display: "flex", borderBottom: "4px solid transparent", paddingBottom: 2 } as const;
 
 /** The hero picture's KPI row, from the same example campaign. */
@@ -85,7 +85,7 @@ export default async function OpenGraphImage() {
                 </div>
               ))}
               <div style={{ ...LINK_PART, borderBottomWidth: 3, color: COLOR.ink, borderBottomColor: COLOR.rule }}>
-                asha
+                emma
               </div>
             </div>
           </div>

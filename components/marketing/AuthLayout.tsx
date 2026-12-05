@@ -72,8 +72,8 @@ export function AuthLayout({ children, panelOnPhones = true }: { children: React
             className="mt-8 border-t border-slate-900/15 pt-5 font-mono text-13 text-slate-800 lg:mt-10 lg:pt-6"
             translate="no"
           >
-            linkto.in/acme/diwali/k3j9/
-            <span className="border-b-2 border-slate-900 pb-0.5 text-slate-900">asha</span>
+            linkto.in/acme/christmas/k3j9/
+            <span className="border-b-2 border-slate-900 pb-0.5 text-slate-900">emma</span>
           </p>
         </div>
       </aside>

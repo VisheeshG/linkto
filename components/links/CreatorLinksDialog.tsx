@@ -39,8 +39,8 @@ const MAX_SUGGESTIONS = 12;
 /** One collator for the whole sort: localeCompare with options builds one per comparison. */
 const byHandle = new Intl.Collator("en", { sensitivity: "base", numeric: true });
 const FOCUS_FIELD = "field";
-const EXAMPLE_PASTE = ["@asha.cooks", "vish_fit, rohan", "instagram.com/meera.bakes"];
-const EXAMPLE_HANDLES = ["asha.cooks", "vish_fit", "rohan", "meera.bakes"];
+const EXAMPLE_PASTE = ["@emma.cooks", "vish_fit, rohan", "instagram.com/meera.bakes"];
+const EXAMPLE_HANDLES = ["emma.cooks", "vish_fit", "rohan", "meera.bakes"];
 
 const rowButton = (handle: string, action: string) =>
   `[data-creator="${CSS.escape(handle)}"] [data-action="${action}"]`;

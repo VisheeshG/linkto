@@ -292,7 +292,7 @@ export function LinkFormDialog({
   // Live checks once the user has left the field (or tried to submit).
   const liveErrors = useMemo(() => {
     const next: Errors = {};
-    if (!title.trim()) next.link_title = "Give the link a title, e.g. “Diwali reel – Instagram”.";
+    if (!title.trim()) next.link_title = "Give the link a title, e.g. “Christmas reel – Instagram”.";
     if (!parsed.ok) next.destination_url = destinationProblem(parsed.reason);
     if (!platform) {
       next.platform = choice === "Other" ? "Name the platform." : "Choose where creators will post this link.";
@@ -473,7 +473,7 @@ export function LinkFormDialog({
               setTitle(e.target.value);
               clearError("link_title");
             }}
-            placeholder="e.g. Diwali reel – Instagram"
+            placeholder="e.g. Christmas reel – Instagram"
           />
         </Field>
 
