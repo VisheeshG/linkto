@@ -243,7 +243,7 @@ function Rows({
               <span
                 aria-hidden
                 className={cn(
-                  "absolute inset-y-0 left-0 rounded-[4px] transition-[width] duration-200",
+                  "print-exact absolute inset-y-0 left-0 rounded-[4px] transition-[width] duration-200",
                   selected ? "opacity-[0.26]" : "opacity-[0.14]"
                 )}
                 style={{ width, background: "var(--chart-1)" }}

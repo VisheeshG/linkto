@@ -6,7 +6,7 @@ import toast from "react-hot-toast";
 import type { Link } from "@/lib/supabase";
 import { buildTrackingUrlTemplate } from "@/lib/tracking-url";
 import { canOpenInNativeApp } from "@/lib/mobile-app-redirect";
-import { splitDestination } from "@/lib/link-platforms";
+import { splitDestination, splitDestinationPath } from "@/lib/link-platforms";
 import { formatNumber, formatRelative } from "@/lib/format";
 import { expiryState, type LinkRowStats } from "@/components/project/project-data";
 import {
@@ -95,6 +95,7 @@ function DestinationLine({
   className?: string;
 }) {
   const { host, head, tail } = splitDestination(url);
+  const phone = splitDestinationPath(url);
   return (
     // Above the stretched title button so the full URL shows on hover; a click still opens the link.
     <p
@@ -103,12 +104,11 @@ function DestinationLine({
       onClick={onClick}
     >
       {prefix}
-      {/* Phones: one cut at the end; three cuts in a 200px line read as noise. */}
-      <span className="min-w-0 truncate sm:hidden">
-        <span className="font-medium text-slate-600">{host}</span>
-        {head}
-        {tail}
-      </span>
+      {/* Phones: the path without the host (a project's links share one); the start of the path and the
+          query give way, so the last segment, which tells links apart, stays readable. */}
+      {phone.head && <span className="min-w-[2ch] shrink-[1000] truncate sm:hidden">{phone.head}</span>}
+      {phone.last && <span className="max-w-full shrink-0 truncate whitespace-pre font-medium text-slate-600 sm:hidden">{phone.last}</span>}
+      {phone.query && <span className="min-w-[2ch] shrink-[100] truncate whitespace-pre sm:hidden">{phone.query}</span>}
       {/* Wider: the start of the path gives way first, so the host and the end of the path stay readable. */}
       <span className="hidden min-w-[3ch] truncate font-medium text-slate-600 sm:inline">{host}</span>
       <span className="hidden min-w-0 shrink-[1000] truncate sm:inline">{head}</span>

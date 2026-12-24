@@ -546,12 +546,18 @@ export function AnalyticsView({
       <CardHeader title="Top creators" description={`By ${clicksNoun}. Choose one to filter by it.`} />
       <BarList
         title="Top creators"
-        items={report.creators.slice(0, 6).map((row) => ({
+        // Named creators first, so the list agrees with the count and "Top"
+        // above it; clicks with no creator follow as the last row, not a rank.
+        items={[
+          ...report.creators.filter((row) => row.creator).slice(0, 5),
+          ...report.creators.filter((row) => !row.creator),
+        ].map((row) => ({
           key: row.creator,
           label: row.creator || NO_CREATOR_LABEL,
           value: row.clicks,
           leading: <Avatar name={row.creator || "?"} size="xs" />,
         }))}
+        sort="none"
         total={totals.clicks}
         limit={6}
         onSelect={select("creator")}

@@ -66,7 +66,7 @@ export function FunnelChart({
             <div aria-hidden className="mt-1.5 h-3">
               {row.value > 0 && max > 0 && (
                 <div
-                  className="h-full min-w-[3px] rounded-r-[4px]"
+                  className="print-exact h-full min-w-[3px] rounded-r-[4px]"
                   style={{ width: `${(row.value / max) * 100}%`, background: TONES[Math.min(i, TONES.length - 1)] }}
                 />
               )}

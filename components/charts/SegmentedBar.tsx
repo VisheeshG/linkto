@@ -123,7 +123,7 @@ export function SegmentedBar({
       role="img"
       aria-label={summary}
       className={cn(
-        "flex w-full min-w-0 gap-0.5",
+        "print-exact flex w-full min-w-0 gap-0.5",
         tall ? "h-7" : "h-2 overflow-hidden rounded-full",
         total === 0 && (tall ? "rounded-[4px] bg-slate-100" : "bg-slate-100")
       )}

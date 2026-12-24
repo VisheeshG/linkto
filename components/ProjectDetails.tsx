@@ -484,7 +484,7 @@ function ProjectDetailsContent({ project, onProjectUpdated }: ProjectDetailsProp
         ) : undefined
       }
       title={project.name}
-      meta={
+      titleAction={
         <Button
           variant="ghost"
           size="sm"
