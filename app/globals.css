@@ -415,6 +415,12 @@ dialog.ui-dialog[open] {
   .print-avoid-break {
     break-inside: avoid;
   }
+  /* Bars are drawn as backgrounds, which browsers drop when printing
+     unless told the colour carries meaning. */
+  .print-exact {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
 }
 
 /* Pointer on all standard interactive controls */

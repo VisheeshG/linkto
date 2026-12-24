@@ -5,6 +5,7 @@ import { ChevronRight } from "lucide-react";
 import { Badge, Button, Card, Skeleton, Sparkline, cn } from "@/components/ui";
 import type { Link } from "@/lib/supabase";
 import { formatNumber } from "@/lib/format";
+import { splitDestinationPath } from "@/lib/link-platforms";
 
 /** Rows shown before "Show all"; printing always shows every row. */
 const INITIAL_ROWS = 8;
@@ -20,6 +21,18 @@ export function displayDestination(url: string): string {
   } catch {
     return url;
   }
+}
+
+function PhoneDestination({ url }: { url: string }) {
+  const { head, last, query } = splitDestinationPath(url);
+  return (
+    <span className="flex min-w-0 sm:hidden print:hidden" title={url}>
+      <span className="sr-only">Opens </span>
+      {head && <span className="min-w-[2ch] shrink-[1000] truncate">{head}</span>}
+      {last && <span className="max-w-full shrink-0 truncate whitespace-pre font-medium text-slate-600">{last}</span>}
+      {query && <span className="min-w-[2ch] shrink-[100] truncate whitespace-pre">{query}</span>}
+    </span>
+  );
 }
 
 function isExpired(expiresAt: string | null | undefined, now: number): boolean {
@@ -117,10 +130,12 @@ export function ReportLinkList({
                       Expired
                     </Badge>
                   )}
-                  <span className="min-w-0 truncate print:whitespace-normal print:break-all" title={link.destination_url}>
+                  <span className="min-w-0 truncate max-sm:hidden print:whitespace-normal print:break-all" title={link.destination_url}>
                     <span className="sr-only">Opens </span>
                     {displayDestination(link.destination_url)}
                   </span>
+                  {/* Phones: the path without the shared host, cut before its last segment. */}
+                  <PhoneDestination url={link.destination_url} />
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-4 sm:gap-6">

@@ -85,10 +85,11 @@ export function AppHeader({ crumbs = [] }: { crumbs?: Crumb[] }) {
                     <li
                       key={`${crumb.label}-${i}`}
                       // The current page is also the page title right below, so it gives way
-                      // first; "Dashboard" never truncates, the parents only after the current page.
+                      // first; "Dashboard" never truncates, the parents only after the current page and
+                      // never below a few letters.
                       className={cn(
                         "flex items-center",
-                        i === 0 ? "shrink-0" : last ? "min-w-[4.5rem] shrink-[6]" : "min-w-0"
+                        i === 0 ? "shrink-0" : last ? "min-w-[4.5rem] shrink-[6]" : "min-w-[4.5rem]"
                       )}
                     >
                       <span aria-hidden className="mx-1.5 select-none text-slate-300">
@@ -149,11 +150,17 @@ export function AppHeader({ crumbs = [] }: { crumbs?: Crumb[] }) {
             onClick={() => setPaletteOpen(true)}
             aria-label="Search"
             aria-keyshortcuts={isMac ? "Meta+K" : "Control+K"}
-            className="inline-flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 md:w-56 md:border md:border-slate-200 md:bg-slate-50 md:hover:border-slate-300 md:hover:bg-white pointer-coarse:h-10"
+            className={cn(
+              "inline-flex h-9 items-center gap-2 rounded-lg px-2.5 text-sm text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 pointer-coarse:h-10",
+              // With a trail, the search box only widens from lg, so on tablets the trail keeps its room.
+              crumbs.length > 0
+                ? "lg:w-56 lg:border lg:border-slate-200 lg:bg-slate-50 lg:hover:border-slate-300 lg:hover:bg-white"
+                : "md:w-56 md:border md:border-slate-200 md:bg-slate-50 md:hover:border-slate-300 md:hover:bg-white"
+            )}
           >
             <Search className="h-4 w-4 shrink-0" aria-hidden />
-            <span className="hidden flex-1 text-left md:inline">Search…</span>
-            <span className="hidden items-center gap-0.5 md:flex" aria-hidden>
+            <span className={cn("hidden flex-1 text-left", crumbs.length > 0 ? "lg:inline" : "md:inline")}>Search…</span>
+            <span className={cn("hidden items-center gap-0.5", crumbs.length > 0 ? "lg:flex" : "md:flex")} aria-hidden>
               <Kbd>{isMac ? "⌘" : "Ctrl"}</Kbd>
               <Kbd>K</Kbd>
             </span>

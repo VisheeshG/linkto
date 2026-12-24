@@ -6,6 +6,7 @@ import {
   parseDestination,
   platformChoice,
   splitDestination,
+  splitDestinationPath,
   withScheme,
 } from "@/lib/link-platforms";
 
@@ -111,5 +112,28 @@ describe("destinationKey", () => {
     expect(destinationKey("https://acme.in/a")).not.toBe(destinationKey("https://acme.in/b"));
     expect(destinationKey("https://acme.in/a?x=1")).not.toBe(destinationKey("https://acme.in/a?x=2"));
     expect(destinationKey("http://acme.in/a")).not.toBe(destinationKey("https://acme.in/a"));
+  });
+});
+
+describe("splitDestinationPath", () => {
+  it("drops the host and sets the last segment apart from the query", () => {
+    expect(splitDestinationPath("https://acme.example.com/products/serum?ref=campaign")).toEqual({
+      head: "/products/",
+      last: "serum",
+      query: "?ref=campaign",
+    });
+  });
+
+  it("keeps only the end of a very long last segment", () => {
+    const parts = splitDestinationPath("https://acme.in/p/whey-isolate-chocolate-flavour-2kg?ch=yt", 20);
+    expect(parts.head + parts.last + parts.query).toBe("/p/whey-isolate-chocolate-flavour-2kg?ch=yt");
+    expect(parts.last).toHaveLength(20);
+  });
+
+  it("handles one-segment paths, bare hosts and unparseable values", () => {
+    expect(splitDestinationPath("https://acme.in/shop")).toEqual({ head: "", last: "/shop", query: "" });
+    expect(splitDestinationPath("https://www.acme.in/?a=1")).toEqual({ head: "", last: "", query: "?a=1" });
+    expect(splitDestinationPath("https://www.acme.in/")).toEqual({ head: "acme.in", last: "", query: "" });
+    expect(splitDestinationPath("nonsense")).toEqual({ head: "nonsense", last: "", query: "" });
   });
 });

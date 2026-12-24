@@ -123,7 +123,7 @@ export function BrandDetail({ brandId }: { brandId: string }) {
       <PageHeader
         icon={<Avatar name={brand.name} size="lg" shape="square" className="h-12 w-12 text-lg" />}
         title={brand.name}
-        meta={
+        titleAction={
           <Button variant="ghost" size="sm" icon={Pencil} label="Edit brand" onClick={() => setDialog("edit")} />
         }
         description={

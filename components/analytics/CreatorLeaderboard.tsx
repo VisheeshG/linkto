@@ -67,7 +67,7 @@ function compare(a: CreatorRow, b: CreatorRow, key: SortKey): number {
 }
 
 export type CreatorLeaderboardProps = {
-  /** Most clicks first (the order of the report): that order is the rank. */
+  /** Most clicks first (the order of the report): that order is the rank of the named creators. */
   rows: CreatorRow[];
   /** Clicks in the report, for each creator's share. */
   totalClicks: number;
@@ -162,14 +162,25 @@ export function CreatorLeaderboard({
   const [shown, setShown] = useState(PAGE);
   const columns = COLUMNS.filter((column) => showConversions || !column.conversions);
 
-  const ranked = useMemo(() => rows.map((row, i) => ({ row, rank: i + 1 })), [rows]);
+  // Only creators get a rank, so the numbers agree with the creator count;
+  // "No creator in URL" is a row without one, kept after every creator.
+  const ranked = useMemo(() => {
+    let next = 0;
+    return rows.map((row) => ({ row, rank: row.creator ? ++next : null }));
+  }, [rows]);
   const needle = query.trim().toLowerCase();
   const visible = useMemo(() => {
     const matching = needle
       ? ranked.filter(({ row }) => (row.creator || NO_CREATOR_LABEL).toLowerCase().includes(needle))
       : ranked;
     const sign = sort.direction === "asc" ? 1 : -1;
-    return [...matching].sort((a, b) => sign * compare(a.row, b.row, sort.key) || a.rank - b.rank);
+    const order = (rank: number | null) => rank ?? Number.MAX_SAFE_INTEGER;
+    return [...matching].sort(
+      (a, b) =>
+        Number(a.rank === null) - Number(b.rank === null) ||
+        sign * compare(a.row, b.row, sort.key) ||
+        order(a.rank) - order(b.rank)
+    );
   }, [ranked, needle, sort]);
   const page = visible.slice(0, shown);
   const maxClicks = rows.reduce((max, row) => Math.max(max, row.clicks), 0);
@@ -259,7 +270,9 @@ export function CreatorLeaderboard({
                   const url = row.creator ? creatorUrl?.(row.creator) : null;
                   return (
                     <li key={row.creator || "\u0000"} className="relative flex items-center gap-3 px-4 py-3 hover:bg-slate-50">
-                      <span className="w-6 shrink-0 text-right text-xs tabular-nums text-slate-500">{rank}</span>
+                      <span className="w-6 shrink-0 text-right text-xs tabular-nums text-slate-500">
+                        {rank ?? (<><span aria-hidden>–</span><span className="sr-only">No rank</span></>)}
+                      </span>
                       <Avatar name={row.creator || "?"} size="sm" />
                       <div className="min-w-0 flex-1">
                         <button
@@ -342,7 +355,9 @@ export function CreatorLeaderboard({
                     const url = row.creator ? creatorUrl?.(row.creator) : null;
                     return (
                       <tr key={row.creator || "\u0000"} className="relative hover:bg-slate-50 print:break-inside-avoid">
-                        <td className={cn(cell, "text-right text-xs tabular-nums text-slate-500")}>{rank}</td>
+                        <td className={cn(cell, "text-right text-xs tabular-nums text-slate-500")}>
+                          {rank ?? (<><span aria-hidden>–</span><span className="sr-only">No rank</span></>)}
+                        </td>
                         <th scope="row" className={cn(cell, "text-left font-normal", compact ? "max-w-[14rem]" : "max-w-[18rem]")}>
                           <span className="flex min-w-0 items-center gap-2">
                             <Avatar name={row.creator || "?"} size="sm" />

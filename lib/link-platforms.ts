@@ -124,6 +124,32 @@ export function splitDestination(url: string, tailLength = 14): { host: string; 
   return { host, head: path.slice(0, path.length - tailLength), tail: path.slice(-tailLength) };
 }
 
+/**
+ * A destination for a narrow (phone) line, where the links of one project
+ * usually share a host and the host alone would fill the line: the path
+ * without the host, split into the start of the path (which gives way
+ * first), its last segment (which tells links apart and stays visible) and
+ * the query and hash (cut at the end). The host is shown only when there is
+ * no path. Unparseable values come back whole.
+ */
+export function splitDestinationPath(
+  url: string,
+  maxLast = 24
+): { head: string; last: string; query: string } {
+  const parsed = parseDestination(url);
+  if (!parsed.ok) return { head: url, last: "", query: "" };
+  const path = parsed.path;
+  if (!path) return { head: bareHost(parsed.host), last: "", query: "" };
+  const end = path.search(/[?#]/);
+  const pathname = end === -1 ? path : path.slice(0, end);
+  const query = end === -1 ? "" : path.slice(end);
+  let cut = pathname.lastIndexOf("/") + 1;
+  if (pathname.length - cut > maxLast) cut = pathname.length - maxLast;
+  // One segment ("/shop"): nothing to cut before it.
+  if (cut <= 1) return { head: "", last: pathname, query };
+  return { head: pathname.slice(0, cut), last: pathname.slice(cut), query };
+}
+
 /** Comparable form of a destination for duplicate checks: no trailing slash, host lower-cased. */
 export function destinationKey(url: string): string {
   const parsed = parseDestination(url);
